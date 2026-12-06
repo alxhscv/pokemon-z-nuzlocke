@@ -1066,3 +1066,34 @@ input[type=search]::-webkit-search-cancel-button,input::-ms-reveal,input::-ms-cl
   select option:checked{font-weight:800}
   select option::checkmark{content:"●";font-size:.6em;order:1;margin-left:auto}
 }
+
+/* misiones con aprobación */
+.mreqs{grid-column:1/-1;border-color:var(--hl)}
+.mreqs h3{margin:0 0 8px;color:var(--title)}
+.mreqs ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.mreqs li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px;background:var(--surface2);border-radius:var(--r)}
+.mreq-btns{display:flex;gap:8px}
+.wait-tag,.no-tag{font-weight:800;display:inline-flex;align-items:center}
+.wait-tag{color:var(--muted)}
+.wait-tag::before{content:"";width:10px;height:10px;margin-right:6px;background:var(--led-y);border:2px solid #1b1b1b;border-radius:50%}
+.no-tag{color:var(--danger);margin-right:auto}
+
+/* Guía */
+#panel-guia #guiaQ{margin:0 0 14px}
+.guia{display:grid;grid-template-columns:260px 1fr;gap:14px;align-items:start}
+.guia-nav{max-height:70svh;overflow:auto;padding:10px}
+.guia-nav h4{margin:12px 6px 4px;font-family:var(--display);font-size:var(--fs-xs);color:var(--dex);text-transform:uppercase}
+.guia-nav h4:first-child{margin-top:0}
+.guia-nav button{display:block;width:100%;text-align:left;appearance:none;background:transparent;border:2px solid transparent;border-radius:var(--r);padding:6px 8px;color:var(--txt);font:inherit;font-size:var(--fs-sm);cursor:pointer}
+.guia-nav button:hover{background:var(--surface2)}
+.guia-nav button.sel{background:var(--hl);color:#1b1b1b;border-color:#1b1b1b;font-weight:800}
+.guia-body{max-height:70svh;overflow:auto;line-height:1.5}
+.guia-body h3{margin:0 0 2px;color:var(--title)}
+.guia-body h4{margin:18px 0 6px;color:var(--title)}
+.guia-body h4 small{color:var(--muted);font-weight:400}
+.guia-body p{margin:8px 0}
+.guia-body .gico{width:32px;height:32px;margin-right:6px;vertical-align:middle;image-rendering:pixelated;background:var(--surface2);border-radius:var(--r-sm)}
+.guia-body .gficha{font-family:var(--retro);font-size:var(--fs-sm);background:var(--surface2);border-left:4px solid var(--shell);padding:6px 10px;border-radius:var(--r-sm)}
+.guia-body mark{background:var(--hl);color:#1b1b1b;padding:0 2px;border-radius:2px}
+.glink{appearance:none;background:none;border:0;padding:0;font:inherit;font-weight:800;color:var(--link);text-decoration:underline;cursor:pointer}
+@media (max-width:760px){.guia{grid-template-columns:1fr}.guia-nav{max-height:28svh}.guia-body{max-height:none}}

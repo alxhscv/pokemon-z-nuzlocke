@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Pixelify+Sans:wght@400..700&family=Silkscreen&display=swap" />
   <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
-  <link rel="stylesheet" href="css/styles.css?v=14" />
+  <link rel="stylesheet" href="css/styles.css?v=16" />
   <link rel="stylesheet" href="css/themes.css?v=4" />
   <link rel="stylesheet" href="css/casino.css?v=1" />
   <link rel="stylesheet" href="css/casino-gacha.css?v=1" />
@@ -192,6 +192,10 @@
           <img class="ticon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/amulet-coin.png" alt="" width="30" height="30" onerror="this.style.visibility='hidden'">
           <span>Casino</span>
         </button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="guia">
+          <img class="ticon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/exp-share.png" alt="" width="30" height="30" onerror="this.style.visibility='hidden'">
+          <span>Guía</span>
+        </button>
         <button class="tab" role="tab" aria-selected="false" data-tab="perfil">
           <img class="ticon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/master-ball.png" alt="" width="30" height="30" onerror="this.style.visibility='hidden'">
           <span>Perfil</span>
@@ -295,6 +299,15 @@
       </div>
 
       <!-- Perfil -->
+      <div class="panel" id="panel-guia" role="tabpanel" aria-label="Guía" tabindex="0">
+        <header class="panel-head"><h2>Guía</h2><p class="muted">La Guía Oficial de Pokémon Z: historia, rutas, entrenadores, objetos y dónde está cada Pokémon.</p></header>
+        <input id="guiaQ" type="search" placeholder="Busca un Pokémon, objeto, ruta, jefe…" autocomplete="off" aria-label="Buscar en la guía" />
+        <div class="guia">
+          <nav class="guia-nav card" id="guiaNav" aria-label="Secciones de la guía"></nav>
+          <article class="guia-body card" id="guiaBody"></article>
+        </div>
+      </div>
+
       <div class="panel" id="panel-perfil" role="tabpanel" aria-label="Perfil" tabindex="0">
         <header class="panel-head"><h2>Perfil</h2><p class="muted">Tu nombre, avatar, frase, medallas y banner.</p></header>
         <div class="profile-layout">
@@ -391,6 +404,7 @@
       <label>Título<input id="mTitle" maxlength="80" required /></label>
       <label>Descripción<textarea id="mDesc" rows="3" maxlength="300" placeholder="Opcional"></textarea></label>
       <label>Recompensa (oculta hasta completar)<input id="mReward" maxlength="80" placeholder="Ej. Caramelo Raro x3" required /></label>
+      <label>Monedas que da al aceptarla<input id="mCoins" type="number" min="0" max="100000" value="10" /></label>
       <label>Icono de la recompensa<select id="mItem"></select></label>
       <menu>
         <button type="button" class="btn danger left hidden" id="mDelete">Borrar</button>
@@ -416,6 +430,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=25"></script>
+  <script type="module" src="js/app.js?v=29"></script>
 </body>
 </html>

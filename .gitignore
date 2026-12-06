@@ -6,3 +6,4 @@ Thumbs.db
 # Claves secretas locales (nunca subir)
 SECRETS.md
 .env*
+PDF/

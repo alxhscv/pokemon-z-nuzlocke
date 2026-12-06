@@ -22,7 +22,8 @@ una **tabla de rutas × jugadores** que muestra **qué capturó cada uno en cada
    - **🗺️ Rutas** — matriz rutas × jugadores agrupada por zonas (plegables), con estado por casilla (**pendiente / sin encuentro / fallido / capturado**, clic en tu casilla para cambiarlo), progreso por jugador y del grupo, marca de tu siguiente ruta y filtros (pendientes, fallidas, solo mías).
    - **🎒 Seguimiento** — tus Pokémon en Equipo / Caja / Cementerio, con botones para moverlos.
    - **👥 Payos** — todas las cuentas (avatar, medallas visuales, equipo); clic en una abre su perfil.
-   - **📋 Misiones** — las crea el admin; cada jugador marca las suyas y solo entonces se revela la recompensa (guardada en otra tabla con RLS: el servidor no la entrega antes).
+   - **📖 Guía** — la Guía Oficial de Pokémon Z entera (560 págs.) en texto: historia por pueblos y bastiones, rutas, entrenadores, objetos, MTs, Nidos Alfa, legendarios, Megapiedras, Fakemon y dónde encontrar cada Pokémon. Con buscador. Solo texto: las imágenes del PDF no están.
+   - **📋 Misiones** — las crea el admin; el jugador **pide** la recompensa y queda «Pendiente de revisión»; el **admin la acepta o la rechaza** desde «Peticiones pendientes» (anti-trampas). Al aceptar se ingresan las monedas en su cartera del gacha y se revela el premio (guardado en otra tabla con RLS: el servidor no lo entrega antes). Si la rechaza, el jugador puede volver a pedirla.
    - **🟢 Conectados** — **fichaje manual** (botón Fichar entrada/salida, también en la barra superior): solo cuentas horas y sales online si has fichado. Arriba **tu fichaje** (en otro color, con «entrada a las HH:MM» y cronómetro en vivo; el botón pasa a «Fichar salida»); debajo los **conectados ahora** con su tiempo y las **últimas conexiones** de los demás (hace cuánto y cuánto duró). En Payos cada cuenta lleva un punto verde/gris.
    - **⚰️ Cementerio** — muro global con **todos** los caídos (de todos): apodo, de quién era, nivel de
      muerte y su «último suspiro» (nota). Los tuyos se editan desde su lápida.
@@ -55,13 +56,13 @@ pestañas pasan a una **barra inferior fija** y los modales a **hoja inferior** 
 - **Front:** HTML + CSS + JavaScript vanilla (ES modules). Sin framework ni build.
 - **Cuentas + datos:** [Supabase](https://supabase.com) (Auth + Postgres + Realtime + RLS), plan gratuito.
 - **Hosting:** GitHub Pages (estático).
-- **Datos de Pokémon:** `data/pokemon.json` (1018 Pokémon de Pokémon Z, nombres ES/EN de [PokéAPI](https://github.com/PokeAPI/pokeapi); los **tipos** son los de Z, sacados de [Fakedex](https://www.fakedex.es/z) — Z cambia muchos, p. ej. Pikachu es Eléctrico/Veneno). Los nombres van en el JSON; los sprites, medallas e iconos de objeto se cargan en vivo desde `raw.githubusercontent.com` (PokeAPI/sprites) y `supabase-js` desde jsDelivr (sin SRI).
+- **Datos de Pokémon:** `data/pokemon.json` (los 1018 de Pokémon Z, tal como los lista [Fakedex](https://www.fakedex.es/z): nombres, **número de Z** (`n`) y **tipos de Z** — Z cambia muchos, p. ej. Pikachu es Eléctrico/Veneno). Los 18 **fan-made** (Marolier, Auretosk…) no existen en PokéAPI: llevan `id` 5000+n y sin `s`. En los oficiales `id` = id nacional de PokéAPI (así no cambian las partidas guardadas); **la Pokédex de la web se ordena por `n`**. Los **sprites de los 1018** están en `img/pokemon/<n>.png` (sacados de Fakedex con `scripts/build_sprites.py`); medallas e iconos de objeto se cargan en vivo desde `raw.githubusercontent.com` (PokeAPI/sprites) y `supabase-js` desde jsDelivr (sin SRI). 
 
 ## Estructura de archivos
 
 ```
 Inicio/               # splash.jpeg + splash.wav de la intro
-index.html            # una página (incluye la intro/telón inline) (login · app con 9 pestañas: rutas/seguimiento/payos/conectados/misiones/cementerio/ranking/gacha/perfil)
+index.html            # una página (incluye la intro/telón inline) (login · app con 10 pestañas: rutas/seguimiento/payos/conectados/misiones/cementerio/ranking/gacha/guía/perfil)
 css/styles.css        # estilos (tokens CSS, tema oscuro por defecto + claro, estética Pokédex)
 css/casino*.css       # estilos del Casino (armazón, gacha, blackjack)
 css/themes.css        # 5 skins además del Clásico (`html[data-skin]`: colores y carcasa; Kanto también radios y tipografía)
@@ -73,6 +74,7 @@ js/auth.js            # login/registro, entrada a la run
 js/data.js            # reload(), realtime (recarga única con antirrebote de 300 ms) y render()
 js/casino.js · casino-wallet.js · casino-audio.js · casino-gacha.js · casino-bj.js · casino-bj-rules.js   # Casino: armazón, saldo local, sonido, gacha, blackjack y sus reglas puras (`selfTest()`)
 js/combates.js   # lista «Combates importantes» (desplegable bajo la tabla de Rutas; datos fijos de Fakedex)
+js/guia.js        # pestaña «Guía»: carga data/guia.json (lazy), índice por secciones, buscador sin acentos y sprite junto a cada línea que empieza por un Pokémon
 js/dex.js         # selector «Pokédex» (cuadrícula 1→1018 con sprites, buscador por nombre/número) y `ask()`, la confirmación con estética propia (sustituye a confirm())
 js/rutas.js · mons.js · payos.js · perfil.js · misiones.js · presence.js · dialog.js · ranking.js · gacha.js   # una pestaña/diálogo cada uno
 data/pokemon.json     # 1018 Pokémon de Z {id, es, en, t}
@@ -82,11 +84,15 @@ supabase/gacha_ranking.sql # frase de perfil, monedas, gacha y batallas (tablas 
 supabase/intro.sql    # tabla app_settings: interruptor de la intro (lectura pública, escribe el admin)
 supabase/banners.sql  # columna profiles.banner (temas de banner de perfil; seguro de re-ejecutar)
 supabase/routes.sql   # estados de ruta (sin encuentro / fallido) por jugador (seguro de re-ejecutar)
+supabase/missions_bosses.sql # (opcional) siembra 37 misiones «Derrota a…»: rivales, regentes, villanos, final, Alto Mando, postgame y extras; 10 monedas cada una
+supabase/missions_approval.sql # aprobación del admin: estado pending/approved/rejected, `reward_coins`, RPC `admin_decide_mission` (ingresa las monedas)
 supabase/missions.sql # misiones: 3 tablas + RLS (la recompensa solo es legible al completar; seguro de re-ejecutar)
 supabase/presence.sql # fichaje: tabla `sessions` + funciones clock_ping/clock_out/presence_summary (seguro de re-ejecutar)
 supabase/admin.sql    # permisos de la cuenta admin + función para borrar usuarios (seguro de re-ejecutar)
 scripts/test-ranking.mjs · test-bj-rules.mjs  # tests sin dependencias: `node scripts/<archivo>.mjs` (imprimen `ok`)
-scripts/build_pokemon_z.py     # baja los 1018 Pokémon y tipos de Z desde fakedex.es y los vuelca en data/pokemon.json (usa curl)
+scripts/build_guia.py         # convierte la Guía Oficial (PDF, carpeta PDF/ ignorada por git) en data/guia.json: 77 secciones, ~7.000 párrafos (necesita pdftotext)
+scripts/build_sprites.py       # baja los 1018 sprites de Z de assets.fakedex.es a img/pokemon/ (primer frame, recortado; necesita Pillow)
+scripts/build_pokemon_z.py     # regenera data/pokemon.json desde fakedex.es (nombres, nº y tipos de Z; marca los fan-made). Usa curl y scripts/species_names.csv
 scripts/build_pokemon_json.py  # regenera data/pokemon.json (nombres + tipos `t`) desde los CSV de PokéAPI
 ```
 
@@ -169,7 +175,7 @@ Solo usuarios **autenticados**; el rol `anon` no tiene acceso.
 - **Lees** perfiles y la run; **lees** `players`/`entries` solo de la run de la que eres miembro
   (función `is_member()`).
 - **Escribes** solo lo tuyo: tu perfil (incluido el banner), tu fila de `players`, tus `entries`, tus casillas de `route_status` y tus `mission_completions`. La run es fija (solo lectura).
-- **Misiones:** solo el admin las crea; la recompensa (`mission_rewards`) solo se lee al completar la misión.
+- **Misiones:** solo el admin las crea. El jugador solo puede insertar peticiones en estado `pending` (RLS); solo el admin las pasa a `approved`/`rejected` con `admin_decide_mission`, que además suma `reward_coins` a `wallets`. La recompensa (`mission_rewards`) solo se lee con la petición aprobada.
 - **Fichaje:** `sessions` es de solo lectura para usuarios; se escribe únicamente con las funciones `clock_*`.
 
 ---
@@ -185,11 +191,23 @@ Solo usuarios **autenticados**; el rol `anon` no tiene acceso.
    5. [`supabase/gacha_ranking.sql`](supabase/gacha_ranking.sql) — frase, monedas, Ranking y Gacha clásico.
    6. [`supabase/presence.sql`](supabase/presence.sql) — fichaje.
    7. [`supabase/missions.sql`](supabase/missions.sql) — misiones.
+   (después de `missions.sql`) [`supabase/missions_approval.sql`](supabase/missions_approval.sql) — peticiones que aprueba el admin y monedas por misión.
+   (opcional, tras el anterior) [`supabase/missions_bosses.sql`](supabase/missions_bosses.sql) — crea 37 misiones de jefes y minijefes de Z (equipo en la descripción; 10 monedas cada una, ajustables al editar la misión como admin). No duplica si se re-ejecuta.
    8. [`supabase/intro.sql`](supabase/intro.sql) — interruptor de la intro (tabla `app_settings`).
 
    La web **asume que todos están aplicados**: ya no avisa si falta alguno (fallaría con el error de Supabase).
 3. **Credenciales:** en [`js/config.js`](js/config.js) (Project URL + anon key, públicas).
 4. **Publicar:** repo → *Settings → Pages → Branch `main` / root*. URL: `https://<usuario>.github.io/<repo>/`.
+
+### Verlo en local
+La web usa módulos ES, así que **no funciona abriendo `index.html` con doble clic**: hace falta un servidor. Desde la carpeta del proyecto:
+
+```powershell
+cd D:\PokemonZ_WEB
+python -m http.server 8000
+```
+
+Abre **http://localhost:8000** y recarga con **Ctrl+F5** tras cada cambio (si no, el navegador usa los archivos en caché). Para parar, `Ctrl+C`. Usa el mismo Supabase que la web publicada (credenciales de `js/config.js`).
 
 ### Cuenta admin
 Usuario `admin` (email `admin@users.pokez`). **No aparece en ninguna lista** (no tiene fila en `players` ni
@@ -216,7 +234,7 @@ registra una zona que no esté en la lista, aparece igualmente al final de la ta
 Las 8 primeras son las reales de Kalos (43–50); las 4 últimas son imágenes oficiales de relleno hasta poner las de los gimnasios de Z.
 
 ### Regenerar la lista de Pokémon (opcional)
-Después de este paso, ejecuta `python scripts/build_pokemon_z.py` para volver a los tipos y a los 1018 de Z.
+**Para la lista de Z basta con `species_names.csv` y `python scripts/build_pokemon_z.py`** (ya no depende del JSON anterior). Lo de abajo regenera la lista nacional completa de PokéAPI; después hay que volver a ejecutar el script de Z.
 
 ```bash
 curl -s -o scripts/species_names.csv https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon_species_names.csv

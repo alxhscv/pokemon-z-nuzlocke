@@ -1,4 +1,4 @@
-import { $, byId, esc, itemTag, sprite } from "./core.js";
+import { $, byId, dexNo, esc, itemTag, sprite } from "./core.js";
 
 // ===================== Pokédex: selector por número =====================
 // Cada input[data-dex] gana un botón que abre la Pokédex (1 → 1018, con sprites). Al elegir, escribe el nombre
@@ -7,10 +7,10 @@ let target = null, built = false;
 
 function build() {
   built = true;
-  $("dexGrid").innerHTML = [...byId.values()].sort((a, b) => a.id - b.id).map((p) =>
-    `<button type="button" class="dex-tile" data-id="${p.id}" data-q="${esc((p.es + " " + p.en).toLowerCase())} ${p.id}">
+  $("dexGrid").innerHTML = [...byId.values()].sort((a, b) => a.n - b.n).map((p) =>
+    `<button type="button" class="dex-tile" data-id="${p.id}" data-q="${esc((p.es + " " + p.en).toLowerCase())} ${p.n}">
       <img src="${sprite(p.id)}" alt="" width="68" height="68" loading="lazy" onerror="this.style.visibility='hidden'">
-      <b>Nº ${String(p.id).padStart(3, "0")}</b><span>${esc(p.es)}</span></button>`).join("");
+      <b>Nº ${dexNo(p.id)}</b><span>${esc(p.es)}</span></button>`).join("");
   $("dexGrid").onclick = (e) => {
     const t = e.target.closest(".dex-tile");
     if (!t || !target) return;

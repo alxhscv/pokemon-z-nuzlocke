@@ -6,7 +6,9 @@ export const S = { user: null, profile: null, run: null, myPlayer: null, players
 export const byId = new Map(), byName = new Map();
 
 export const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-export const sprite = (id) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
+// sprites de Z (img/pokemon/<nº de Z>.png, ver scripts/build_sprites.py); si el id no está en la Pokédex, el de PokéAPI
+export const sprite = (id) => { const p = byId.get(+id); return p ? `img/pokemon/${p.n}.png` : `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`; };
+export const dexNo = (id) => String(byId.get(+id)?.n ?? id).padStart(3, "0");
 export const $ = (id) => document.getElementById(id);
 
 // iconos SVG (presentación; sustituyen a los emojis)

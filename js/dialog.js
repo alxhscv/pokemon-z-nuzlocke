@@ -1,4 +1,4 @@
-import { $, S, byId, byName, db, esc, sprite, toast } from "./core.js";
+import { $, S, byId, dexNo, byName, db, esc, sprite, toast } from "./core.js";
 import { reload } from "./data.js";
 import { ask } from "./dex.js";
 
@@ -23,7 +23,7 @@ export function openDialog(entry = null, presetRoute = null, owner = null) {
 export function updatePreview() {
   const id = byName.get($("fPokemon").value.trim().toLowerCase());
   $("pokePreview").innerHTML = id
-    ? `<img src="${sprite(id)}" alt=""><span>${esc(byId.get(id).es)} · Nº ${id}</span>`
+    ? `<img src="${sprite(id)}" alt=""><span>${esc(byId.get(id).es)} · Nº ${dexNo(id)}</span>`
     : `<span>Escribe un nombre de Pokémon válido</span>`;
 }
 

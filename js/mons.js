@@ -1,5 +1,5 @@
 import { MEDALS } from "./config.js";
-import { $, S, SVG, byId, db, emptyState, esc, hasMedal, medalImg, sprite, toast } from "./core.js";
+import { $, S, SVG, byId, dexNo, db, emptyState, esc, hasMedal, medalImg, sprite, toast } from "./core.js";
 import { openDialog } from "./dialog.js";
 
 // Cementerio global: todos los muertos de todos, con dueño, nivel y "último suspiro"
@@ -69,7 +69,7 @@ export function monInner(e) {
   // «PS» decorativa: la barra refleja el nivel (verde / amarillo / rojo según lo llena que esté)
   const ps = lv ? `<span class="ps"><b>Nv. ${lv}</b><span class="psbar ${lv > 50 ? "hi" : lv > 20 ? "mid" : "lo"}" aria-hidden="true"><i style="width:${lv}%"></i></span></span>` : "";
   const types = (p?.t || []).map((t) => `<span class="tchip t-${esc(t)}">${TIPO[t] || esc(t)}</span>`).join("");   // p.t = tipos (si pokemon.json los trae)
-  return `<span class="sprite"><span class="dexn">Nº ${String(e.pokemon_id).padStart(3, "0")}</span><img src="${sprite(e.pokemon_id)}" alt="${esc(name)}" width="48" height="48" loading="lazy" onerror="this.style.visibility='hidden'"></span>
+  return `<span class="sprite"><span class="dexn">Nº ${dexNo(e.pokemon_id)}</span><img src="${sprite(e.pokemon_id)}" alt="${esc(name)}" width="48" height="48" loading="lazy" onerror="this.style.visibility='hidden'"></span>
     <span class="info">
       <span class="nick">${esc(name)}</span>
       ${types ? `<span class="tchips">${types}</span>` : ""}

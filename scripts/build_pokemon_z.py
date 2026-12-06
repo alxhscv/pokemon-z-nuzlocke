@@ -1,20 +1,37 @@
-"""Scrapea https://www.fakedex.es/z/pokemon (29 páginas) -> y vuelca los tipos de Z en data/pokemon.json (solo quedan los 1018 de Z)."""
-import json, re, subprocess, html
-# los acentos llegan rotos; las 2 primeras letras bastan para identificar los casos con tilde
-TIPO = {"el": "electrico", "ps": "psiquico", "dr": "dragon"}
-out = []
+"""Scrapea https://www.fakedex.es/z/pokemon (29 páginas) y regenera data/pokemon.json con el Pokédex de Z.
+Campos: id = clave guardada en la BD (id nacional de PokéAPI si es oficial; 5000+nº para los fan-made),
+n = número en la Pokédex de Z, s = id de sprite en PokéAPI (ausente en los fan-made), es/en = nombres, t = tipos de Z."""
+import csv, html, json, re, subprocess, unicodedata
+
+TIPO = {"el": "electrico", "ps": "psiquico", "dr": "dragon"}   # los acentos llegan rotos; 2 letras bastan
+norm = lambda s: re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFD", s.lower().replace("♀", "f").replace("♂", "m")).encode("ascii", "ignore").decode())
+
+site = []
 for p in range(1, 30):
-    # el sitio devuelve 403 al UA de urllib; curl pasa
-    h = subprocess.run(["curl", "-s", f"https://www.fakedex.es/z/pokemon?page={p}"], capture_output=True).stdout.decode("utf8")
+    h = subprocess.run(["curl", "-s", f"https://www.fakedex.es/z/pokemon?page={p}"], capture_output=True).stdout.decode("utf8")   # urllib recibe 403
     for m in re.finditer(r'href="/z/pokemon/([^"]+)"><div data-slot="card".*?</a>', h, re.S):
         c = m.group(0)
-        num = re.search(r'N\.[^0-9]*(\d+)', c)
-        name = re.search(r'<span class="[^"]*">([^<]+)</span><span class="[^"]*">N\.', c)
-        ts = re.findall(r'data-slot="badge"[^>]*>([^<]+)<', c)
-        out.append({"id": int(num.group(1)), "slug": m.group(1), "en": html.unescape(name.group(1)), "t": [TIPO.get(t.lower()[:2], t.lower()) for t in ts]})
-z = {d["id"]: d["t"] for d in out}
-base = [d for d in json.load(open("data/pokemon.json", encoding="utf8")) if d["id"] in z]
-for d in base:
-    d["t"] = z[d["id"]]
-json.dump(base, open("data/pokemon.json", "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":"))
-print(len(base))
+        site.append({"n": int(re.search(r'N\.[^0-9]*(\d+)', c).group(1)),
+                     "name": html.unescape(re.search(r'<span class="[^"]*">([^<]+)</span><span class="[^"]*">N\.', c).group(1)),
+                     "t": [TIPO.get(t.lower()[:2], t.lower()) for t in re.findall(r'data-slot="badge"[^>]*>([^<]+)<', c)]})
+
+names = {}   # id oficial -> {7: es, 9: en}
+for r in csv.DictReader(open("scripts/species_names.csv", encoding="utf8")):
+    if r["local_language_id"] in ("7", "9"): names.setdefault(int(r["pokemon_species_id"]), {})[r["local_language_id"]] = r["name"]
+by_name = {}
+for i, d in names.items():
+    for nm in d.values(): by_name.setdefault(norm(nm), i)
+
+out, seen = [], set()
+for s in sorted(site, key=lambda x: x["n"]):
+    pid = {29: 29, 32: 32}.get(s["n"]) if norm(s["name"]) == "nidoran" else by_name.get(norm(s["name"]))   # Nidoran♀/♂ se llaman igual en el sitio
+    if pid in seen: pid = None
+    if pid:
+        seen.add(pid)
+        es = names[pid].get("7", s["name"])
+        en = names[pid].get("9", s["name"])
+        out.append({"id": pid, "n": s["n"], "s": pid, "es": es, "en": en, "t": s["t"]})
+    else:
+        out.append({"id": 5000 + s["n"], "n": s["n"], "es": s["name"], "en": s["name"], "t": s["t"]})
+json.dump(out, open("data/pokemon.json", "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":"))
+print(len(out), "fan-made:", [d["es"] for d in out if "s" not in d])

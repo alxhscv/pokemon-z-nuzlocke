@@ -3,6 +3,7 @@ import { loadMissions } from "./misiones.js";
 import { renderRanking } from "./ranking.js";
 import { renderGacha } from "./gacha.js";
 import { initCasino } from "./casino.js";
+import { loadGuia } from "./guia.js";
 import { $, toast } from "./core.js";
 
 // pestañas
@@ -16,6 +17,7 @@ export function selectTab(name) {
   if (name === "perfil") fillProfile();
   if (name === "misiones") loadMissions();
   if (name === "ranking") renderRanking();
+  if (name === "guia") loadGuia();
   if (name === "gacha") { initCasino(); renderGacha(); }
 }
 
