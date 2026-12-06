@@ -1,5 +1,6 @@
 // Pestaña Casino: cabecera con saldo, sub-pestañas (Gacha · Blackjack · Clásico) y montaje perezoso de cada módulo.
 import { $ } from "./core.js";
+import { ask } from "./dex.js";
 import { getBalance, onBalance, recharge, resetWallet } from "./casino-wallet.js";
 import { isMuted, setMuted } from "./casino-audio.js";
 import { mountGacha } from "./casino-gacha.js";
@@ -41,7 +42,7 @@ export function initCasino() {
   $("casBal").textContent = shown;
   $("casRecharge").hidden = getBalance() !== 0;
   $("casRecharge").onclick = recharge;
-  $("casReset").onclick = () => { if (confirm("¿Seguro que quieres volver al saldo inicial?")) resetWallet(); };
+  $("casReset").onclick = async () => { if (await ask("¿Seguro que quieres volver al saldo inicial?", "Reiniciar")) resetWallet(); };
   const mute = () => { $("casMute").textContent = isMuted() ? "Sonido: no" : "Sonido: sí"; $("casMute").setAttribute("aria-pressed", String(isMuted())); };
   $("casMute").onclick = () => { setMuted(!isMuted()); mute(); };
   mute();

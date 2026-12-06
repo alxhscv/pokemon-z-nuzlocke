@@ -7,6 +7,7 @@ import { deleteEntry, openDialog, saveEntry, updatePreview } from "./dialog.js";
 import { saveProfile, updateAvatarPreview } from "./perfil.js";
 import { wireMissions } from "./misiones.js";
 import "./combates.js";
+import { wireDex } from "./dex.js";
 
 let POKE = [];
 
@@ -17,7 +18,7 @@ function showIntroState() { $("menuIntroName").textContent = localStorage.getIte
 async function init() {
   POKE = await fetch("data/pokemon.json").then((r) => r.json()).catch(() => []);
   for (const p of POKE) { byId.set(p.id, p); byName.set(p.es.toLowerCase(), p.id); byName.set(p.en.toLowerCase(), p.id); }
-  $("pokeList").innerHTML = POKE.map((p) => `<option value="${p.es}">`).join("");
+  wireDex();
   wireEvents();
   db.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") resetToAuth(); });
   const { data } = await db.auth.getSession();

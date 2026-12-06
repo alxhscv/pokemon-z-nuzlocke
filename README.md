@@ -73,6 +73,7 @@ js/auth.js            # login/registro, entrada a la run
 js/data.js            # reload(), realtime (recarga única con antirrebote de 300 ms) y render()
 js/casino.js · casino-wallet.js · casino-audio.js · casino-gacha.js · casino-bj.js · casino-bj-rules.js   # Casino: armazón, saldo local, sonido, gacha, blackjack y sus reglas puras (`selfTest()`)
 js/combates.js   # lista «Combates importantes» (desplegable bajo la tabla de Rutas; datos fijos de Fakedex)
+js/dex.js         # selector «Pokédex» (cuadrícula 1→1018 con sprites, buscador por nombre/número) y `ask()`, la confirmación con estética propia (sustituye a confirm())
 js/rutas.js · mons.js · payos.js · perfil.js · misiones.js · presence.js · dialog.js · ranking.js · gacha.js   # una pestaña/diálogo cada uno
 data/pokemon.json     # 1018 Pokémon de Z {id, es, en, t}
 .claude/agents/       # subagentes: pz-interfaz, pz-logica, pz-contenido (escriben) y pz-revisor (solo lectura, informe corto)

@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Pixelify+Sans:wght@400..700&family=Silkscreen&display=swap" />
   <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
-  <link rel="stylesheet" href="css/styles.css?v=13" />
+  <link rel="stylesheet" href="css/styles.css?v=14" />
   <link rel="stylesheet" href="css/themes.css?v=4" />
   <link rel="stylesheet" href="css/casino.css?v=1" />
   <link rel="stylesheet" href="css/casino-gacha.css?v=1" />
@@ -145,7 +145,7 @@
           <label>¿Cuál es tu nombre?<input id="authUser" placeholder="tu_nombre" maxlength="20" autocomplete="username" /></label>
           <label>Clave secreta<input id="authPass" type="password" placeholder="••••••" autocomplete="current-password" /></label>
           <label id="avatarField" class="hidden">Tu avatar (Pokémon)
-            <input id="authAvatar" list="pokeList" placeholder="Busca un Pokémon…" autocomplete="off" />
+            <input id="authAvatar" data-dex placeholder="Busca un Pokémon…" autocomplete="off" />
           </label>
           <div id="authAvatarPreview" class="preview hidden"></div>
           <button class="btn primary" id="authSubmit">Continuar</button>
@@ -304,7 +304,7 @@
             <form id="profileForm">
               <div class="form-row"><label>Nombre visible<input id="pName" maxlength="20" /></label>
               <label>Tu frase<input id="pMotto" maxlength="40" placeholder="Ej. Nunca subestimes a un Magikarp" autocomplete="off" /></label></div>
-              <div class="form-row"><label>Avatar (Pokémon)<input id="pAvatar" list="pokeList" placeholder="Busca un Pokémon…" autocomplete="off" /></label>
+              <div class="form-row"><label>Avatar (Pokémon)<input id="pAvatar" data-dex placeholder="Busca un Pokémon…" autocomplete="off" /></label>
               <label>…o avatar por URL<input id="pAvatarUrl" type="url" placeholder="https://… (Google, Imgur…)" autocomplete="off" /></label></div>
               <div class="form-row"><label>Tema de la web<select id="skinSelect"></select></label>
               <div class="preview" id="avatarPreview"></div></div>
@@ -332,8 +332,7 @@
     <form method="dialog" id="entryForm">
       <h3 id="entryTitle">Registrar Pokémon</h3>
       <label>Pokémon
-        <input id="fPokemon" list="pokeList" placeholder="Busca por nombre…" autocomplete="off" required />
-        <datalist id="pokeList"></datalist>
+        <input id="fPokemon" data-dex placeholder="Busca por nombre…" autocomplete="off" required />
       </label>
       <div class="preview" id="pokePreview"></div>
       <label>Mote<input id="fNickname" placeholder="Opcional" maxlength="20" /></label>
@@ -346,6 +345,28 @@
         <button type="submit" class="btn primary">Guardar</button>
       </menu>
     </form>
+  </dialog>
+
+  <!-- ───────── Pokédex (selector de Pokémon) ───────── -->
+  <dialog id="dexDialog" closedby="any" aria-labelledby="dexTitle">
+    <div class="dexdlg">
+      <div class="dex-head">
+        <h3 id="dexTitle">Pokédex</h3>
+        <span class="dex-count" id="dexCount" aria-live="polite"></span>
+        <button type="button" class="btn ghost" id="dexClose">Cerrar</button>
+      </div>
+      <input id="dexSearch" type="search" placeholder="Nombre o número…" autocomplete="off" aria-label="Buscar en la Pokédex" />
+      <div class="dex-grid" id="dexGrid"></div>
+      <p class="dex-empty" id="dexEmpty" hidden>Ningún Pokémon coincide.</p>
+    </div>
+  </dialog>
+
+  <!-- ───────── Confirmación ───────── -->
+  <dialog id="askDialog" closedby="any" aria-labelledby="askMsg">
+    <div class="askdlg">
+      <p id="askMsg"></p>
+      <menu><button type="button" class="btn ghost" id="askNo">Cancelar</button><button type="button" class="btn primary" id="askYes">Aceptar</button></menu>
+    </div>
   </dialog>
 
   <!-- ───────── Modal casilla de ruta ───────── -->
@@ -395,6 +416,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=24"></script>
+  <script type="module" src="js/app.js?v=25"></script>
 </body>
 </html>

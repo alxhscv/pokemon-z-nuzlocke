@@ -3,6 +3,7 @@ import { $, S, SVG, avatarSrc, bannerHTML, bannerOf, byId, confetti, countMedals
 import { presence } from "./presence.js";
 import { medalsHTML, monCard, monCardRO, wireMons } from "./mons.js";
 import { setBanner } from "./perfil.js";
+import { ask } from "./dex.js";
 import { reload } from "./data.js";
 
 // banner sin título fijo: muestra la frase del jugador (si la hay)
@@ -93,7 +94,7 @@ export async function renamePlayer(uid) {
 }
 export async function deletePlayer(uid) {
   const name = S.players.find((p) => p.user_id === uid)?.profiles?.display_name || "este usuario";
-  if (!confirm(`¿Eliminar a ${name}? Se borran su cuenta y todos sus Pokémon. No se puede deshacer.`)) return;
+  if (!(await ask(`¿Eliminar a ${name}? Se borran su cuenta y todos sus Pokémon. No se puede deshacer.`, "Eliminar"))) return;
   const { error } = await db.rpc("admin_delete_user", { uid });
   if (error) return toast(error.message, true);
   $("payoDialog").close();

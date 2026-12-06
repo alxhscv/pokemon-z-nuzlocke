@@ -1,5 +1,6 @@
 import { $, S, esc, playerIcon, toast } from "./core.js";
 import { computeRanking } from "./ranking-calc.js";
+import { ask } from "./dex.js";
 import { adminDeleteBattle, adminRecordBattle } from "./api.js";
 
 const profOf = (uid) => S.players.find((p) => p.user_id === uid)?.profiles;
@@ -59,7 +60,7 @@ export function renderRanking() {
     catch (err) { toast(err.message || "No se pudo registrar", true); }
   });
   box.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
-    if (!confirm("¿Seguro que quieres borrar esta batalla?")) return;
+    if (!(await ask("¿Seguro que quieres borrar esta batalla?", "Borrar"))) return;
     try { await adminDeleteBattle(b.dataset.del); toast("Batalla borrada.", false, true); }
     catch (err) { toast(err.message || "No se pudo borrar", true); }
   }));

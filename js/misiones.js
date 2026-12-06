@@ -1,4 +1,5 @@
 import { $, S, confetti, db, esc, itemTag, toast } from "./core.js";
+import { ask } from "./dex.js";
 
 // ===================== misiones =====================
 // La recompensa vive en otra tabla (mission_rewards) con RLS: el servidor solo la entrega al completar la misión.
@@ -41,7 +42,7 @@ export function renderMissions() {
 }
 export async function completeMission(id) {
   const m = missions.find((x) => x.id === id);
-  if (!m || !confirm(`¿Marcar «${m.title}» como completada? Se revelará la recompensa y no se puede deshacer.`)) return;
+  if (!m || !(await ask(`¿Marcar «${m.title}» como completada? Se revelará la recompensa y no se puede deshacer.`, "Completar"))) return;
   const { error } = await db.from("mission_completions").insert({ mission_id: id, user_id: S.user.id });
   if (error && error.code !== "23505") return toast(error.message, true);
   await loadMissions();
@@ -69,7 +70,7 @@ export async function saveMission() {
   await loadMissions();
 }
 export async function deleteMission() {
-  if (!missionId || !confirm("¿Seguro que quieres borrar esta misión? Se pierden también las completadas.")) return;
+  if (!missionId || !(await ask("¿Seguro que quieres borrar esta misión? Se pierden también las completadas.", "Borrar"))) return;
   const { error } = await db.from("missions").delete().eq("id", missionId);
   if (error) return toast(error.message, true);
   $("missionDialog").close(); await loadMissions();

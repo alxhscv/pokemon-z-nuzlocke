@@ -1022,3 +1022,47 @@ input:focus,select:focus,textarea:focus{border-color:#1b1b1b;box-shadow:0 3px 0 
 .combates{list-style:none;margin:0;padding:0;display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .combates li{background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 .combates small{color:var(--muted)}
+
+/* ───────────── Pokédex (selector de Pokémon) y confirmaciones propias ───────────── */
+.dexfield{display:flex;gap:8px;align-items:stretch;margin-top:6px}
+.dexfield input{margin-top:0;flex:1 1 auto;min-width:0}
+.dexbtn{flex:0 0 auto;gap:6px;white-space:nowrap}
+.dexbtn .iimg{width:22px;height:22px}
+#dexDialog{max-width:760px;width:min(96vw,760px);height:min(88svh,720px)}
+#dexDialog[open]{display:flex;flex-direction:column}
+.dexdlg{display:flex;flex-direction:column;gap:12px;padding:16px;min-height:0;flex:1}
+.dex-head{display:flex;align-items:center;gap:12px}
+.dex-head h3{margin:0;font-family:var(--display);color:var(--title)}
+.dex-count{margin-left:auto;font-family:var(--retro);font-size:var(--fs-sm);color:var(--muted)}
+.dexdlg input{margin-top:0}
+.dex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;overflow:auto;min-height:0;flex:1;padding:2px;align-content:start}
+.dex-tile{appearance:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 8px;cursor:pointer;
+  background:var(--surface);color:var(--txt);border:var(--bw) solid var(--line);border-radius:var(--r);font:inherit;transition:border-color var(--t),background var(--t),transform var(--t)}
+.dex-tile[hidden]{display:none}
+.dex-tile img{width:68px;height:68px;image-rendering:pixelated;background:var(--surface2);border-radius:var(--r-sm)}
+.dex-tile b{font-family:var(--retro);font-size:var(--fs-xs);color:var(--dex);font-weight:400}
+.dex-tile span{font-size:var(--fs-sm);font-weight:700;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.dex-tile:hover,.dex-tile:focus-visible{border-color:var(--edge);background:var(--hl);color:#1b1b1b;transform:translateY(-2px)}
+.dex-tile:hover b,.dex-tile:focus-visible b{color:#1b1b1b}
+.dex-tile:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.dex-empty{text-align:center;color:var(--muted);margin:24px 0}
+.dex-empty[hidden]{display:none}
+.askdlg{padding:22px}
+.askdlg p{margin:0;font-size:var(--fs-md);line-height:1.45}
+@media (max-width:640px){#dexDialog{width:100vw;max-width:100vw;height:92svh}.dexbtn span{display:none}}
+
+/* nada de controles de Windows: select con la caja del juego, sin flechas de número ni «ojo» de clave */
+input[type=number]{appearance:textfield;-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{appearance:none;margin:0}
+input[type=search]::-webkit-search-cancel-button,input::-ms-reveal,input::-ms-clear{display:none}
+@supports (appearance:base-select){
+  select,::picker(select){appearance:base-select}
+  select{border:var(--bw) solid var(--edge);border-radius:var(--r-sm);padding:10px 12px;display:flex;align-items:center;gap:8px;cursor:pointer;background:var(--surface);color:var(--txt)}
+  select::picker-icon{content:"▼";font-size:.7em;color:var(--muted);margin-left:auto;transition:rotate var(--t)}
+  select:open::picker-icon{rotate:180deg}
+  ::picker(select){border:3px solid var(--box-line,var(--edge));border-radius:var(--r);background:var(--box-bg);color:var(--box-ink);padding:4px;box-shadow:var(--sh-2);max-height:min(50svh,320px)}
+  select option{padding:8px 10px;border-radius:var(--r-sm);font-size:var(--fs-md);cursor:pointer;display:flex;gap:8px}
+  select option:hover,select option:focus-visible{background:var(--hl);color:#1b1b1b}
+  select option:checked{font-weight:800}
+  select option::checkmark{content:"●";font-size:.6em;order:1;margin-left:auto}
+}

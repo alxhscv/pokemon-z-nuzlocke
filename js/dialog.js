@@ -1,5 +1,6 @@
 import { $, S, byId, byName, db, esc, sprite, toast } from "./core.js";
 import { reload } from "./data.js";
+import { ask } from "./dex.js";
 
 let dialogOwner = null, currentLoc = null;
 
@@ -55,7 +56,7 @@ export async function saveEntry() {
 
 export async function deleteEntry() {
   const id = $("fId").value;
-  if (!id || !confirm("¿Seguro que quieres soltar a este Pokémon? No se puede deshacer.")) return;
+  if (!id || !(await ask("¿Seguro que quieres soltar a este Pokémon? No se puede deshacer.", "Soltar"))) return;
   const { error } = await db.from("entries").delete().eq("id", id);
   if (error) return toast(error.message, true);
   $("entryDialog").close();
