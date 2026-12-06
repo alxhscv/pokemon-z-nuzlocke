@@ -6,6 +6,7 @@ import { cellAction } from "./rutas.js";
 import { deleteEntry, openDialog, saveEntry, updatePreview } from "./dialog.js";
 import { saveProfile, updateAvatarPreview } from "./perfil.js";
 import { wireMissions } from "./misiones.js";
+import "./combates.js";
 
 let POKE = [];
 

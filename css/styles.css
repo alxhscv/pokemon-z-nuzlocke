@@ -1015,3 +1015,10 @@ input:focus,select:focus,textarea:focus{border-color:#1b1b1b;box-shadow:0 3px 0 
 .friend .team img,.friend .team .slot{width:100%;height:auto;aspect-ratio:1}
 .friend .medals-view .medal{width:100%;height:auto;aspect-ratio:1}
 .btile{justify-content:flex-start!important}
+/* Rutas: lista de combates importantes */
+.combates-card{margin-top:16px;padding:12px 16px}
+.combates-card summary{cursor:pointer;font-weight:700;color:var(--title)}
+.combates-card h4{margin:14px 0 6px;color:var(--title)}
+.combates{list-style:none;margin:0;padding:0;display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.combates li{background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.combates small{color:var(--muted)}

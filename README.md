@@ -55,8 +55,7 @@ pestañas pasan a una **barra inferior fija** y los modales a **hoja inferior** 
 - **Front:** HTML + CSS + JavaScript vanilla (ES modules). Sin framework ni build.
 - **Cuentas + datos:** [Supabase](https://supabase.com) (Auth + Postgres + Realtime + RLS), plan gratuito.
 - **Hosting:** GitHub Pages (estático).
-- **Datos de Pokémon:** `data/pokemon.json` (1025 especies, Gen 1–9, nombres ES/EN) desde
-  [PokéAPI](https://github.com/PokeAPI/pokeapi). Los nombres van en el JSON; los sprites, medallas e iconos de objeto se cargan en vivo desde `raw.githubusercontent.com` (PokeAPI/sprites) y `supabase-js` desde jsDelivr (sin SRI).
+- **Datos de Pokémon:** `data/pokemon.json` (1018 Pokémon de Pokémon Z, nombres ES/EN de [PokéAPI](https://github.com/PokeAPI/pokeapi); los **tipos** son los de Z, sacados de [Fakedex](https://www.fakedex.es/z) — Z cambia muchos, p. ej. Pikachu es Eléctrico/Veneno). Los nombres van en el JSON; los sprites, medallas e iconos de objeto se cargan en vivo desde `raw.githubusercontent.com` (PokeAPI/sprites) y `supabase-js` desde jsDelivr (sin SRI).
 
 ## Estructura de archivos
 
@@ -73,8 +72,9 @@ js/shell.js           # pestañas, tema claro/oscuro, menú, skeletons
 js/auth.js            # login/registro, entrada a la run
 js/data.js            # reload(), realtime (recarga única con antirrebote de 300 ms) y render()
 js/casino.js · casino-wallet.js · casino-audio.js · casino-gacha.js · casino-bj.js · casino-bj-rules.js   # Casino: armazón, saldo local, sonido, gacha, blackjack y sus reglas puras (`selfTest()`)
+js/combates.js   # lista «Combates importantes» (desplegable bajo la tabla de Rutas; datos fijos de Fakedex)
 js/rutas.js · mons.js · payos.js · perfil.js · misiones.js · presence.js · dialog.js · ranking.js · gacha.js   # una pestaña/diálogo cada uno
-data/pokemon.json     # 1025 Pokémon {id, es, en}
+data/pokemon.json     # 1018 Pokémon de Z {id, es, en, t}
 .claude/agents/       # subagentes: pz-interfaz, pz-logica, pz-contenido (escriben) y pz-revisor (solo lectura, informe corto)
 supabase/schema.sql   # tablas + RLS + realtime + run única (seguro de re-ejecutar: no borra datos; incluye checks e índices)
 supabase/gacha_ranking.sql # frase de perfil, monedas, gacha y batallas (tablas + RPC; seguro de re-ejecutar)
@@ -85,6 +85,7 @@ supabase/missions.sql # misiones: 3 tablas + RLS (la recompensa solo es legible 
 supabase/presence.sql # fichaje: tabla `sessions` + funciones clock_ping/clock_out/presence_summary (seguro de re-ejecutar)
 supabase/admin.sql    # permisos de la cuenta admin + función para borrar usuarios (seguro de re-ejecutar)
 scripts/test-ranking.mjs · test-bj-rules.mjs  # tests sin dependencias: `node scripts/<archivo>.mjs` (imprimen `ok`)
+scripts/build_pokemon_z.py     # baja los 1018 Pokémon y tipos de Z desde fakedex.es y los vuelca en data/pokemon.json (usa curl)
 scripts/build_pokemon_json.py  # regenera data/pokemon.json (nombres + tipos `t`) desde los CSV de PokéAPI
 ```
 
@@ -214,6 +215,8 @@ registra una zona que no esté en la lista, aparece igualmente al final de la ta
 Las 8 primeras son las reales de Kalos (43–50); las 4 últimas son imágenes oficiales de relleno hasta poner las de los gimnasios de Z.
 
 ### Regenerar la lista de Pokémon (opcional)
+Después de este paso, ejecuta `python scripts/build_pokemon_z.py` para volver a los tipos y a los 1018 de Z.
+
 ```bash
 curl -s -o scripts/species_names.csv https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon_species_names.csv
 curl -s -o scripts/species.csv       https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon_species.csv
@@ -270,3 +273,21 @@ python scripts/build_pokemon_json.py scripts/species_names.csv scripts/species.c
 - **Pulido de temas y banners:** los cuadros de texto (estados vacíos, toasts, login) siguen ahora el tema (en oscuro ya no son blancos) con tokens `--box-*`; las tres columnas de Seguimiento (Equipo, Caja, Cementerio) comparten formato; cada skin define su carcasa (`--shell`) y su resalte (`--hl`); y los banners usan el **arte oficial** de PokéAPI (si falta, el sprite) con patrón de rayas y borde duro, y las bolas clásica y Master Ball son SVG propios.
 
 - **Banners con fondo propio:** 46 banners (20 nuevos: Eevee, Gyarados, Arcanine, Lucario, Mimikyu, Greninja, Garchomp, Mew, Rayquaza, Dialga, Palkia, Giratina, Lugia, Ho-Oh, Magikarp, Psyduck, Ditto, Lapras, Snorlax y Charizard X). Cada uno lleva su patrón (`pat` en `config.js → BANNERS`, estilos `.bg-*`), y el ángulo del degradado y el desfase salen del id. Los iconos vuelven a ser sprites pixel art. En Payos, equipo y medallas ocupan una sola fila de 6.
+
+---
+
+## Combates importantes de Pokémon Z
+
+Fuente: [Fakedex · Entrenadores](https://www.fakedex.es/z/trainers) (el orden sigue el del sitio, que va más o menos por avance de la historia). Los **12 Regentes** son los líderes de gimnasio (las 12 medallas). Cada Regente tiene combate de revancha (`r`) con equipo mayor.
+
+| Tipo | Combates |
+|---|---|
+| Rival | Crisanto (×5 + capitán) y Melia (×5 + final); sus iniciales: Froakie, Chespin y Fennekin |
+| Regentes (medallas 1–12) | Canola · Hisopo · F3 · Zafra · Loto · Belladona · Hibis · Anturia · Rupico · Cendera · Siempreviva · Arrayan |
+| Villanos | Lysson (Jefe Flare) · Volus · Ástor Zephir y Ángeline (Reyes) · Alquimistas Azoth: Núbila, Wolfram, Genos · Malvo (Rey Sombrío / Eterno) · Mirra (Clériga → Heraldo del Oro) |
+| Final | Alca (3 fases, hasta *el Arma Definitiva*: Xerneas, Yveltal, Zygarde) · Malvo del linaje Rojo |
+| Alto Mando | Tileo · Drácena · Narciso · Malva · Cintia (entrenadora prodigiosa, tras el Alto Mando) |
+| Alto Mando eterno (postgame) | Tornasola · Aure · Primula · Malvo |
+| Extras | Merlot (Capitán) · Lanto · Olivier (Profesora) · Cornelio (Maestro Monje) · AZ · Ginia · Rosmarino · Urano · EricLostie (el autor) |
+
+Esta lista está también en la web, en Rutas → «Combates importantes» (`js/combates.js`, con el equipo de cada uno). Niveles y ubicaciones no salen en el listado: están en la ficha de cada entrenador (`/z/trainers/<slug>`).

@@ -44,7 +44,7 @@ export function pull(n, pity, rng = Math.random) {
 }
 let pools = null;
 function buildPools() {
-  const ids = byId.size ? [...byId.keys()].map(Number) : Array.from({ length: 1025 }, (_, i) => i + 1), have = new Set(ids);
+  const ids = byId.size ? [...byId.keys()].map(Number) : Array.from({ length: 1018 }, (_, i) => i + 1), have = new Set(ids);
   const fixed = TIERS.map((t) => (t.ids || []).filter((i) => have.has(i))), used = new Set(fixed.flat());
   const rest = ids.filter((i) => !used.has(i));
   return fixed.map((f, i) => (f.length ? f : rest.filter((_, k) => (k % 4 === 0) === (i === 1))));
