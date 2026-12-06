@@ -121,3 +121,7 @@ exception when duplicate_object then null; end $$;
 insert into public.runs (code, name, mode, owner_id)
 select 'MAIN', 'Nuzlocke de Pokémon Z', 'nuzlocke', null
 where not exists (select 1 from public.runs);
+
+-- is_member solo para usuarios con sesión (el linter avisaba de acceso anónimo)
+revoke execute on function public.is_member(uuid) from public, anon;
+grant execute on function public.is_member(uuid) to authenticated;

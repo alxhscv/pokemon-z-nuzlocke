@@ -35,6 +35,12 @@ def mon(p):
         if p["abilityIndex"] < len(lst): d["ab"] = abilities.get(lst[p["abilityIndex"]], {}).get("name", pretty(lst[p["abilityIndex"]]))
     if p.get("nature"): d["na"] = NAT.get(p["nature"], pretty(p["nature"]))
     if p.get("moves"): d["mv"] = p["moves"]   # nombres internos: el nombre y los datos salen de data/movimientos.json
+    else:   # sin movimientos fijados el juego usa los 4 últimos que aprende por nivel (sin repetir)
+        ls = []
+        for m in sorted((m for m in sp.get("moves", []) if m["level"] <= p["level"]), key=lambda m: m["level"]):
+            if m["move"] in ls: ls.remove(m["move"])
+            ls.append(m["move"])
+        if ls: d["mv"] = ls[-4:]
     return d
 
 # Un combate (tipo de entrenador + versión) = una misión, en orden de aparición. Se descartan los aliados (*ALIAD*) y las versiones 2 y 3 (cambian según tu inicial).
