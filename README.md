@@ -53,9 +53,9 @@ pestañas pasan a una **barra inferior fija** y los modales a **hoja inferior** 
 
 ## Estado y próximos pasos (para retomar)
 - **Hecho y subido:** Pokédex de Z (1018, sprites en `img/pokemon/`), selector Pokédex, pestaña Guía, misiones con aprobación del admin, 81 misiones de jefes (una por combate) con «Detalles» y movimientos coloreados con ficha.
-- **Pendiente en Supabase:** ejecutar el `supabase/missions_bosses.sql` **nuevo** (81 misiones; borra las «Derrota a…» sin completar). `missions_approval.sql` ya está aplicado.
-- **Siguiente paso previsto:** conectar el MCP de Supabase a Claude Code (ver «Automatizar cambios en la base de datos») para que Claude ejecute los `.sql` él mismo.
-- **Sin probar en navegador** (solo `node --check`): las barras de misiones, «Detalles», la ficha de movimiento, la Guía y el selector Pokédex. Probar en local (`python -m http.server 8000`) y avisar de lo que falle.
+- **Supabase:** MCP conectado a Claude Code. Base de datos al día: 12 tablas con RLS, 81 misiones con sus recompensas (`missions_bosses.sql` ya aplicado) y `is_member` solo para usuarios con sesión. Las funciones `admin_*` comprueban `is_admin()`.
+- **Pendiente (a mano):** activar la protección contra contraseñas filtradas en Supabase → Authentication → Passwords (la API no deja). Opcional: unificar políticas RLS duplicadas en `mission_completions`, `mission_rewards`, `missions` y `route_status` (solo rendimiento).
+- **Sin probar en navegador** (solo `node --check`): las barras de misiones, «Detalles», la ficha de movimiento, la Guía y el selector Pokédex. Probar en local (`python -m http.server 8000`, Ctrl+F5 por la caché de `data/jefes.json`) y avisar de lo que falle.
 - **Ideas aparcadas:** marcar en la Pokédex los ya capturados; imágenes del PDF de la guía (solo se importó el texto); la guía y Fakedex difieren en nombres de Regentes (versiones distintas del juego).
 
 ## Jefes: Detalles e iconos
