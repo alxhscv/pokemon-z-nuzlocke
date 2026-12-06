@@ -1131,3 +1131,6 @@ input[type=search]::-webkit-search-cancel-button,input::-ms-reveal,input::-ms-cl
 .bstats small{display:block;color:var(--muted);font-size:var(--fs-xs)}
 .bmoves{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 0}
 .bmoves span{background:var(--surface);border:1px solid var(--edge);border-radius:var(--r-sm);padding:1px 8px;font-size:var(--fs-sm)}
+.bfight>h4{margin:14px 0 4px;padding-bottom:4px;border-bottom:2px solid var(--shell);color:var(--title);font-family:var(--display);font-size:var(--fs-sm)}
+.bfight>p{margin:0 0 8px;font-size:var(--fs-sm)}
+.bfight .boss-team{margin-top:6px}
