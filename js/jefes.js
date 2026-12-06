@@ -1,9 +1,13 @@
 import { $, byId, esc, sprite } from "./core.js";
 import { TIPO } from "./mons.js";
 
+let MOV = null;   // data/movimientos.json: movimiento (nombre interno) → {n, t, c, p, a, pp, pr, e, k, d}
+const mv = (k) => MOV?.[k] || { n: k.replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase()), t: "normal", c: "?", d: "" };
+
 // Detalles de un jefe: su equipo completo (nivel, objeto, habilidad, naturaleza, movimientos). Datos: data/jefes.json
-export function openBoss(b) {
+export async function openBoss(b) {
   if (!b) return;
+  MOV ??= await fetch("data/movimientos.json").then((r) => r.json()).catch(() => ({}));
   $("bossHead").innerHTML = `<img src="${esc(b.img)}" alt="" width="72" height="72" onerror="this.style.visibility='hidden'"><div><h3 id="bossTitle">${esc(b.n)}</h3><p class="muted">${esc(b.r)}</p></div>`;
   const mon = (m) => {
     const p = byId.get(m.id);
@@ -11,11 +15,22 @@ export function openBoss(b) {
     const rows = [["Objeto", m.it], ["Habilidad", m.ab], ["Naturaleza", m.na]].filter(([, v]) => v).map(([k, v]) => `<li><small>${k}</small><b>${esc(v)}</b></li>`).join("");
     return `<li class="bmon"><img src="${sprite(m.id)}" alt="" width="64" height="64" loading="lazy" onerror="this.style.visibility='hidden'">
       <div><h4>${esc(p?.es || "???")} <span class="blv">Nv. ${m.lv}</span></h4><span class="tchips">${types}</span>
-      <ul class="bstats">${rows}</ul>${m.mv?.length ? `<p class="bmoves">${m.mv.map((x) => `<span>${esc(x)}</span>`).join("")}</p>` : ""}</div></li>`;
+      <ul class="bstats">${rows}</ul>${m.mv?.length ? `<p class="bmoves">${m.mv.map((x) => `<button type="button" class="mvb t-${esc(mv(x).t)}" data-mv="${esc(x)}">${esc(mv(x).n)}</button>`).join("")}</p>` : ""}</div></li>`;
   };
   $("bossNote").hidden = true;
-  $("bossTeam").innerHTML = b.fights.map((f) => `<li class="bfight"><h4>${esc(f.l)}</h4>${f.it?.length ? `<p class="muted">Curas: ${f.it.map(esc).join(", ")}</p>` : ""}<ul class="boss-team">${f.team.map(mon).join("")}</ul></li>`).join("");
+  $("bossTeam").innerHTML = b.fights.map((f) => `<li class="bfight">${f.l ? `<h4>${esc(f.l)}</h4>` : ""}${f.it?.length ? `<p class="muted">Curas: ${f.it.map(esc).join(", ")}</p>` : ""}<ul class="boss-team">${f.team.map(mon).join("")}</ul></li>`).join("");
   $("bossDialog").showModal();
   $("bossDialog").scrollTop = 0;
 }
-export const wireBoss = () => { $("bossClose").onclick = () => $("bossDialog").close(); };
+export function openMove(k) {
+  const m = mv(k);
+  $("moveBody").innerHTML = `<h3>${esc(m.n)}</h3><p class="tchips"><span class="tchip t-${esc(m.t)}">${TIPO[m.t] || esc(m.t)}</span><span class="tchip mcat">${esc(m.c)}</span></p>
+    <ul class="mstats"><li><small>Potencia</small><b>${m.p || "—"}</b></li><li><small>Precisión</small><b>${m.a || "—"}</b></li><li><small>PP</small><b>${m.pp ?? "—"}</b></li><li><small>Prioridad</small><b>${m.pr > 0 ? "+" : ""}${m.pr ?? 0}</b></li>${m.e ? `<li><small>Prob. efecto</small><b>${m.e}%</b></li>` : ""}<li><small>Contacto</small><b>${m.k ? "Sí" : "No"}</b></li></ul>
+    <p>${esc(m.d) || "Sin descripción."}</p>`;
+  $("moveDialog").showModal();
+}
+export const wireBoss = () => {
+  $("bossClose").onclick = () => $("bossDialog").close();
+  $("moveClose").onclick = () => $("moveDialog").close();
+  $("bossTeam").onclick = (e) => { const b = e.target.closest(".mvb"); if (b) openMove(b.dataset.mv); };
+};

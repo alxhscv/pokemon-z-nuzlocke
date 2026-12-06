@@ -3,7 +3,7 @@ Fakedex incrusta todo el juego en el HTML de https://www.fakedex.es/z/trainers (
 Una misión = un jefe; cada jefe tiene varios combates (revanchas, versiones, fases). Campos por jefe:
   k = título de la misión, n, r, img, fights[{l: etiqueta, it: objetos de cura, team[{id, lv, it, ab, na, mv[]}]}]
 Necesita curl, Pillow y data/pokemon.json. Los títulos salen de supabase/missions_bosses.sql."""
-import io, json, os, re, subprocess, unicodedata, urllib.request
+import collections, io, json, os, re, subprocess, unicodedata, urllib.request
 from PIL import Image
 
 html = subprocess.run(["curl", "-s", "-m", "120", "https://www.fakedex.es/z/trainers"], capture_output=True).stdout.decode("utf8")
@@ -21,6 +21,9 @@ items = {x["internalName"]: x for x in arr(t.index('"items":[{"id":859') + len('
 NAT = {"HARDY": "Fuerte", "LONELY": "Huraña", "BRAVE": "Audaz", "ADAMANT": "Firme", "NAUGHTY": "Pícara", "BOLD": "Osada", "DOCILE": "Dócil", "RELAXED": "Plácida",
        "IMPISH": "Agrio", "LAX": "Floja", "TIMID": "Miedosa", "HASTY": "Activa", "SERIOUS": "Seria", "JOLLY": "Alegre", "NAIVE": "Ingenua", "MODEST": "Modesta",
        "MILD": "Afable", "QUIET": "Mansa", "BASHFUL": "Tímida", "RASH": "Alocada", "CALM": "Serena", "GENTLE": "Amable", "SASSY": "Grosera", "CAREFUL": "Cauta", "QUIRKY": "Rara"}
+TIPO = {"NORMAL": "normal", "FIRE": "fuego", "WATER": "agua", "GRASS": "planta", "ELECTRIC": "electrico", "ICE": "hielo", "FIGHTING": "lucha", "POISON": "veneno", "GROUND": "tierra",
+        "FLYING": "volador", "PSYCHIC": "psiquico", "BUG": "bicho", "ROCK": "roca", "GHOST": "fantasma", "DRAGON": "dragon", "DARK": "siniestro", "STEEL": "acero", "FAIRY": "hada"}
+CAT = {"Physical": "Físico", "Special": "Especial", "Status": "Estado"}
 pretty = lambda s: s.replace("_", " ").title()
 
 pk = json.load(open("data/pokemon.json", encoding="utf8")); by_n = {p["n"]: p for p in pk}
@@ -31,27 +34,36 @@ def mon(p):
         lst = sp["abilities"] + ([sp["hiddenAbility"]] if sp.get("hiddenAbility") and sp["hiddenAbility"] != "$undefined" else [])
         if p["abilityIndex"] < len(lst): d["ab"] = abilities.get(lst[p["abilityIndex"]], {}).get("name", pretty(lst[p["abilityIndex"]]))
     if p.get("nature"): d["na"] = NAT.get(p["nature"], pretty(p["nature"]))
-    if p.get("moves"): d["mv"] = [moves.get(m, {}).get("name", pretty(m)) for m in p["moves"]]
+    if p.get("moves"): d["mv"] = p["moves"]   # nombres internos: el nombre y los datos salen de data/movimientos.json
     return d
 
-# misión → tipos de entrenador que la forman (expresión regular sobre trainerType) y nombre del jefe
-def rules(title):
-    n = re.match(r"Derrota a (.+?)(?: · (.+))?$", title).group(1)
-    m = re.search(r"Regente (\d+)", title)
-    if m: return rf"LIDER{m.group(1)}R?$" + ("|LOTOFINAL" if m.group(1) == "5" else "")
-    return {"Crisanto": "^CRISANTO", "Melia": "^MELIA", "Lysson": "^LYSSON$", "Volus": "^VOLUS$", "Ástor Zephir": "^(AZ1|AZ2|ANGELINE)$", "Núbila · Wolfram · Genos": "^(NUBILA|WOLFRAM|GENOS)\d",
-            "Mirra": "^MIRRA", "Alca": "^(ALCA1|ALCACADUCA|ALCAFINAL1|ALCAFINAL3)$", "El Arma Definitiva (Alca, fase final)": "^ALCAFINAL2$", "Malvo del linaje Rojo": "^MALVOFINAL$",
-            "Tileo": "^ALTOMANDO1$", "Drácena": "^ALTOMANDO2$", "Narciso": "^ALTOMANDO3$", "Malva": "^ALTOMANDO4$", "Cintia": "^CINTIA$", "Tornasola": "^ALTOMANDOF1$", "Aure": "^ALTOMANDOF2$",
-            "Primula": "^ALTOMANDOF3$", "Merlot": "^MERLOT$", "Cornelio": "^GRANMONJE$", "AZ": "^AZ3$", "Rosmarino": "^ROSMARINO$", "EricLostie": "^ERIC$"}.get(n) or ("^(ACTORMALVO|MALVO1)$" if "Sombr" in title else "^ALTOMANDOF4$")
+# Un combate (tipo de entrenador + versión) = una misión, en orden de aparición. Se descartan los aliados (*ALIAD*) y las versiones 2 y 3 (cambian según tu inicial).
+BOSS = re.compile(r"^(CRISANTO(\d|FINAL)|MELIA(\d|FINAL)|LIDER\d+R?|LOTOFINAL|LYSSON|VOLUS|AZ[123]|ANGELINE|NUBILA\d|WOLFRAM\d|GENOS\d|ACTORMALVO|MALVO1|MALVOFINAL|MIRRA\d|ALCA1|ALCACADUCA|ALCAFINAL\d"
+                  r"|ALTOMANDO\d|ALTOMANDOF\d|CINTIA|MERLOT|GRANMONJE|ROSMARINO|ERIC|LANTO\d|OLIVIER2?|GINIA|URANO)$")
+# orden: el de Fakedex (≈ historia); los pocos que vienen al principio de la lista se colocan a mano
+ESPECIAL = {"ALCAFINAL1": (1, 0), "ALCAFINAL2": (1, 1), "ALCAFINAL3": (1, 2), "MALVOFINAL": (1, 3), "ALTOMANDOF4": (2, 473.5), "LYSSON": (0, 424), "OLIVIER2": (0, 411), "AZ1": (0, 238.5)}
+def orden(i, x):
+    if x["trainerType"] == "VOLUS" and x["version"] == 1: return (2, 442.5)
+    return ESPECIAL.get(x["trainerType"], (0 if i < 430 else 2, i))
+fights = sorted(((orden(i, x), x) for i, x in enumerate(trainers) if BOSS.match(x["trainerType"]) and x["version"] <= 1), key=lambda a: a[0])
+fights = [x for _, x in fights]
 
-def label(x):
-    tp = x["trainerType"]; base = x["name"] if not x["name"].startswith(("del ", "el ")) else tp
-    s = [base]
-    num = re.search(r"(\d+)R?$", tp)
-    if tp.endswith("R") and re.search(r"LIDER", tp): s.append("revancha")
-    elif num and not tp.startswith("LIDER"): s.append(f"combate {num.group(1)}")
-    if x["version"]: s.append(f"versión {x['version']}")
-    return " · ".join(s)
+NOMBRE = {"del linaje Rojo": "Malvo del linaje Rojo", "el Arma Definitiva": "El Arma Definitiva (Alca)", "Áster y Angeline": "Áster y Angeline"}
+def titulo(x, veces, vistas):
+    tp, nm = x["trainerType"], NOMBRE.get(x["name"], x["name"]); disp = ttypes[tp]["displayName"]
+    if tp == "MIRRA4": nm, disp = "Mirra", x["name"]   # «Heraldo del Oro» es su rango, no su nombre
+    m = re.match(r"LIDER(\d+)(R?)$", tp)
+    if m: return f"Derrota a {nm} · Regente {m.group(1)}" + (" (revancha)" if m.group(2) else "")
+    if tp in ("MALVOFINAL", "ALCAFINAL2"): return f"Derrota a {nm}"
+    t = f"Derrota a {nm} · {disp}"
+    if veces[nm] > 1: vistas[nm] = vistas.get(nm, 0) + 1; t += f" (combate {vistas[nm]})"
+    return t
+
+def tier(tp):
+    if re.match(r"LIDER", tp): return "ultra-ball"
+    if re.match(r"(CRISANTO|MELIA)", tp): return "premier-ball"
+    if re.match(r"(ALTOMANDOF|ALCAFINAL|MALVOFINAL|ERIC|VOLUS)", tp): return "master-ball"
+    return "great-ball"
 
 os.makedirs("img/jefes", exist_ok=True)
 def icon(tp):
@@ -64,16 +76,46 @@ def icon(tp):
     if im.getbbox(): im = im.crop(im.getbbox())
     im.save(out, optimize=True); return out
 
-sql = open("supabase/missions_bosses.sql", encoding="utf8").read()
-out = []
-for title, desc in re.findall(r"^\s+\('((?:[^']|'')*)', '((?:[^']|'')*)'", sql, re.M):
-    title = title.replace("''", "'"); rx = re.compile(rules(title))
-    hits = [x for x in trainers if rx.search(x["trainerType"]) and x["version"] <= 1]   # versión 2 y 3 = otros iniciales del jugador: solo se guarda la primera
-    if not hits: print("SIN DATOS:", title); continue
-    m = re.match(r"Derrota a (.+?)(?: · (.+))?$", title)
-    hits.sort(key=lambda x: (x["pokemon"][0]["level"] if x["pokemon"] else 0, x["version"]))
-    fights = [{"l": label(x), **({"it": [items.get(i, {}).get("name", pretty(i)) for i in x["items"]]} if isinstance(x.get("items"), list) else {}), "team": [mon(p) for p in x["pokemon"]]} for x in hits]
-    img = next((icon(x["trainerType"]) for x in hits if icon(x["trainerType"])), None)
-    out.append({"k": title, "n": m.group(1), "r": desc.split(". Equipo:")[0], "img": img or f"img/pokemon/{by_n[species[by_internal[hits[0]['pokemon'][0]['species']]['id']]['id']]['n']}.png", "fights": fights})
+out, filas, veces, vistas = [], [], collections.Counter(), {}
+for x in fights: veces["Mirra" if x["trainerType"] == "MIRRA4" else NOMBRE.get(x["name"], x["name"])] += 1
+q = lambda v: "'" + str(v).replace("'", "''") + "'"
+for x in fights:
+    title = titulo(x, veces, vistas); tp = x["trainerType"]
+    nom = "Mirra" if tp == "MIRRA4" else NOMBRE.get(x["name"], x["name"])
+    team = [mon(p) for p in x["pokemon"]]
+    img = icon(tp) or f"img/pokemon/{by_n[species[by_internal[x['pokemon'][0]['species']]['id']]['id']]['n']}.png"
+    desc = f"{x['name'] if tp == 'MIRRA4' else ttypes[tp]['displayName']} · Nv. {max(p['lv'] for p in team)}"
+    out.append({"k": title, "n": nom, "r": desc, "img": img,
+                "fights": [{"l": "", **({"it": [items.get(i, {}).get("name", pretty(i)) for i in x["items"]]} if isinstance(x.get("items"), list) else {}), "team": team}]})
+    filas.append(f"  ({q(title)}, {q(desc)}, '10 monedas', {q(tier(tp))}, 10)")
+assert len({b["k"] for b in out}) == len(out), "títulos repetidos"
+# movimientos (los 730 de Z): n nombre, t tipo, c categoría, p potencia, a precisión, pp, pr prioridad, e prob. de efecto, k contacto, d descripción
+json.dump({k: {"n": m["name"], "t": TIPO.get(m["type"], m["type"].lower()), "c": CAT.get(m["category"], m["category"]), "p": m["basePower"], "a": m["accuracy"], "pp": m["pp"], "pr": m["priority"],
+             "e": m["effectChance"], "k": "a" in m.get("flags", ""), "d": m.get("description", "")} for k, m in moves.items()},
+          open("data/movimientos.json", "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":"))
 json.dump(out, open("data/jefes.json", "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":"))
 print(len(out), "jefes;", sum(len(b["fights"]) for b in out), "combates;", sum(len(f["team"]) for b in out for f in b["fights"]), "Pokémon;", len(os.listdir("img/jefes")), "iconos")
+
+open("supabase/missions_bosses.sql", "w", encoding="utf8").write("""-- ============================================================
+--  Misiones de jefes de Pokémon Z: UNA POR COMBATE, en orden de aparición (rivales, regentes y sus revanchas, villanos, Alto Mando, postgame, extras).
+--  GENERADO por scripts/build_jefes.py (no editar a mano). Ejecutar en Supabase → SQL Editor, DESPUÉS de missions.sql y missions_approval.sql.
+--  Seguro de re-ejecutar. Primero borra las misiones «Derrota a…» que nadie ha completado (las que tienen peticiones se conservan) y luego inserta las que falten.
+--  Cada una da 10 monedas (se ajusta desde Misiones como admin).
+-- ============================================================
+delete from public.missions m where m.title like 'Derrota a %'
+  and not exists (select 1 from public.mission_completions c where c.mission_id = m.id);
+
+with src(ord, title, descr, rtext, ritem, rcoins) as (
+  select row_number() over (), * from (values
+""" + ",\n".join(filas) + """
+  ) v(title, descr, rtext, ritem, rcoins)
+), ins as (
+  insert into public.missions (title, description, created_at)
+  select title, descr, now() - interval '1 day' + ord * interval '1 second' from src
+  where not exists (select 1 from public.missions m where m.title = src.title)
+  returning id, title
+)
+insert into public.mission_rewards (mission_id, reward_text, reward_item, reward_coins)
+select ins.id, src.rtext, src.ritem, src.rcoins from ins join src using (title)
+on conflict (mission_id) do nothing;
+""")

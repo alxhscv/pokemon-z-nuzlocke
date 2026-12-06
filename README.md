@@ -52,8 +52,8 @@ pestañas pasan a una **barra inferior fija** y los modales a **hoja inferior** 
 ---
 
 ## Jefes: Detalles e iconos
-Las misiones «Derrota a…» son barras con el icono del jefe, botón **Detalles** y botón **Aceptar**. «Detalles» (`js/jefes.js`, datos en `data/jefes.json`) abre el equipo completo de cada combate del jefe (revanchas, fases y combates numerados): sprite, tipos, **nivel, objeto, habilidad, naturaleza y movimientos**, más las curas que usa. Iconos de jefe en `img/jefes/` (sprites de entrenador de Fakedex).
-Todo sale de `python scripts/build_jefes.py`: Fakedex incrusta el juego entero (entrenadores, especies, movimientos, habilidades, objetos) en el HTML de `https://www.fakedex.es/z/trainers`; el script lo extrae sin recorrer 476 fichas. Notas: la habilidad es `abilityIndex` 0-based sobre [normales…, oculta]; del rival solo se guarda la versión 1 (las 2 y 3 cambian según tu inicial); la lista de misiones/jefes se toma de `supabase/missions_bosses.sql`.
+Hay **una misión por combate**, en orden de aparición (el de Fakedex, ≈ historia; unos pocos colocados a mano en `ESPECIAL` de `build_jefes.py`). De cada encuentro solo se guarda **una versión** (las versiones 2 y 3 cambian según tu inicial) y se descartan los combates en los que el rival es aliado. Las misiones «Derrota a…» son barras con el icono del jefe, botón **Detalles** y botón **Aceptar**. «Detalles» (`js/jefes.js`, datos en `data/jefes.json`) abre el equipo de ese combate: sprite, tipos, **nivel, objeto, habilidad, naturaleza y movimientos**, más las curas que usa. Cada movimiento sale **coloreado por su tipo** y al pulsarlo abre su ficha (tipo, categoría, potencia, precisión, PP, prioridad, probabilidad de efecto, contacto y descripción) con los datos de `data/movimientos.json` (los 730 de Z). Iconos de jefe en `img/jefes/` (sprites de entrenador de Fakedex).
+Todo sale de `python scripts/build_jefes.py`: Fakedex incrusta el juego entero (entrenadores, especies, movimientos, habilidades, objetos) en el HTML de `https://www.fakedex.es/z/trainers`; el script lo extrae sin recorrer 476 fichas. Notas: la habilidad es `abilityIndex` 0-based sobre [normales…, oculta]; la lista de combates y el SQL de misiones salen del mismo script.
 Aviso: la guía (PDF) y Fakedex difieren en nombres de Regentes (guía: Clavelina, Rúpico…; Fakedex: Loto, Rupico…): son versiones distintas del juego. La web sigue a Fakedex (v2.18). El PDF no sirve para los equipos porque el nombre de la especie es una imagen.
 
 ## Stack
@@ -90,13 +90,13 @@ supabase/gacha_ranking.sql # frase de perfil, monedas, gacha y batallas (tablas 
 supabase/intro.sql    # tabla app_settings: interruptor de la intro (lectura pública, escribe el admin)
 supabase/banners.sql  # columna profiles.banner (temas de banner de perfil; seguro de re-ejecutar)
 supabase/routes.sql   # estados de ruta (sin encuentro / fallido) por jugador (seguro de re-ejecutar)
-supabase/missions_bosses.sql # (opcional) siembra 37 misiones «Derrota a…»: rivales, regentes, villanos, final, Alto Mando, postgame y extras; 10 monedas cada una
+supabase/missions_bosses.sql # GENERADO por build_jefes.py: 81 misiones «Derrota a…», una por combate y en orden de aparición; 10 monedas cada una
 supabase/missions_approval.sql # aprobación del admin: estado pending/approved/rejected, `reward_coins`, RPC `admin_decide_mission` (ingresa las monedas)
 supabase/missions.sql # misiones: 3 tablas + RLS (la recompensa solo es legible al completar; seguro de re-ejecutar)
 supabase/presence.sql # fichaje: tabla `sessions` + funciones clock_ping/clock_out/presence_summary (seguro de re-ejecutar)
 supabase/admin.sql    # permisos de la cuenta admin + función para borrar usuarios (seguro de re-ejecutar)
 scripts/test-ranking.mjs · test-bj-rules.mjs  # tests sin dependencias: `node scripts/<archivo>.mjs` (imprimen `ok`)
-scripts/build_jefes.py        # genera data/jefes.json e img/jefes/ desde Fakedex (un solo HTML con todo el juego incrustado; usa curl y Pillow)
+scripts/build_jefes.py        # genera data/jefes.json, data/movimientos.json e img/jefes/ desde Fakedex (un solo HTML con todo el juego incrustado; usa curl y Pillow)
 scripts/build_guia.py         # convierte la Guía Oficial (PDF, carpeta PDF/ ignorada por git) en data/guia.json: 77 secciones, ~7.000 párrafos (necesita pdftotext)
 scripts/build_sprites.py       # baja los 1018 sprites de Z de assets.fakedex.es a img/pokemon/ (primer frame, recortado; necesita Pillow)
 scripts/build_pokemon_z.py     # regenera data/pokemon.json desde fakedex.es (nombres, nº y tipos de Z; marca los fan-made). Usa curl y scripts/species_names.csv
@@ -199,7 +199,7 @@ Solo usuarios **autenticados**; el rol `anon` no tiene acceso.
    6. [`supabase/presence.sql`](supabase/presence.sql) — fichaje.
    7. [`supabase/missions.sql`](supabase/missions.sql) — misiones.
    (después de `missions.sql`) [`supabase/missions_approval.sql`](supabase/missions_approval.sql) — peticiones que aprueba el admin y monedas por misión.
-   (opcional, tras el anterior) [`supabase/missions_bosses.sql`](supabase/missions_bosses.sql) — crea 37 misiones de jefes y minijefes de Z (equipo en la descripción; 10 monedas cada una, ajustables al editar la misión como admin). No duplica si se re-ejecuta.
+   (opcional, tras el anterior) [`supabase/missions_bosses.sql`](supabase/missions_bosses.sql) — crea 81 misiones de jefes de Z, **una por combate y en orden de aparición** (Crisanto aparece 6 veces → 6 misiones; cada Regente tiene la suya y la de su revancha). Borra antes las «Derrota a…» que nadie ha completado y no duplica al re-ejecutar. Se regenera con `python scripts/build_jefes.py`.
    8. [`supabase/intro.sql`](supabase/intro.sql) — interruptor de la intro (tabla `app_settings`).
 
    La web **asume que todos están aplicados**: ya no avisa si falta alguno (fallaría con el error de Supabase).
@@ -215,6 +215,11 @@ python -m http.server 8000
 ```
 
 Abre **http://localhost:8000** y recarga con **Ctrl+F5** tras cada cambio (si no, el navegador usa los archivos en caché). Para parar, `Ctrl+C`. Usa el mismo Supabase que la web publicada (credenciales de `js/config.js`).
+
+### Automatizar cambios en la base de datos (opcional)
+Hoy los `.sql` se pegan a mano en Supabase → SQL Editor. Para que Claude Code los ejecute solo, lo más cómodo es el **MCP oficial de Supabase** (OAuth en el navegador, sin pegar claves):
+`claude mcp add --transport http supabase "https://mcp.supabase.com/mcp?project_ref=<ref-del-proyecto>"` y luego `/mcp` → *supabase* → autenticar. (Comprueba la sintaxis actual en la documentación de Supabase.) Alternativa: Supabase CLI (`npx supabase login`, `npx supabase link --project-ref <ref>`) o `psql` con la cadena de conexión.
+Reglas: **nunca** subir al repo la `service_role` key ni la contraseña de la base (`SECRETS.md` y `.env*` están en `.gitignore`); limitar el MCP a este proyecto; revisar cada SQL antes de aceptar la ejecución (puede borrar datos, p. ej. `missions_bosses.sql`).
 
 ### Cuenta admin
 Usuario `admin` (email `admin@users.pokez`). **No aparece en ninguna lista** (no tiene fila en `players` ni

@@ -1134,3 +1134,15 @@ input[type=search]::-webkit-search-cancel-button,input::-ms-reveal,input::-ms-cl
 .bfight>h4{margin:14px 0 4px;padding-bottom:4px;border-bottom:2px solid var(--shell);color:var(--title);font-family:var(--display);font-size:var(--fs-sm)}
 .bfight>p{margin:0 0 8px;font-size:var(--fs-sm)}
 .bfight .boss-team{margin-top:6px}
+
+/* movimientos coloreados por tipo + ficha */
+.bmoves .mvb,.bmoves span{appearance:none;font:inherit;font-size:var(--fs-sm);cursor:pointer;color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.7);background:var(--tc,var(--edge));border:2px solid #1b1b1b;border-radius:var(--r-sm);padding:1px 8px}
+.mvb:hover,.mvb:focus-visible{filter:brightness(1.12);transform:translateY(-1px)}
+.mvb:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.movedlg{padding:20px;max-width:420px}
+.movedlg h3{margin:0 0 6px;color:var(--title)}
+.mcat{--tc:var(--shell-d)}
+.mstats{list-style:none;margin:10px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+.mstats li{background:var(--surface2);border-radius:var(--r);padding:6px 10px}
+.mstats small{display:block;color:var(--muted);font-size:var(--fs-xs)}
+.mstats b{font-family:var(--retro);font-size:var(--fs-lg)}

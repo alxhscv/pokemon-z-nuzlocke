@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Pixelify+Sans:wght@400..700&family=Silkscreen&display=swap" />
   <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
-  <link rel="stylesheet" href="css/styles.css?v=18" />
+  <link rel="stylesheet" href="css/styles.css?v=19" />
   <link rel="stylesheet" href="css/themes.css?v=4" />
   <link rel="stylesheet" href="css/casino.css?v=1" />
   <link rel="stylesheet" href="css/casino-gacha.css?v=1" />
@@ -406,6 +406,10 @@
     </div>
   </dialog>
 
+  <dialog id="moveDialog" closedby="any" aria-label="Movimiento">
+    <div class="movedlg"><div id="moveBody"></div><menu><button type="button" class="btn ghost" id="moveClose">Cerrar</button></menu></div>
+  </dialog>
+
   <!-- ───────── Modal misión (admin) ───────── -->
   <dialog id="missionDialog" closedby="any" aria-labelledby="missionTitle">
     <form method="dialog" id="missionForm">
@@ -439,6 +443,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=31"></script>
+  <script type="module" src="js/app.js?v=33"></script>
 </body>
 </html>
