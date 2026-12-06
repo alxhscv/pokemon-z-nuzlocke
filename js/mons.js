@@ -59,7 +59,7 @@ export function monMark(e) {
   return e.status === "team" ? `<span class="state-mark pokeball" aria-hidden="true"></span>`
     : e.status === "dead" ? `<span class="state-mark" aria-hidden="true">${SVG.dead}</span>` : "";
 }
-const TIPO = { electrico: "eléctrico", psiquico: "psíquico", dragon: "dragón" };   // slug → etiqueta con tilde
+export const TIPO = { electrico: "eléctrico", psiquico: "psíquico", dragon: "dragón" };   // slug → etiqueta con tilde
 export function monInner(e) {
   const p = byId.get(e.pokemon_id);
   const name = e.nickname || p?.es || "???";

@@ -51,6 +51,11 @@ pestañas pasan a una **barra inferior fija** y los modales a **hoja inferior** 
 
 ---
 
+## Pendiente (en pausa)
+**Detalles completos de los jefes (Fakedex).** Las misiones «Derrota a…» son barras con icono, botón **Detalles** y botón **Aceptar**. Hoy «Detalles» (`js/jefes.js`, datos en `data/jefes.json`) solo muestra las **especies** del equipo, tomadas de `combates.js`; el icono del jefe es el sprite de su primer Pokémon.
+Falta (cuando se reanude): bajar de las fichas de entrenador de Fakedex (`https://www.fakedex.es/z/trainers/<slug>`) el **nivel, objeto, habilidad, naturaleza y movimientos** de cada Pokémon y los **sprites de entrenador** (`assets.fakedex.es/fakedex/z/sprites/Trainers/…`, nombre de archivo aún por descubrir: no es `trainerNNN`). Con eso, ampliar `scripts/build_jefes.py` para rellenar `team[].lv/it/ab/na/mv` y `img` (la ventana ya los pinta si existen).
+Motivo de la pausa: fakedex.es no respondía (timeout en `www`, el CDN de imágenes sí). Aviso: la guía (PDF) y Fakedex difieren en nombres de Regentes (guía: Clavelina, Rúpico…; Fakedex: Loto, Rupico…), probablemente son versiones distintas del juego; el PDF no sirve para los equipos porque el nombre de la especie es una imagen.
+
 ## Stack
 
 - **Front:** HTML + CSS + JavaScript vanilla (ES modules). Sin framework ni build.
@@ -74,6 +79,7 @@ js/auth.js            # login/registro, entrada a la run
 js/data.js            # reload(), realtime (recarga única con antirrebote de 300 ms) y render()
 js/casino.js · casino-wallet.js · casino-audio.js · casino-gacha.js · casino-bj.js · casino-bj-rules.js   # Casino: armazón, saldo local, sonido, gacha, blackjack y sus reglas puras (`selfTest()`)
 js/combates.js   # lista «Combates importantes» (desplegable bajo la tabla de Rutas; datos fijos de Fakedex)
+js/jefes.js        # ventana «Detalles» de un jefe (equipo: sprite, tipos y, si hay datos, nivel/objeto/habilidad/naturaleza/movimientos); lee data/jefes.json
 js/guia.js        # pestaña «Guía»: carga data/guia.json (lazy), índice por secciones, buscador sin acentos y sprite junto a cada línea que empieza por un Pokémon
 js/dex.js         # selector «Pokédex» (cuadrícula 1→1018 con sprites, buscador por nombre/número) y `ask()`, la confirmación con estética propia (sustituye a confirm())
 js/rutas.js · mons.js · payos.js · perfil.js · misiones.js · presence.js · dialog.js · ranking.js · gacha.js   # una pestaña/diálogo cada uno
@@ -90,6 +96,7 @@ supabase/missions.sql # misiones: 3 tablas + RLS (la recompensa solo es legible 
 supabase/presence.sql # fichaje: tabla `sessions` + funciones clock_ping/clock_out/presence_summary (seguro de re-ejecutar)
 supabase/admin.sql    # permisos de la cuenta admin + función para borrar usuarios (seguro de re-ejecutar)
 scripts/test-ranking.mjs · test-bj-rules.mjs  # tests sin dependencias: `node scripts/<archivo>.mjs` (imprimen `ok`)
+scripts/build_jefes.py        # VERSIÓN REDUCIDA de data/jefes.json: especies de cada jefe a partir de supabase/missions_bosses.sql (ver «Pendiente»)
 scripts/build_guia.py         # convierte la Guía Oficial (PDF, carpeta PDF/ ignorada por git) en data/guia.json: 77 secciones, ~7.000 párrafos (necesita pdftotext)
 scripts/build_sprites.py       # baja los 1018 sprites de Z de assets.fakedex.es a img/pokemon/ (primer frame, recortado; necesita Pillow)
 scripts/build_pokemon_z.py     # regenera data/pokemon.json desde fakedex.es (nombres, nº y tipos de Z; marca los fan-made). Usa curl y scripts/species_names.csv

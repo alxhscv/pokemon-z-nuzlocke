@@ -1,12 +1,15 @@
 import { $, S, confetti, db, esc, itemTag, toast } from "./core.js";
 import { ask } from "./dex.js";
+import { openBoss, wireBoss } from "./jefes.js";
 
 // ===================== misiones =====================
 // La recompensa vive en otra tabla (mission_rewards) con RLS: el servidor solo la entrega al completar la misión.
 export const REWARD_ITEMS = [["poke-ball", "Poké Ball"], ["great-ball", "Super Ball"], ["ultra-ball", "Ultra Ball"], ["master-ball", "Master Ball"], ["premier-ball", "Honor Ball"], ["potion", "Poción"], ["revive", "Revivir"], ["rare-candy", "Caramelo Raro"], ["exp-share", "Repartir Exp."], ["lucky-egg", "Huevo Suerte"], ["tm-normal", "MT"], ["escape-rope", "Cuerda Huida"], ["sun-stone", "Piedra Solar"], ["old-amber", "Ámbar Viejo"], ["town-map", "Mapa"]];
 export const LOCK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>`;
 export let missions = [], rewards = new Map(), completions = [], missionId = null;
+const bosses = new Map();   // título de misión → jefe (data/jefes.json, ver scripts/build_jefes.py)
 export async function loadMissions() {
+  if (!bosses.size) await fetch("data/jefes.json").then((r) => r.json()).then((l) => l.forEach((b) => bosses.set(b.k, b))).catch(() => {});
   const [m, r, c] = await Promise.all([
     db.from("missions").select("id,title,description").order("created_at"),
     db.from("mission_rewards").select("mission_id,reward_text,reward_item,reward_coins"),
@@ -35,17 +38,20 @@ export function renderMissions() {
     const done = mine.has(m.id), rw = rewards.get(m.id), s = st.get(m.id);
     const n = completions.filter((c) => c.mission_id === m.id && c.status === "approved").length;
     const reward = rw
-      ? `<div class="reward open">${rw.reward_item ? itemTag(rw.reward_item) : ""}<div><small>Recompensa</small><b>${esc(rw.reward_text)}</b></div></div>`
-      : `<div class="reward locked">${LOCK}<div><small>Recompensa</small><b>Oculta hasta completar</b></div></div>`;
+      ? `<span class="mrw open">${rw.reward_item ? itemTag(rw.reward_item) : ""}${esc(rw.reward_text)}</span>`
+      : `<span class="mrw locked">${LOCK}Premio oculto hasta que te lo acepten</span>`;
+    const boss = bosses.get(m.title);
+    const ico = boss ? `<img src="${esc(boss.img)}" alt="" width="64" height="64" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'mfallback'}))">` : `<span class="mfallback"></span>`;
     const action = S.isAdmin ? `<button type="button" class="btn ghost" data-edit="${esc(m.id)}">Editar</button>`
       : done ? `<span class="done-tag">Completada</span>`
-      : s === "pending" ? `<span class="wait-tag">Pendiente de revisión</span>`
-      : `${s === "rejected" ? `<span class="no-tag">Rechazada</span>` : ""}<button type="button" class="btn primary" data-done="${esc(m.id)}" data-retry="${s === "rejected" ? 1 : 0}">${s === "rejected" ? "Volver a pedir" : "Pedir recompensa"}</button>`;
-    return `<article class="card mission${done ? " done" : ""}">
-      <h3>${esc(m.title)}</h3>
-      ${m.description ? `<p class="muted">${esc(m.description)}</p>` : ""}
-      ${reward}
-      <footer><span class="muted">${n} jugador${n === 1 ? "" : "es"} la ${n === 1 ? "completó" : "completaron"}</span>${action}</footer>
+      : s === "pending" ? `<span class="wait-tag">Pendiente</span>`
+      : `<button type="button" class="btn primary" data-done="${esc(m.id)}" data-retry="${s === "rejected" ? 1 : 0}">${s === "rejected" ? "Reintentar" : "Aceptar"}</button>`;
+    const desc = (m.description || "").split(". Equipo:")[0];   // el equipo se ve en «Detalles»
+    return `<article class="mrow${done ? " done" : ""}">
+      <span class="mico">${ico}</span>
+      <div class="mtxt"><h3>${esc(m.title)}</h3>${desc ? `<p class="muted">${esc(desc)}</p>` : ""}
+        <p class="mmeta">${reward}<span class="muted">${n} jugador${n === 1 ? "" : "es"} la ${n === 1 ? "completó" : "completaron"}</span>${s === "rejected" && !S.isAdmin ? `<span class="no-tag">Rechazada</span>` : ""}</p></div>
+      <div class="mbtns">${boss ? `<button type="button" class="btn" data-boss="${esc(m.title)}">Detalles</button>` : ""}${action}</div>
     </article>`;
   }).join("") || `<div class="empty-state">${itemTag("tm-normal")}<span>${S.isAdmin ? "Aún no hay misiones. Crea la primera." : "No hay misiones por ahora."}</span></div>`;
 }
@@ -97,6 +103,7 @@ export async function deleteMission() {
 }
 
 export function wireMissions() {
+  wireBoss();
   $("missionForm").onsubmit = (e) => { e.preventDefault(); saveMission(); };
   $("mCancel").onclick = () => $("missionDialog").close();
   $("mDelete").onclick = deleteMission;
@@ -104,6 +111,7 @@ export function wireMissions() {
   $("missionList").onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.done) completeMission(b.dataset.done, b.dataset.retry === "1");
+    if (b.dataset.boss) openBoss(bosses.get(b.dataset.boss));
     if (b.dataset.ok) decideMission(b.dataset.ok, b.dataset.u, true);
     if (b.dataset.no) decideMission(b.dataset.no, b.dataset.u, false);
     if (b.dataset.edit) openMission(missions.find((m) => m.id === b.dataset.edit));
