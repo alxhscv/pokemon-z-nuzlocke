@@ -37,16 +37,32 @@ export function applySkin(id) {
     }
   } catch (e) {}
   applyThemeIcon();
-  const sel = $("skinSelect"); if (sel) sel.value = sk.id;
+  markSkin(sk.id);
 }
 
-// selector de tema dentro de "Tu perfil"
+// selector de tema dentro de "Tu perfil": un botón abre un diálogo con una maqueta de cada tema (pintada con el CSS del propio tema)
+const modeLabel = (s) => (s.mode === "auto" ? "Claro / oscuro" : s.mode === "dark" ? "Oscuro" : "Claro");
+function markSkin(id) {
+  const sk = SKINS.find((s) => s.id === id) || SKINS[0];
+  if ($("skinName")) $("skinName").textContent = sk.name;
+  document.querySelectorAll("#skinOpts .skin-opt").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.skin === sk.id)));
+}
 {
-  const sel = $("skinSelect");
-  if (sel) {
-    sel.innerHTML = SKINS.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
-    sel.value = skinOf();
-    sel.onchange = () => applySkin(sel.value);
+  const grid = $("skinOpts");
+  if (grid) {
+    // Clásico se previsualiza en oscuro (su modo por defecto); el resto, en el suyo
+    grid.innerHTML = SKINS.map((s) => `<button type="button" class="skin-opt" data-skin="${esc(s.id)}" aria-pressed="false">
+      <span class="sk-mock" data-skin="${esc(s.id)}" data-theme="${s.mode === "light" ? "light" : "dark"}" aria-hidden="true">
+        <span class="sk-bar">PAYOLOCKE Z<i></i></span>
+        <span class="sk-tabs"><b class="on"></b><b></b><b></b></span>
+        <span class="sk-card"><b>Rayo</b><span>Nv. 32 · Ruta 1</span><em>Ver ficha</em><span class="sk-btn">Registrar</span></span>
+        <span class="sk-bars"><i></i><i></i><i></i></span>
+      </span>
+      <span class="sk-name">${esc(s.name)}<small>${modeLabel(s)}</small></span></button>`).join("");
+    grid.onclick = (e) => { const b = e.target.closest(".skin-opt"); if (b) applySkin(b.dataset.skin); };
+    $("skinBtn").onclick = () => { markSkin(skinOf()); $("skinDialog").showModal(); };
+    $("skinClose").onclick = () => $("skinDialog").close();
+    markSkin(skinOf());
   }
 }
 

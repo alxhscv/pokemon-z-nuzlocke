@@ -76,11 +76,13 @@ Aviso: la guía (PDF) y Fakedex difieren en nombres de Regentes (guía: Clavelin
 
 ```
 Inicio/               # splash.jpeg + splash.wav de la intro
-img/logo.png          # logo de PayoLocke Z: barra superior, pantalla de acceso y favicon
+img/logo.png          # logo original de PayoLocke Z (398×399, 189 KB; no se carga en la web)
+img/logo-128.png      # copia de 128×128 para la barra superior y la pantalla de acceso
+img/favicon-64.png    # copia de 64×64 para el favicon (generadas con Pillow; no es dependencia del proyecto)
 index.html            # una página (incluye la intro/telón inline) (login · app con 11 pestañas: rutas/seguimiento/payos/conectados/misiones/cementerio/ranking/gacha/guía/perfil)
 css/styles.css        # estilos (tokens CSS, tema oscuro por defecto + claro, estética Pokédex)
 css/casino*.css       # estilos del Casino (armazón, gacha, blackjack)
-css/themes.css        # 5 skins además del Clásico (`html[data-skin]`: colores y carcasa; Kanto también radios y tipografía)
+css/themes.css        # 9 skins además del Clásico (`[data-skin][data-theme]`: solo colores y carcasa; 8 oscuros y Galar claro)
 js/config.js          # URL + anon key + ROUTE_ZONES/ROUTES (zonas y filas de Rutas) + MEDALS + BANNERS (temas de banner)
 js/app.js             # arranque: carga datos y conecta eventos
 js/core.js            # estado compartido (S), cliente Supabase, helpers (esc, toast, avatares, banners, medallas)
@@ -92,6 +94,7 @@ js/combates.js   # lista «Combates importantes» (desplegable bajo la tabla de 
 js/jefes.js        # ventana «Detalles» de un jefe: combates con equipo completo (sprite, tipos, nivel, objeto, habilidad, naturaleza, movimientos); lee data/jefes.json
 js/tipos.js      # tabla de tipos, cobertura de equipo y fórmula de daño (autotest: node js/tipos.js)
 js/calc.js       # calculadora de daño (diálogo de la Pokédex)
+js/casino-gacha-logic.js # configuración y lógica pura del gacha (probabilidades, pity, x10), sin DOM; la prueba es `node scripts/test-gacha.mjs`
 js/pokedex.js    # pestaña «Pokédex»: carga data/dex.json y movimientos (lazy), cuadrícula con filtros, ficha (stats, evolución, movimientos) y «Puede aprender»
 js/guia.js        # pestaña «Guía»: carga data/guia.json (lazy), índice por secciones, buscador sin acentos y sprite junto a cada línea que empieza por un Pokémon
 js/dex.js         # selector «Pokédex» (cuadrícula 1→1018 con sprites, buscador por nombre/número) y `ask()`, la confirmación con estética propia (sustituye a confirm())
@@ -109,7 +112,7 @@ supabase/missions_approval.sql # aprobación del admin: estado pending/approved/
 supabase/missions.sql # misiones: 3 tablas + RLS (la recompensa solo es legible al completar; seguro de re-ejecutar)
 supabase/presence.sql # fichaje: tabla `sessions` + funciones clock_ping/clock_out/presence_summary (seguro de re-ejecutar)
 supabase/admin.sql    # permisos de la cuenta admin + función para borrar usuarios (seguro de re-ejecutar)
-scripts/test-ranking.mjs · test-bj-rules.mjs  # tests sin dependencias: `node scripts/<archivo>.mjs` (imprimen `ok`)
+scripts/test-ranking.mjs · test-bj-rules.mjs · test-gacha.mjs  # tests sin dependencias: `node scripts/<archivo>.mjs` (imprimen `ok`)
 scripts/build_jefes.py        # genera data/jefes.json, data/movimientos.json e img/jefes/ desde Fakedex (un solo HTML con todo el juego incrustado; usa curl y Pillow)
 scripts/build_dex.py          # genera data/dex.json (stats, habilidades, evoluciones, movimientos por nivel/MT/huevo/tutor de las 1018 especies) desde fakedex.es/z/pokemon/bulbasaur, que incrusta todo el juego y `tmMoves`. Necesita curl y data/movimientos.json
 scripts/build_guia.py         # convierte la Guía Oficial (PDF, carpeta PDF/ ignorada por git) en data/guia.json: 77 secciones, ~7.000 párrafos (necesita pdftotext)
@@ -289,7 +292,7 @@ python scripts/build_pokemon_json.py scripts/species_names.csv scripts/species.c
 
 ## Registro de arreglos
 
-- **Temas de la web:** en «Tu perfil» hay un selector con 6 diseños: **Clásico Pokéball** (por defecto, alterna claro/oscuro con el botón), **Kanto retro** (verde Game Boy), **Johto dorado**, **Hoenn océano**, **Alola atardecer** y **Galar competitivo**. Se guarda en este navegador (`localStorage`); cada skin fija su modo. La lista vive en `js/config.js → SKINS` y los colores en `css/themes.css`. Se quitaron Sinnoh, Teselia, Kalos, Paldea, Neón, Manga, Bosque, Lava, Hielo, Ghost y Pastel por no estar al nivel del diseño nuevo; quien los tuviera guardados vuelve al Clásico.
+- **Temas de la web:** en «Tu perfil», el botón **Tema de la web** abre un menú con una **maqueta de cada tema** (barra, pestañas, tarjeta, botón y barras, pintadas con el CSS del propio tema) para ver cómo queda antes de elegir; al pulsar una tarjeta se aplica al momento y se puede seguir probando. Hay 10 diseños, pensados como una carcasa de Pokédex: un neutro de fondo, un color de marca y un acento, con color vivo solo en botones, bordes y acentos. **Clásico Pokéball** (por defecto, alterna claro/oscuro con el botón) y, con modo fijo, **8 oscuros**: **Kanto** (gris carcasa + rojo Pokéball), **Johto** (marrón + oro viejo), **Hoenn** (azul océano), **Sinnoh** (pizarra + azul hielo), **Teselia** (grafito + naranja apagado), **Kalos** (azul tinta + rosa suave), **Alola** (verde azulado + coral) y **Paldea** (berenjena + morado y naranja); y uno **claro**, **Galar** (blanco + azul acero). Todos cumplen contraste AA (texto ≥ 4,5:1 sobre `--bg` y `--surface`; botón primario con texto blanco ≥ 4,5:1; las cabeceras de columna también). Se guarda en este navegador (`localStorage`). La lista vive en `js/config.js → SKINS` (id, nombre y modo), los colores en `css/themes.css` (selectores `[data-skin][data-theme]`, así sirven también para las maquetas; Clásico en los tokens de `css/styles.css`) y el script de arranque de `index.html` solo recuerda los ids que aparecen en su expresión regular: **al añadir un tema nuevo hay que sumarlo en los tres sitios**. Cada tema fija además `--lens`, `--lens-d`, `--blue` y `--grave` (cabeceras de Caja y Cementerio). Un id guardado que ya no exista vuelve al Clásico.
 - **Perfil compacto** (tarjeta estrecha; medallas y banners a la derecha), **frase personalizable** en lugar del título fijo del banner, **Ranking** de batallas y **Gacha** con monedas (`supabase/gacha_ranking.sql`, hay que aplicarlo a mano en Supabase). Las escrituras de monedas/batallas/tiradas solo van por RPC (no hay inserts directos).- **Perfil centrado:** formulario, medallas y banner apilados en una sola columna centrada (680 px máx.).
 - **Banners de perfil** con 46 temas y título visible en Payos (`supabase/banners.sql`; sin él la web funciona con el banner clásico).
 - **Subagentes del proyecto** (`.claude/agents/`) y primera revisión de seguridad. Pendiente de arreglar: `with check` en `players_update`/`entries_update`, restringir `profiles.avatar` a `https` y límites de longitud en SQL; `reload()` ignora errores de `entries`/`players` y puede pisarse con eventos realtime seguidos; solo `app.js` lleva `?v=` (los demás módulos se cachean sin versión).
@@ -312,7 +315,7 @@ python scripts/build_pokemon_json.py scripts/species_names.csv scripts/species.c
 - `Enter` en el campo usuario envía el login; el chip de usuario de Seguimiento lleva al Perfil.
 - Cuadrícula de la Caja (nunca se veía) simplificada a fondo liso.
 
-- **Recarga en vivo:** los eventos de Supabase se agrupan (300 ms) en un solo `reload()`; las acciones ya no recargan a mano salvo borrar Pokémon o usuario (los DELETE con filtro no llegan en vivo). «Mi colección» del Gacha clásico trae todas tus tiradas; «Últimas tiradas» solo 15. `pendiente.sql` eliminado y avisos de «falta aplicar SQL» quitados. Tests nuevos: `scripts/test-bj-rules.mjs` (el gacha del Casino no se puede probar en node: `core.js` importa Supabase por URL).
+- **Recarga en vivo:** los eventos de Supabase se agrupan (300 ms) en un solo `reload()`; las acciones ya no recargan a mano salvo borrar Pokémon o usuario (los DELETE con filtro no llegan en vivo). «Mi colección» del Gacha clásico trae todas tus tiradas; «Últimas tiradas» solo 15. `pendiente.sql` eliminado y avisos de «falta aplicar SQL» quitados. Tests nuevos: `scripts/test-bj-rules.mjs` (el gacha del Casino ya se prueba en node con `scripts/test-gacha.mjs`: su lógica está en `js/casino-gacha-logic.js`, sin `core.js`).
 
 - **Rediseño Pokédex (5 fases):** tokens, tipografía, cabecera y pestañas; login de arranque y cuadros de texto; fichas de Pokémon, Caja, Rutas y Medallas; Payos, Ranking, Casino y Perfil; y por último skins (de 17 a 6), textos y pulido. `data/pokemon.json` ahora trae los tipos (`t`).
 

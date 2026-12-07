@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>PayoLocke Z</title>
   <meta name="description" content="Seguimiento del Nuzlocke compartido de Pokémon Z: qué captura cada uno en cada ruta, en tiempo real." />
-<link rel="icon" type="image/png" href="img/logo.png" />
+<link rel="icon" type="image/png" href="img/favicon-64.png" />
   <meta name="theme-color" content="#1B2A4A" />
 
   <!-- Tema (evita parpadeo: aplica data-theme antes de pintar) -->
   <script>
-    try { var t = localStorage.getItem("theme"); var d = document.documentElement, k = localStorage.getItem("skin"), m = localStorage.getItem("skinMode"); d.setAttribute("data-theme", t === "light" ? "light" : "dark"); if (k && /^(kanto|johto|hoenn|alola|galar)$/.test(k) && (m === "light" || m === "dark")) { d.setAttribute("data-skin", k); d.setAttribute("data-theme", m); } } catch (e) {}
+    try { var t = localStorage.getItem("theme"); var d = document.documentElement, k = localStorage.getItem("skin"), m = localStorage.getItem("skinMode"); d.setAttribute("data-theme", t === "light" ? "light" : "dark"); if (k && /^(kanto|johto|hoenn|sinnoh|teselia|kalos|alola|galar|paldea)$/.test(k) && (m === "light" || m === "dark")) { d.setAttribute("data-skin", k); d.setAttribute("data-theme", m); } } catch (e) {}
   </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -93,7 +93,7 @@
   </script>
   <header class="topbar">
     <div class="brand">
-<img class="logo" src="img/logo.png" alt="" width="44" height="44" />
+<img class="logo" src="img/logo-128.png" alt="" width="44" height="44" />
       <span class="brand-text">
         <b>PayoLocke&nbsp;Z</b>
         <small id="runName">Nuzlocke Tracker</small>
@@ -126,7 +126,7 @@
     <!-- ───────── Login / registro ───────── -->
     <section id="auth" class="gate hidden">
       <div class="auth-scene">
-        <h1 class="auth-logo"><img class="logo-big" src="img/logo.png" alt="" width="64" height="64" /><span>PayoLocke Z</span></h1>
+        <h1 class="auth-logo"><img class="logo-big" src="img/logo-128.png" alt="" width="64" height="64" /><span>PayoLocke Z</span></h1>
         <p class="dlgbox prof"><span class="typed">¡Bienvenido al mundo de Pokémon Z! Tu aventura Nuzlocke empieza aquí.</span><i class="more" aria-hidden="true">▼</i></p>
         <div class="dlgbox auth-card">
           <h2 id="authTitle">Continuar partida</h2>
@@ -322,7 +322,7 @@
               <label>Tu frase<input id="pMotto" maxlength="40" placeholder="Ej. Nunca subestimes a un Magikarp" autocomplete="off" /></label></div>
               <div class="form-row"><label>Avatar (Pokémon)<input id="pAvatar" data-dex placeholder="Busca un Pokémon…" autocomplete="off" /></label>
               <label>…o avatar por URL<input id="pAvatarUrl" type="url" placeholder="https://… (Google, Imgur…)" autocomplete="off" /></label></div>
-              <div class="form-row"><label>Tema de la web<select id="skinSelect"></select></label>
+              <div class="form-row"><label>Tema de la web<button type="button" class="skinbtn" id="skinBtn" aria-haspopup="dialog"><span id="skinName">Clásico Pokéball</span><span aria-hidden="true">▾</span></button></label>
               <div class="preview" id="avatarPreview"></div></div>
               <div class="form-actions">
                 <button type="button" class="btn ghost" id="pClear">Sin avatar</button>
@@ -430,6 +430,15 @@
       <div class="cres" id="cOut" aria-live="polite"></div>
       <p class="muted">Naturaleza neutra y 31 IV. No cuenta objetos, habilidades, clima ni movimientos de daño fijo.</p>
       <menu><button type="button" class="btn ghost" id="calcClose">Cerrar</button></menu>
+    </div>
+  </dialog>
+
+  <dialog id="skinDialog" closedby="any" aria-labelledby="skinTitle">
+    <div class="skindlg">
+      <h3 id="skinTitle">Tema de la web</h3>
+      <p class="muted">Cada tarjeta muestra cómo se ve el tema. Pulsa una para aplicarla; puedes probar varias.</p>
+      <div class="skin-opts" id="skinOpts"></div>
+      <menu><button type="button" class="btn ghost" id="skinClose">Cerrar</button></menu>
     </div>
   </dialog>
 

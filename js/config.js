@@ -83,12 +83,16 @@ export const BANNERS = [
 export const GACHA_COST = 100;   // monedas por tirada (el servidor aplica el mismo precio)
 
 // Temas de la web (Perfil). El CSS de cada uno vive en css/themes.css (html[data-skin]); "clasico" = sin skin y con botón claro/oscuro.
-// mode = modo fijo del skin; bg/surface/accent solo alimentan la mini-previsualización.
+// mode = modo fijo del skin. La previsualización de Perfil pinta cada tarjeta con el CSS del propio skin.
 export const SKINS = [
-  { id: "clasico", name: "Clásico Pokéball", mode: "auto", bg: "#0B1226", surface: "#141E3A", accent: "#C2371F" },
-  { id: "kanto", name: "Kanto retro", mode: "light", bg: "#9BBC0F", surface: "#B0CE22", accent: "#0F380F" },
-  { id: "johto", name: "Johto dorado", mode: "light", bg: "#F4EBD0", surface: "#FFFBEF", accent: "#8A5A00" },
-  { id: "hoenn", name: "Hoenn océano", mode: "dark", bg: "#06283D", surface: "#0B3B57", accent: "#0A6E9E" },
-  { id: "alola", name: "Alola atardecer", mode: "dark", bg: "#3A1630", surface: "#52203F", accent: "#C2410C" },
-  { id: "galar", name: "Galar competitivo", mode: "light", bg: "#EDEFF2", surface: "#FFFFFF", accent: "#C4162A" },
+  { id: "clasico", name: "Clásico Pokéball", mode: "auto" },
+  { id: "kanto", name: "Kanto", mode: "dark" },
+  { id: "johto", name: "Johto", mode: "dark" },
+  { id: "hoenn", name: "Hoenn", mode: "dark" },
+  { id: "sinnoh", name: "Sinnoh", mode: "dark" },
+  { id: "teselia", name: "Teselia", mode: "dark" },
+  { id: "kalos", name: "Kalos", mode: "dark" },
+  { id: "alola", name: "Alola", mode: "dark" },
+  { id: "galar", name: "Galar", mode: "light" },
+  { id: "paldea", name: "Paldea", mode: "dark" },
 ];
