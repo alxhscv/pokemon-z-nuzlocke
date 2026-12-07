@@ -1,12 +1,12 @@
 -- ============================================================
---  Album de cromos: cada tirada cuesta 10 fichas (wallets.coins) y da un Pokemon al azar (1..1018 = numero de Z, 1019..1043 = especies que Z no tiene).
+--  Album de cromos: cada tirada cuesta 10 fichas (wallets.coins) y da un Pokemon al azar (1..1018 = numero de Z, 1019..1043 = especies que Z no tiene, 1044..1274 = formas).
 --  Ejecutar en Supabase -> SQL Editor. Re-ejecutable (no borra datos). Requiere gacha_ranking.sql (wallets) y admin.sql (is_admin).
 -- ============================================================
 --  v2: cromos shiny (shiny_cnt), pity de legendarios (gacha_pity) y mercado entre jugadores (market).
 
 create table if not exists public.album (
   user_id  uuid not null references public.profiles(id) on delete cascade,
-  n        int  not null check (n between 1 and 1043),   -- numero de Z (campo n de data/pokemon.json), no el id nacional
+  n        int  not null check (n between 1 and 1274),   -- numero de Z (campo n de data/pokemon.json), no el id nacional
   cnt      int  not null default 1,
   first_at timestamptz not null default now(),
   primary key (user_id, n)
@@ -62,10 +62,10 @@ create or replace function public._do_pull(uid uuid)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   -- Numeros de Z por tier; generado por scripts/gen-tiers-sql.mjs desde TIERS (js/casino-gacha-logic.js). Comun = todo lo demas.
-  t_rar constant int[] := array[4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76,80,84,88,92,96,100,104,108,112,116,120,124,128,132,136,140,148,152,156,164,168,172,176,180,184,188,192,200,204,208,212,216,220,224,228,232,236,240,252,256,264,268,272,276,280,284,288,292,296,300,304,308,312,316,320,324,328,332,336,340,344,348,352,356,360,364,368,372,388,396,400,404,408,412,416,420,424,428,432,436,440,444,452,456,460,464,472,476,496,504,508,512,516,520,524,528,532,536,540,544,548,552,556,560,564,568,572,576,580,584,588,592,596,600,604,608,612,616,620,624,628,632,636,656,660,664,668,672,676,680,684,688,692,696,700,704,708,712,728,732,736,740,744,748,752,756,760,764,768,772,776,780,796,800,804,816,820,824,828,832,836,840,844,848,852,856,860,864,868,872,876,880,884,892,896,900,903,906,908,915,919,924,928,930,933,935,936,940,945,946,950,958,964,969,978,983,986,991,993,996,1002,1008,1012,1016,1019,1021,1039];
-  t_epi constant int[] := array[3,6,9,130,131,143,149,154,157,160,196,197,248,254,257,260,373,376,389,392,395,445,448,468,497,500,503,635,652,655,658,706,724,727,730,784,812,815,818,887,911,914,917,952,1023,1024,1025,1026,1027,1028,1029,1030,1031,1032,1033,1034,1035,1036,1037,1038,1040,1041,1042,1043];
-  t_leg constant int[] := array[144,145,146,150,243,244,245,249,250,377,378,379,380,381,382,383,384,480,481,482,483,484,485,486,487,488,638,639,640,641,642,643,644,645,646,716,717,718,785,786,787,788,789,790,791,792,888,889,890,898];
-  t_mit constant int[] := array[151,251,385,386,489,490,491,492,493,494,647,648,649,719,720,721,801,802,807,808,809,893,1017];
+  t_rar constant int[] := array[4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76,80,84,88,92,96,100,104,108,112,116,120,124,128,132,136,140,148,152,156,164,168,172,176,180,184,188,192,200,204,208,212,216,220,224,228,232,236,240,252,256,264,268,272,276,280,284,288,292,296,300,304,308,312,316,320,324,328,332,336,340,344,348,352,356,360,364,368,372,388,396,400,404,408,412,416,420,424,428,432,436,440,444,452,456,460,464,472,476,496,504,508,512,516,520,524,528,532,536,540,544,548,552,556,560,564,568,572,576,580,584,588,592,596,600,604,608,612,616,620,624,628,632,636,656,660,664,668,672,676,680,684,688,692,696,700,704,708,712,728,732,736,740,744,748,752,756,760,764,768,772,776,780,796,800,804,816,820,824,828,832,836,840,844,848,852,856,860,864,868,872,876,880,884,892,896,900,903,906,908,915,919,924,928,930,933,935,936,940,945,946,950,958,964,969,978,983,986,991,993,996,1002,1008,1012,1016,1019,1021,1039,1054,1055,1059,1060,1061,1063,1064,1065,1066,1068,1069,1070,1071,1072,1076,1077,1078,1079,1080,1081,1083,1084,1085,1086,1090,1091,1092,1093,1094,1097,1099,1100,1101,1107,1108,1109,1114,1117,1118,1120,1123,1124,1131,1132,1158,1159,1168,1169,1170,1171,1172,1180,1184,1185,1186,1187,1188,1190,1192,1193,1196,1198,1210,1211,1216,1217,1218,1223,1225,1226,1229,1230,1231,1253,1261,1264,1265,1266,1273,1274];
+  t_epi constant int[] := array[3,6,9,130,131,143,149,154,157,160,196,197,248,254,257,260,373,376,389,392,395,445,448,468,497,500,503,635,652,655,658,706,724,727,730,784,812,815,818,887,911,914,917,952,1023,1024,1025,1026,1027,1028,1029,1030,1031,1032,1033,1034,1035,1036,1037,1038,1040,1041,1042,1043,1044,1045,1046,1047,1048,1049,1050,1051,1052,1053,1056,1057,1058,1062,1067,1073,1074,1075,1082,1087,1088,1089,1095,1096,1098,1102,1103,1104,1105,1106,1110,1111,1112,1113,1115,1116,1119,1121,1122,1125,1126,1127,1128,1129,1130,1133,1134,1135,1136,1137,1138,1139,1140,1141,1142,1143,1144,1145,1146,1147,1148,1149,1150,1151,1152,1153,1157,1160,1161,1162,1163,1164,1165,1166,1167,1175,1177,1179,1181,1182,1183,1189,1191,1194,1195,1197,1203,1204,1205,1206,1207,1208,1209,1212,1213,1214,1215,1219,1221,1224,1227,1228,1232,1233,1234,1235,1236,1237,1238,1239,1240,1241,1242,1243,1244,1245,1246,1247,1248,1249,1250,1251,1252,1254,1255,1259,1260,1267,1268,1269,1270,1271,1272];
+  t_leg constant int[] := array[144,145,146,150,243,244,245,249,250,377,378,379,380,381,382,383,384,480,481,482,483,484,485,486,487,488,638,639,640,641,642,643,644,645,646,716,717,718,785,786,787,788,789,790,791,792,888,889,890,898,1173,1174,1176,1199,1200,1220,1256,1257,1258,1262,1263];
+  t_mit constant int[] := array[151,251,385,386,489,490,491,492,493,494,647,648,649,719,720,721,801,802,807,808,809,893,1017,1154,1155,1156,1178,1201,1202,1222];
   t_com int[];
   -- Pesos por tirada (%): Comun 60, Raro 25, Epico 10, Legendario 4, Mitico 1; deben coincidir con TIER_ODDS de js/config.js
   w_mit constant numeric := 1;   -- Mitico: r < 1
@@ -82,7 +82,7 @@ begin
   r := random() * 100;
   pool := case when r < w_mit then t_mit when r < w_leg then t_leg when r < w_epi then t_epi when r < w_rar then t_rar else null end;
   if pool is null then
-    select array_agg(g) into t_com from generate_series(1, 1043) g
+    select array_agg(g) into t_com from generate_series(1, 1274) g
      where g <> all(t_rar) and g <> all(t_epi) and g <> all(t_leg) and g <> all(t_mit);
     pool := t_com;
   end if;
@@ -146,7 +146,7 @@ grant execute on function public.album_pull10() to authenticated;
 create table if not exists public.market (
   id         bigint generated always as identity primary key,
   seller_id  uuid not null references public.profiles(id) on delete cascade,
-  n          int  not null check (n between 1 and 1043),
+  n          int  not null check (n between 1 and 1274),
   shiny      boolean not null,
   price      int  not null check (price between 1 and 100000),   -- debe coincidir con MARKET_MAX_PRICE de js/config.js
   status     text not null default 'active' check (status in ('active','sold','cancelled')),
@@ -154,14 +154,14 @@ create table if not exists public.market (
   created_at timestamptz not null default now(),
   closed_at  timestamptz
 );
--- tablas ya existentes: ampliar el check de n a 1043 (busca el constraint por definicion, no por nombre; no toca filas)
+-- tablas ya existentes: ampliar el check de n a 1274 (busca el constraint por definicion, no por nombre; no toca filas)
 do $$ declare c record; begin
   for c in select conrelid::regclass t, conname from pg_constraint
            where contype = 'c' and conrelid in ('public.album'::regclass, 'public.market'::regclass)
              and pg_get_constraintdef(oid) like '%n >= 1%' and pg_get_constraintdef(oid) like '%n <= %'
   loop execute format('alter table %s drop constraint %I', c.t, c.conname); end loop;
-  alter table public.album  add constraint album_n_check  check (n between 1 and 1043);
-  alter table public.market add constraint market_n_check check (n between 1 and 1043);
+  alter table public.album  add constraint album_n_check  check (n between 1 and 1274);
+  alter table public.market add constraint market_n_check check (n between 1 and 1274);
 end $$;
 
 create index if not exists market_active_idx on public.market (created_at desc) where status = 'active';
@@ -182,7 +182,7 @@ declare
   c int; s int; have int; nid bigint;
 begin
   if uid is null or not exists (select 1 from players where user_id = uid) then raise exception 'solo los jugadores pueden vender'; end if;
-  if p_n is null or p_n not between 1 and 1043 or p_shiny is null or p_price is null or p_price not between 1 and 100000 then raise exception 'datos no validos'; end if;
+  if p_n is null or p_n not between 1 and 1274 or p_shiny is null or p_price is null or p_price not between 1 and 100000 then raise exception 'datos no validos'; end if;
   perform pg_advisory_xact_lock(hashtext('market_list:' || uid::text));
   if (select count(*) from market where seller_id = uid and status = 'active') >= max_listings then raise exception 'maximo de anuncios'; end if;
   select cnt, shiny_cnt into c, s from album where user_id = uid and n = p_n for update;
@@ -235,11 +235,11 @@ returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   uid uuid := (select auth.uid());
   -- duplicado de _do_pull (Legendario+); si cambia hay que actualizar ambos
-  leg constant int[] := array[144,145,146,150,151,243,244,245,249,250,251,377,378,379,380,381,382,383,384,385,386,480,481,482,483,484,485,486,487,488,489,490,491,492,493,494,638,639,640,641,642,643,644,645,646,647,648,649,716,717,718,719,720,721,785,786,787,788,789,790,791,792,801,802,807,808,809,888,889,890,893,898,1017];
+  leg constant int[] := array[144,145,146,150,151,243,244,245,249,250,251,377,378,379,380,381,382,383,384,385,386,480,481,482,483,484,485,486,487,488,489,490,491,492,493,494,638,639,640,641,642,643,644,645,646,647,648,649,716,717,718,719,720,721,785,786,787,788,789,790,791,792,801,802,807,808,809,888,889,890,893,898,1017,1154,1155,1156,1173,1174,1176,1178,1199,1200,1201,1202,1220,1222,1256,1257,1258,1262,1263];
   c int; s int; have int; unit int; gained int; bal int;
 begin
   if uid is null or not exists (select 1 from players where user_id = uid) then raise exception 'solo los jugadores pueden vender'; end if;
-  if p_n is null or p_n not between 1 and 1043 or p_shiny is null or p_qty is null or p_qty not between 1 and 99 then raise exception 'datos no validos'; end if;
+  if p_n is null or p_n not between 1 and 1274 or p_shiny is null or p_qty is null or p_qty not between 1 and 99 then raise exception 'datos no validos'; end if;
   select cnt, shiny_cnt into c, s from album where user_id = uid and n = p_n for update;
   have := case when p_shiny then coalesce(s, 0) else coalesce(c, 0) end;
   if p_qty > have - 1 then raise exception 'sin copia repetida'; end if;

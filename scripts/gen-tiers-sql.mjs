@@ -4,12 +4,16 @@ import fs from "node:fs";
 import { tierOf } from "../js/casino-gacha-logic.js";
 import { TIER_ODDS, PITY_SPLIT, PITY, SHINY_ODDS } from "../js/config.js";
 
+// mega/primal/gmax Epico; regional Raro; otra = tier de la base si es Legendario/Mitico, si no Raro
+export const formTier = (f) => f.form === "mega" || f.form === "primal" || f.form === "gmax" ? 2 : f.form === "otra" && tierOf(f.base) >= 3 ? tierOf(f.base) : 1;
+const formas = () => JSON.parse(fs.readFileSync(new URL("../data/album-formas.json", import.meta.url), "utf8"));
 export function build() {
   const mons = JSON.parse(fs.readFileSync(new URL("../data/pokemon.json", import.meta.url), "utf8"));
   const by = [[], [], [], [], []];
   const extraUrl = new URL("../data/album-extra.json", import.meta.url);   // cromos 1019..1043 (especies que Z no tiene)
   if (fs.existsSync(extraUrl)) mons.push(...JSON.parse(fs.readFileSync(extraUrl, "utf8")));
   for (const m of mons) by[tierOf(m.id)].push(m.n);   // tierOf usa id nacional; el SQL usa n de Z
+  for (const f of formas()) by[formTier(f)].push(f.n);
   for (const a of by) a.sort((x, y) => x - y);
   return by;
 }
@@ -40,7 +44,7 @@ begin
   r := random() * 100;
   pool := case when r < w_mit then t_mit when r < w_leg then t_leg when r < w_epi then t_epi when r < w_rar then t_rar else null end;
   if pool is null then
-    select array_agg(g) into t_com from generate_series(1, 1043) g
+    select array_agg(g) into t_com from generate_series(1, 1274) g
      where g <> all(t_rar) and g <> all(t_epi) and g <> all(t_leg) and g <> all(t_mit);
     pool := t_com;
   end if;
@@ -59,6 +63,13 @@ if (process.argv[1]?.endsWith("gen-tiers-sql.mjs")) {
   const f = new URL("../supabase/album.sql", import.meta.url), src = fs.readFileSync(f, "utf8");
   const a = src.indexOf("create or replace function public._do_pull"), b = src.indexOf("end $$;", a) + 7;
   const blk = sqlBlock(build());
-  fs.writeFileSync(f, src.slice(0, a) + blk + src.slice(b));
-  console.log("album.sql actualizado");
+  let out = src.slice(0, a) + blk + src.slice(b);
+  const by = build(), leg = [...by[3], ...by[4]].sort((x, y) => x - y);   // mismo leg que _do_pull (pity)
+  out = out.replace(/(market_quicksell[\s\S]*?leg constant int\[\] := )array\[[\d,]*\];/, `$1array[${leg.join(",")}];`);
+  fs.writeFileSync(f, out);
+  // lista estatica de ids de forma por tier en casino-gacha-logic.js
+  const g = new URL("../js/casino-gacha-logic.js", import.meta.url), L = fs.readFileSync(g, "utf8");
+  const ids = [[], [], [], [], []]; for (const x of formas()) ids[formTier(x)].push(x.id);
+  fs.writeFileSync(g, L.replace(/(<generado:formas>[^\n]*\n)[\s\S]*?(\/\/ <\/generado:formas>)/, `$1export const FORM_IDS = ${JSON.stringify(ids)};\n$2`));
+  console.log("album.sql y casino-gacha-logic.js actualizados; leg =", leg.length, "tiers", by.map((a) => a.length).join("/"));
 }

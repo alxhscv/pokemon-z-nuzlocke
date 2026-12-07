@@ -11,12 +11,15 @@ export const monByN = (n) => {
 };
 
 // Álbum: 1..1018 = Pokémon de Z; 1019..1043 = extras nacionales (data/album-extra.json), NUNCA en byId/S.mons
-export const ALBUM_TOTAL = 1043;
+// 1044..1274 = formas (data/album-formas.json: mega, primal, gmax, regional, otra; id PokeAPI >10000, base = nº nacional)
+export const ALBUM_TOTAL = 1274;
 const extraN = new Map();
-export const albumReady = fetch("data/album-extra.json").then((r) => r.json()).then((a) => a.forEach((e) => extraN.set(e.n, { ...e, extra: true }))).catch((e) => console.error("album-extra.json", e));
+export const albumReady = Promise.all(["album-extra", "album-formas"].map((f) => fetch(`data/${f}.json`).then((r) => r.json()).then((a) => a.forEach((e) => extraN.set(e.n, { ...e, extra: true }))).catch((e) => { console.error(f, e); toast("No se pudieron cargar todos los cromos del Álbum. Recarga la página.", true); })));
 export const albumMon = (n) => monByN(n) || extraN.get(+n);
 export const albumList = () => [...byId.values()].sort((a, b) => a.n - b.n).concat([...extraN.values()].sort((a, b) => a.n - b.n));
-export const albumNo = (p) => (p.extra ? `#${p.id}` : String(p.n).padStart(3, "0"));
+export const albumNo = (p) => (p.extra ? `#${p.base ?? p.id}` : String(p.n).padStart(3, "0"));
+const FORM_TAG = { mega: "MEGA", primal: "PRIMAL", gmax: "GIGAMAX", regional: "REGIONAL", otra: "FORMA" };
+export const formTag = (p) => (p?.form ? `<small class="ftag">${FORM_TAG[p.form] || "FORMA"}</small>` : "");
 
 export const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 // sprites de Z (img/pokemon/<nº de Z>.png, ver scripts/build_sprites.py); si el id no está en la Pokédex, el de PokéAPI

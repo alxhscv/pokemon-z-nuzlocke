@@ -1,4 +1,4 @@
-import { $, S, albumMon, albumNo, sprite, esc, toast } from "./core.js";
+import { $, S, albumMon, albumNo, formTag, sprite, esc, toast } from "./core.js";
 import { ask } from "./dex.js";
 import { marketList, marketCancel, marketBuy, MARKET_MAX_PRICE, MARKET_MAX_LISTINGS, marketQuicksell } from "./api.js";
 import { QUICKSELL } from "./config.js";
@@ -71,7 +71,7 @@ function body() {
     const r = rep(), n = myListings().length, bulk = r.reduce((a, [, v]) => a + (v.c - 1 >= 1 ? 1 : 0), 0);
     el.innerHTML = `${bulk ? `<p><button type="button" class="btn ghost" data-qsall="1"${admin ? " disabled" : ""}>Vender todos los repetidos normales</button> <small class="muted">Los shiny nunca entran aquí.</small></p>` : ""}<p class="muted">Solo se venden repetidos: siempre te quedas con una copia. Anuncios activos: <b>${n} / ${MARKET_MAX_LISTINGS}</b>.</p><div class="mk-grid">${r.map(([k, v]) => {
       const p = pk(k); if (!p) return "";
-      return [[0, v.c], [1, v.s]].filter(([, q]) => q >= 2).map(([sh, q]) => `<div class="mk-card${sh ? " sh" : ""}">${sh ? `<i class="mk-star" aria-label="Shiny">★</i>` : ""}<span class="mk-no">Nº ${albumNo(p)}</span>${cardImg(p, sh)}<span class="mk-name">${esc(p.es)}</span><small class="mk-by">${sh ? "★ " : ""}×${q} copias</small>
+      return [[0, v.c], [1, v.s]].filter(([, q]) => q >= 2).map(([sh, q]) => `<div class="mk-card${sh ? " sh" : ""}">${sh ? `<i class="mk-star" aria-label="Shiny">★</i>` : ""}<span class="mk-no">Nº ${albumNo(p)}</span>${formTag(p)}${cardImg(p, sh)}<span class="mk-name">${esc(p.es)}</span><small class="mk-by">${sh ? "★ " : ""}×${q} copias</small>
         <button type="button" class="btn primary" data-sell="${k}" data-sh="${sh}"${admin ? " disabled" : ""}>Vender</button>
         <button type="button" class="btn ghost" data-qs="${k}" data-sh="${sh}"${admin ? " disabled" : ""}>Venta rápida (${nf((q - 1) * quickPrice(k, sh))})</button></div>`).join("");
     }).join("")}</div>${r.length ? "" : `<p class="mk-empty">No tienes cromos repetidos. Gira el Gacha para conseguir copias de sobra.</p>`}`;
@@ -83,7 +83,7 @@ function body() {
 
 function card(m, by, act) {
   const p = pk(m.n); if (!p) return "";
-  return `<div class="mk-card${m.shiny ? " sh" : ""}">${m.shiny ? `<i class="mk-star" aria-label="Shiny">★</i>` : ""}<span class="mk-no">Nº ${albumNo(p)}</span>${cardImg(p, m.shiny)}<span class="mk-name">${esc(p.es)}</span>${by}<b class="mk-price">${COIN}${nf(m.price)}</b>${act}</div>`;
+  return `<div class="mk-card${m.shiny ? " sh" : ""}">${m.shiny ? `<i class="mk-star" aria-label="Shiny">★</i>` : ""}<span class="mk-no">Nº ${albumNo(p)}</span>${formTag(p)}${cardImg(p, m.shiny)}<span class="mk-name">${esc(p.es)}</span>${by}<b class="mk-price">${COIN}${nf(m.price)}</b>${act}</div>`;
 }
 
 const say = (t) => { const l = $("mkLive"); if (l) l.textContent = t; };
