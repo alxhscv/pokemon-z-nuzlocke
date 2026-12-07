@@ -117,7 +117,7 @@ data/pokemon.json     # 1018 Pokémon de Z {id, es, en, t}
 .claude/agents/       # subagentes: pz-interfaz, pz-logica, pz-contenido (escriben) y pz-revisor (solo lectura, informe corto)
 supabase/schema.sql   # tablas + RLS + realtime + run única (seguro de re-ejecutar: no borra datos; incluye checks e índices)
 supabase/gacha_ranking.sql # frase de perfil, `wallets` (fichas), batallas, `admin_give_coins` y ranking (seguro de re-ejecutar); el Gacha clásico (`gacha_pulls`, `gacha_pull`) ya no se usa
-supabase/album.sql    # v2: tablas `album` (user_id, n, cnt, shiny_cnt), `gacha_pity` y `market`; RPCs `album_pull()` (10 fichas), `album_pull10()` (atómica, 100 fichas) con shiny 1/100 y garantía a las 30, y `market_list/market_cancel/market_buy`; ejecutar tras gacha_ranking.sql y missions_approval.sql
+supabase/album.sql    # v2: tablas `album` (user_id, n, cnt, shiny_cnt), `gacha_pity` y `market`; RPCs `album_pull()` (10 fichas), `album_pull10()` (atómica, 100 fichas) con shiny 1/64 y garantía a las 30, y `market_list/market_cancel/market_buy`; ejecutar tras gacha_ranking.sql y missions_approval.sql
 supabase/fichas_refill.sql # TEMPORAL: `fichas_refill()` da 100 fichas (botón de refill del Gacha); se quitará
 supabase/intro.sql    # tabla app_settings: interruptor de la intro (lectura pública, escribe el admin)
 supabase/banners.sql  # columna profiles.banner (temas de banner de perfil; seguro de re-ejecutar)
