@@ -69,10 +69,46 @@
 
 .cg-badge+.jg-hanko{top:8px;right:8px;left:auto}
 
+/* ---- tirada x10 ---- */
+.cg-drum{position:absolute;left:50%;top:50%;width:0;height:0;animation:cgDrum 2.2s cubic-bezier(.5,0,.9,.6) forwards}
+.cg-drum::after{content:"回";position:absolute;left:0;top:0;transform:translate(-50%,-50%);font:900 16vmin/1 "Yu Mincho","Hiragino Mincho ProN",serif;color:var(--gold,#ffc83a);text-shadow:0 0 24px #ffb400}
+@keyframes cgDrum{to{rotate:1440deg}}
+.cg-orb{position:absolute;width:7vmin;height:7vmin;margin:-3.5vmin;border-radius:50%;background:linear-gradient(180deg,var(--c) 50%,#f6efe0 50%);box-shadow:0 0 18px var(--c);transform:rotate(calc(var(--i)*36deg)) translateY(-20vmin);animation:cgOrb 2.2s ease-in forwards}
+@keyframes cgOrb{from{scale:.5}to{scale:1.35}}
+.cg-m .cg-cp,.cg-orb.cg-m{background:conic-gradient(#f44,#fb0,#ff4,#4f7,#4cf,#b4f,#f4d,#f44)}
+.cg-slot.cg-x10{display:flex;overflow:auto;padding-bottom:80px}
+.cg-g10{margin:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.4vw,16px);width:min(94vw,900px,calc((100vh - 190px)*1.7));transition:opacity .4s}
+.cg-cell{position:relative;aspect-ratio:3/4.2}
+.cg-cp{position:absolute;left:12%;right:12%;top:50%;aspect-ratio:1;margin-top:-38%;border-radius:50%;opacity:0;background:linear-gradient(180deg,var(--c) 50%,#f6efe0 50%);box-shadow:0 0 calc(8px + var(--t)*7px) var(--c),inset -4px -4px 0 #0003}
+.cg-cell.fall .cg-cp{animation:cgShoot .9s cubic-bezier(.3,.7,.4,1) var(--dl) both,cgPulse 1.1s ease-in-out calc(var(--dl) + .9s) infinite alternate}
+@keyframes cgShoot{0%{opacity:1;translate:var(--dx) var(--dy);scale:.3;rotate:var(--rot)}55%{opacity:1;translate:0 -22%;scale:1.1;rotate:0deg}75%{translate:0 0;scale:.92}88%{translate:0 -7%;scale:1.03}100%{opacity:1;translate:0 0;scale:1}}
+@keyframes cgPulse{to{box-shadow:0 0 calc(16px + var(--t)*12px) var(--c),inset -4px -4px 0 #0003}}
+.cg-cell.op .cg-cp{animation:cgPopC .3s ease-out forwards}
+@keyframes cgPopC{from{opacity:1}to{opacity:0;scale:1.8}}
+.cg-fc{position:absolute;inset:0;opacity:0}
+.cg-cell.op .cg-fc{animation:cgFlip .55s cubic-bezier(.2,1.2,.4,1) .1s both}
+@keyframes cgFlip{from{opacity:1;transform:perspective(700px) rotateY(-100deg) scale(.6)}to{opacity:1;transform:none}}
+.cg-cell .cg-card{width:100%;height:100%;aspect-ratio:auto}
+.cg-cell .cg-card b{font-size:clamp(.55rem,1.5vw,.85rem);padding:0 3px}
+.cg-cell .cg-card i{font-size:clamp(.5rem,1.1vw,.7rem)}
+.cg-cell .cg-badge{top:4px;left:4px;font-size:clamp(.45rem,1vw,.65rem);padding:1px 6px}
+.cg-cell .jg-hanko{transform:scale(.65);transform-origin:top right}
+.cg-g10.cg-dim .cg-cell:not(.cg-star){opacity:.15;transition:opacity .5s}
+.cg-g10.done .cg-fc{opacity:1;animation:none!important}
+.cg-g10.done .cg-cp{display:none}
+.cg-g10.done .cg-star,.cg-g10.cg-dim .cg-star{z-index:2;scale:1.08;filter:drop-shadow(0 0 14px #ffc83a)}
+.cg-g10.done .cg-star::after{content:"★ MEJOR";position:absolute;left:50%;bottom:-.9em;transform:translateX(-50%);padding:0 8px;border-radius:99px;background:#ffc83a;color:#111;font:800 .6rem/1.4 var(--sans,sans-serif);white-space:nowrap}
+.cg-zoom{position:absolute;inset:0;z-index:6;display:grid;place-items:center;pointer-events:none}
+.cg-zoom .cg-card{width:min(300px,68vw)}
+.cg-atari{top:auto;bottom:14%}
+@media (max-width:480px){.cg-g10{grid-template-columns:repeat(2,minmax(0,1fr));width:min(92vw,340px)}.cg-slot.cg-x10{align-items:flex-start}}
+
 /* movimiento reducido: sin shake, flashes ni animaciones largas */
 @media (prefers-reduced-motion:reduce){
   .cg-sh1,.cg-sh2,.cg-glitch,.cg-flash,.cg-t3,.cg-t4,.cg-rays,.cg-w4{animation:none!important}
   .cg-pop,.cg-p0{animation:none}
   .cg-aura.on{animation-duration:.4s!important}
   .cg-card{transition:none}
+  .cg-drum,.cg-orb,.cg-cell.fall .cg-cp,.cg-cell.op .cg-cp,.cg-cell.op .cg-fc{animation:none!important}
+  .cg-cell.fall .cg-cp{opacity:1}.cg-cell.op .cg-cp{opacity:0}.cg-cell.op .cg-fc{opacity:1}
 }

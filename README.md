@@ -30,7 +30,7 @@ una **tabla de rutas × jugadores** que muestra **qué capturó cada uno en cada
      muerte y su «último suspiro» (nota). Los tuyos se editan desde su lápida.
    - **🏆 Ranking** — todos los usuarios con victorias, derrotas y % de victorias, y el registro de las **últimas batallas** (entre nosotros). **Solo el admin** registra o borra batallas: el ganador recibe +50 fichas y el perdedor +20.
    - **🎰 Casino** — solo **Blackjack**, con **monedas ficticias locales** (1000 iniciales, en `localStorage`, botón Reiniciar y Recarga gratis con saldo 0; no tocan Supabase): 6 barajas, 3:2, plantar en 17, doblar, dividir hasta 3 manos, seguro; atajos H/S/D/P. El Gacha clásico (monedas reales de Supabase) **ya no existe**.
-   - **🎁 Gacha** — máquina de gachapon con diseño japonés (hero laca roja, seigaiha, sakura, torii, máquina SVG con manivela, sellos hanko; `js/casino-gacha.js`, `css/gacha-jp.css`). Se tira **de uno en uno por 10 «Fichas»** (`ALBUM_COST` en `js/config.js`) y da **un cromo** (RPC `album_pull()`). Animaciones por rareza (Común, Raro, Épico, Legendario, Mítico; solo cosmética: `TIERS` y `tierOf` en `js/casino-gacha-logic.js`). Las **Fichas** son una moneda distinta de las del Casino: es `wallets.coins` del servidor; se ganan con las misiones (el admin las define por misión y se ingresan al aceptarla) y con los combates del Ranking (+50 ganador, +20 perdedor). El admin puede dar fichas desde esta pestaña.
+   - **🎁 Gacha** — máquina de gachapon con diseño japonés (hero laca roja, seigaiha, sakura, torii, máquina SVG con manivela, sellos hanko; `js/casino-gacha.js`, `css/gacha-jp.css`). Hay **«Tirar x1»** (**10 «Fichas»**, `ALBUM_COST` en `js/config.js`, un cromo, RPC `album_pull()`) y **«Tirar x10»** (**100 Fichas**, `ALBUM_COST10`, diez cromos, RPC atómica `album_pull10()`). El x10 lleva una **SUPER MEGA ANIMACIÓN**: 10 cápsulas en cascada, apertura en secuencia, el mejor cromo se guarda para un final espectacular y rejilla final 5x2; se puede **Saltar** (botón o Esc) y respeta `prefers-reduced-motion`. Los **colores indican la rareza del drop directamente**: la cápsula, el aura y los destellos toman el color de su rareza antes de abrirse (Común, Raro, Épico, Legendario, Mítico; `TIERS` y `tierOf` en `js/casino-gacha-logic.js`). Las **Fichas** son una moneda distinta de las del Casino: es `wallets.coins` del servidor; se ganan con las misiones (el admin las define por misión y se ingresan al aceptarla) y con los combates del Ranking (+50 ganador, +20 perdedor). El admin puede dar fichas desde esta pestaña.
    - **📖 Álbum** — los 1018 Pokémon de Z como cromos con «?» hasta que salen en el Gacha; progreso N/1018, filtros por estado y rareza y buscador (`js/album.js`, `css/album.css`). Datos en la tabla `album` (`user_id`, `n` = número de Z 1..1018, `cnt`), creada por `supabase/album.sql`.
    - **🧑 Perfil** — eliges tu **banner** (46 temas: tipos, Kalos, Mega, Zygarde, shiny…; el admin puede cambiar el de cualquiera), escribes tu propia **frase** (máx. 40; se ve sobre tu banner en Payos), editas tu nombre y avatar y tus **medallas** (fichas con la imagen oficial; se activa cada una por separado, sin arrastrar las anteriores), todo en una **sola columna centrada**. El **color es fijo (rojo)** para todos. El **avatar** puede ser un Pokémon o una **URL de imagen** (Google, etc.).
 
@@ -98,7 +98,7 @@ js/shell.js           # pestañas, tema claro/oscuro, menú, skeletons
 js/auth.js            # login/registro, entrada a la run
 js/data.js            # reload(), realtime (recarga única con antirrebote de 300 ms) y render()
 js/casino.js · casino-wallet.js · casino-audio.js · casino-bj.js · casino-bj-rules.js   # Casino (solo Blackjack): armazón, saldo local, sonido, blackjack y sus reglas puras (`selfTest()`)
-js/casino-gacha.js    # pestaña Gacha: gachapon japonés, tirada de 1 cromo por 10 fichas
+js/casino-gacha.js    # pestaña Gacha: gachapon japonés, tirada x1 (10 fichas) y x10 (100 fichas) con animación
 js/album.js           # pestaña Álbum: 1018 cromos, progreso, filtros y buscador
 js/tipochart.js       # tabla de tipos 18×18 (botón «?» de la cabecera; usa tipos.js)
 js/info.js         # ventana de información (objeto con icono, habilidad, naturaleza) al pulsar un chip; lee data/info.json
@@ -114,7 +114,7 @@ data/pokemon.json     # 1018 Pokémon de Z {id, es, en, t}
 .claude/agents/       # subagentes: pz-interfaz, pz-logica, pz-contenido (escriben) y pz-revisor (solo lectura, informe corto)
 supabase/schema.sql   # tablas + RLS + realtime + run única (seguro de re-ejecutar: no borra datos; incluye checks e índices)
 supabase/gacha_ranking.sql # frase de perfil, `wallets` (fichas), batallas, `admin_give_coins` y ranking (seguro de re-ejecutar); el Gacha clásico (`gacha_pulls`, `gacha_pull`) ya no se usa
-supabase/album.sql    # tabla `album` (user_id, n, cnt) y RPC `album_pull()` (10 fichas, cromo aleatorio uniforme); ejecutar tras gacha_ranking.sql y missions_approval.sql
+supabase/album.sql    # tabla `album` (user_id, n, cnt) y RPCs `album_pull()` (10 fichas, un cromo aleatorio uniforme) y `album_pull10()` (atómica, 100 fichas, 10 cromos); ejecutar tras gacha_ranking.sql y missions_approval.sql
 supabase/fichas_refill.sql # TEMPORAL: `fichas_refill()` da 100 fichas (botón de refill del Gacha); se quitará
 supabase/intro.sql    # tabla app_settings: interruptor de la intro (lectura pública, escribe el admin)
 supabase/banners.sql  # columna profiles.banner (temas de banner de perfil; seguro de re-ejecutar)
@@ -233,7 +233,7 @@ Solo usuarios **autenticados**; el rol `anon` no tiene acceso.
    6. [`supabase/presence.sql`](supabase/presence.sql) — fichaje.
    7. [`supabase/missions.sql`](supabase/missions.sql) — misiones.
    (después de `missions.sql`) [`supabase/missions_approval.sql`](supabase/missions_approval.sql) — peticiones que aprueba el admin y fichas por misión.
-   (después de `gacha_ranking.sql` y `missions_approval.sql`) [`supabase/album.sql`](supabase/album.sql) — tabla `album` y RPC `album_pull()` del Gacha/Álbum. **Sin él, el Gacha da error.**
+   (después de `gacha_ranking.sql` y `missions_approval.sql`) [`supabase/album.sql`](supabase/album.sql) — tabla `album` y RPCs `album_pull()` y `album_pull10()` del Gacha/Álbum. **Sin él, el Gacha da error.** Ya está aplicado en el Supabase del proyecto; si montas otro proyecto, vuelve a ejecutar el fichero entero.
    (opcional, tras el anterior) [`supabase/missions_bosses.sql`](supabase/missions_bosses.sql) — crea 80 misiones de jefes de Z, **una por combate y en el orden del PDF de combates importantes** (Crisanto aparece 6 veces → 6 misiones; cada Regente tiene la suya y la de su revancha). Borra antes las «Derrota a…» que nadie ha completado y no duplica al re-ejecutar. Se regenera con `python scripts/build_jefes.py`.
    (opcional) [`supabase/shiny.sql`](supabase/shiny.sql) y [`supabase/equipo_extra.sql`](supabase/equipo_extra.sql) — columnas `shiny` y `item/ability/nature` de `entries` (sin ellas no se puede guardar un Pokémon).
    8. [`supabase/intro.sql`](supabase/intro.sql) — interruptor de la intro (tabla `app_settings`).
@@ -311,6 +311,7 @@ python scripts/build_pokemon_json.py scripts/species_names.csv scripts/species.c
 
 ## Registro de arreglos
 
+- **Gacha x10 y colores de rareza:** nuevo «Tirar x10» (100 Fichas, `ALBUM_COST10`) con super animación (cascada de 10 cápsulas, Saltar/Esc, `prefers-reduced-motion`) y rejilla final 5x2; cápsula, aura y destellos muestran ya la rareza real antes de abrir. `supabase/album.sql` crea también `album_pull10()` (hay que re-ejecutarlo en otro proyecto); `js/api.js` exporta `pullAlbum10` y `ALBUM_COST10`.
 - **Refill de fichas TEMPORAL:** botón «Refill de fichas (+100)» en la pestaña Gacha (`supabase/fichas_refill.sql`, hay que ejecutarlo a mano), porque de momento no hay otra forma de conseguir fichas. Se quitará.
 - **Gacha y Álbum nuevos, Casino solo Blackjack, tabla de tipos:** se elimina el Gacha clásico (`js/gacha.js`; `gacha_pulls`/`gacha_pull` sin uso). Nueva pestaña **Gacha** (gachapon japonés, 10 Fichas por cromo) y pestaña **Álbum** (1018 cromos; `supabase/album.sql`, hay que ejecutarlo a mano). Las «Fichas» (`wallets.coins`) se ganan con misiones y combates del Ranking. Botón «?» de la cabecera con la tabla de tipos 18×18. 13 pestañas.
 - **Ancho de página fluido:** `.wrap` llega a 1760 px y las pestañas ya no se quedan en una columna central estrecha. Misiones va **una por línea a todo el ancho**; en pantallas anchas cada fila se reparte en título y nivel · premio, medalla y jugadores · botones, y en móvil se apila. Perfil usa toda la fila, y Ranking (1100 px), Casino (1200 px) y Conectados se alinean a la izquierda como el resto. Los diálogos siguen centrados con su ancho propio.

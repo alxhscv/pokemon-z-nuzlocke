@@ -44,4 +44,29 @@ end $$;
 revoke all on function public.album_pull() from public, anon;
 grant execute on function public.album_pull() to authenticated;
 
+create or replace function public.album_pull10()
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := (select auth.uid());
+  cost constant int := 100;   -- 10 tiradas x 10; debe coincidir con ALBUM_COST10 de js/config.js
+  bal int; k int; fresh boolean; items jsonb := '[]'::jsonb;
+begin
+  if uid is null or not exists (select 1 from players where user_id = uid) then raise exception 'solo los jugadores pueden tirar'; end if;
+  insert into wallets(user_id) values (uid) on conflict do nothing;
+  select coins into bal from wallets where user_id = uid for update;
+  if bal < cost then raise exception 'fichas insuficientes'; end if;
+  update wallets set coins = coins - cost where user_id = uid returning coins into bal;
+  for i in 1..10 loop
+    k := floor(random() * 1018)::int + 1;
+    insert into album(user_id, n) values (uid, k)
+    on conflict (user_id, n) do update set cnt = album.cnt + 1
+    returning (xmax = 0) into fresh;   -- una repeticion dentro de la tanda ya no es nueva
+    items := items || jsonb_build_object('n', k, 'is_new', fresh);
+  end loop;
+  return jsonb_build_object('items', items, 'coins', bal);
+end $$;
+
+revoke all on function public.album_pull10() from public, anon;
+grant execute on function public.album_pull10() to authenticated;
+
 do $$ begin alter publication supabase_realtime add table public.album; exception when duplicate_object then null; end $$;

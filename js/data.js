@@ -24,13 +24,15 @@ export async function reload() {
   if (!S.user || !S.run) return;   // se cerró sesión mientras cargaba
   const pl = plr.data;
   S.players = pl || []; S.entries = en || []; S.routeStatus = rs || [];
-  S.battles = bt.data || []; if (!alb.error) S.album = new Map((alb.data || []).map((r) => [r.n, r.cnt]));   // si falla la consulta se conserva el álbum anterior
-  S.wallets = Object.fromEntries((wl.data || []).map((w) => [w.user_id, w.coins]));
+  S.battles = bt.data || []; if (!alb.error && !S.pulling) S.album = new Map((alb.data || []).map((r) => [r.n, r.cnt]));   // si falla la consulta (o hay tirada en curso) se conserva el álbum anterior
+  if (!S.pulling) S.wallets = Object.fromEntries((wl.data || []).map((w) => [w.user_id, w.coins]));
   S.myPlayer = S.players.find((p) => p.user_id === S.user.id) || S.myPlayer;
   const mp = S.players.find((p) => p.user_id === S.user.id);
   if (mp?.profiles) S.profile = mp.profiles;
   render();
 }
+
+document.addEventListener("gacha-done", () => reload());   // resincroniza tras una tirada (evita ciclo de import con casino-gacha)
 
 export function subscribe() {
   channel?.unsubscribe();

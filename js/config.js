@@ -90,6 +90,7 @@ export const BANNERS = [
   { id: "charizardx", name: "Charizard X", title: "Llama Azul", c1: "#102A5C", c2: "#2E7BFF", pk: 10034, pat: "flames" },
 ];
 
+export const ALBUM_COST10 = 100;   // 10 tiradas (supabase/album.sql)
 export const ALBUM_COST = 10;   // fichas por tirada (el servidor aplica el mismo precio, supabase/album.sql)
 
 // Temas de la web (Perfil). El CSS de cada uno vive en css/themes.css (html[data-skin]); "clasico" = sin skin y con botón claro/oscuro.

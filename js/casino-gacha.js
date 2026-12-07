@@ -1,10 +1,11 @@
 // Gacha de cromos del Álbum: cada tirada gasta Fichas (servidor) y da un cromo; la rareza es solo cosmética.
 // Animaciones por rareza en un overlay con un único canvas 2D (se conserva); máquina gachapon en SVG/CSS.
 import { S, monByN, sprite, esc, toast } from "./core.js";
-import { ALBUM_COST, pullAlbum, adminGiveCoins, refillFichas /* TEMPORAL: quitar el refill */ } from "./api.js";
+import { ALBUM_COST, ALBUM_COST10, pullAlbum, pullAlbum10, adminGiveCoins, refillFichas /* TEMPORAL: quitar el refill */ } from "./api.js";
 import { tone, noise, isMuted, setMuted } from "./casino-audio.js";
 import { TIERS, tierOf } from "./casino-gacha-logic.js";
 
+const RAIN = ["#ff4f4f", "#ffb400", "#fff04f", "#4fff7a", "#4fc8ff", "#b04fff", "#ff4fd8"];
 const BLUE = "#3b9cff", GOLD = "#ffc83a", LEG = 3, TOTAL = 1018;
 const nameOf = (r) => r.name || `#${r.n}`;
 const dexNo = (n) => String(n).padStart(3, "0");
@@ -89,16 +90,16 @@ function showCard(st, r) {
 function setAura(st, col) { st.aura.style.setProperty("--ac", col); }
 const rand = (a, b) => a + Math.random() * (b - a);
 
-// carga con tensión; el aura engaña: sale azul/dorado al azar y a veces vira al final, sin relación con el resultado
-async function charge(st, r, cx, cy) {
-  const ms = st.reduced ? 600 : TIERS[r.tier].charge, t0 = performance.now(), flip = Math.random() < .5, gold = Math.random() < .5;
+// carga con tensión: el aura y las partículas llevan el color de la rareza (sin engaño); el Mítico cicla el arcoíris
+async function charge(st, r, cx, cy, msOver) {
+  const ms = st.reduced ? 600 : msOver ?? TIERS[r.tier].charge, t0 = performance.now(), col = TIERS[r.tier].color, myth = r.tier >= 4;
   sfxRiser(r.tier, ms);
-  setAura(st, gold ? GOLD : BLUE); st.aura.style.animationDuration = ms + "ms"; st.aura.classList.add("on");
-  let done = false;
+  setAura(st, myth ? RAIN[0] : col); st.aura.style.animationDuration = ms + "ms"; st.aura.classList.add("on");
+  let n = 0;
   while (performance.now() - t0 < ms) {
-    const k = (performance.now() - t0) / ms;
-    if (!st.reduced) st.fx.add(Math.round(1 + k * 4), () => { const a = rand(0, 6.283), d = rand(.25, .5) * Math.min(st.fx.size().W, st.fx.size().H); return { x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d, vx: -Math.cos(a) * d * 2.2, vy: -Math.sin(a) * d * 2.2, life: .45, c: gold ? GOLD : BLUE, size: 2 }; });
-    if (!done && flip && k > .72) { done = true; setAura(st, gold ? BLUE : GOLD); }
+    const k = (performance.now() - t0) / ms, c = myth ? RAIN[n++ % 7] : col;
+    if (myth) setAura(st, c);
+    if (!st.reduced) st.fx.add(Math.round(1 + k * (3 + r.tier)), () => { const a = rand(0, 6.283), d = rand(.25, .5) * Math.min(st.fx.size().W, st.fx.size().H); return { x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d, vx: -Math.cos(a) * d * 2.2, vy: -Math.sin(a) * d * 2.2, life: .45, c, size: 2 + r.tier * .4 }; });
     await wait(st, 70);
   }
   st.aura.classList.remove("on");
@@ -122,39 +123,39 @@ const REVEAL = [
   },
   // Legendario: pantalla negra, haz, explosión dorada, lluvia de monedas, rayos giratorios, flash, texto letra a letra
   async (st, r, cx, cy) => {
-    st.stage.classList.add("cg-black"); await wait(st, st.reduced ? 100 : 450);
-    put(st, "cg-beam", "", 2500); sfxImpact(3); await wait(st, st.reduced ? 100 : 350);
+    st.stage.classList.add("cg-black"); await wait(st, st.reduced ? 100 : 300);
+    put(st, "cg-beam", "", 2500); sfxImpact(3); await wait(st, st.reduced ? 100 : 250);
     put(st, "cg-rays", "", 4000); shake(st, 2); flash(st, "#fff");
     st.fx.burst(cx, cy, 220, [GOLD, "#fff2b0", "#ff9d00"], 520, 1.4);
     const H = st.fx.size().H, W = st.fx.size().W;
-    for (let k = 0; k < (st.reduced ? 1 : 16); k++) { st.fx.add(8, (j) => ({ x: rand(0, W), y: -10, vx: rand(-40, 40), vy: rand(100, 300), g: 380, life: (H + 40) / 340 + 1, c: j % 3 ? GOLD : ["#ff5a7a", "#5ad1ff", "#9dff6a"][j % 3], size: 3, rect: true, vr: rand(-8, 8) })); await wait(st, 90); }
-    tag(st, "LEGENDARIO", "cg-w3"); await wait(st, st.reduced ? 200 : 1300);
+    for (let k = 0; k < (st.reduced ? 1 : 16); k++) { st.fx.add(8, (j) => ({ x: rand(0, W), y: -10, vx: rand(-40, 40), vy: rand(100, 300), g: 380, life: (H + 40) / 340 + 1, c: j % 3 ? GOLD : ["#ff5a7a", "#5ad1ff", "#9dff6a"][j % 3], size: 3, rect: true, vr: rand(-8, 8) })); await wait(st, 60); }
+    tag(st, "LEGENDARIO", "cg-w3"); await wait(st, st.reduced ? 200 : 900);
   },
   // Mítico (~6 s): slow-mo, glitch, fondo roto, agujero de luz, fuegos artificiales, texto neón
   async (st, r, cx, cy) => {
     const { W, H } = st.fx.size(), rain = ["#ff4f4f", "#ffb400", "#fff04f", "#4fff7a", "#4fc8ff", "#b04fff", "#ff4fd8"];
     st.fx.scale = .3; st.stage.classList.add("cg-glitch", "cg-black"); sfxImpact(2); shake(st, 1);
-    await wait(st, st.reduced ? 100 : 700); st.fx.scale = 1;
+    await wait(st, st.reduced ? 100 : 500); st.fx.scale = 1;
     // fragmentos del fondo roto
     if (!st.reduced) for (let i = 0; i < 18; i++) { const x = (i % 6) / 6 * 100, y = Math.floor(i / 6) / 3 * 100, w = 100 / 6, h = 100 / 3; put(st, "cg-shard", `left:${x}%;top:${y}%;width:${w + .5}%;height:${h + .5}%;--dx:${rand(-60, 60)}vw;--dy:${rand(-40, 90)}vh;--r:${rand(-200, 200)}deg;clip-path:polygon(${Math.random() < .5 ? "0 0,100% 0,100% 100%" : "0 0,100% 100%,0 100%"});animation-delay:${i * 30}ms`, 2500); }
     st.stage.classList.remove("cg-glitch");
     // agujero de luz que absorbe partículas
     put(st, "cg-hole", "", 2600); st.fx.attr = { x: cx, y: cy, k: 1100 };
-    for (let k = 0; k < (st.reduced ? 2 : 14); k++) { st.fx.add(14, (j) => { const a = rand(0, 6.283), d = Math.max(W, H) * rand(.4, .7); return { x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d, vx: 0, vy: 0, life: 1.6, c: rain[j % 7], size: 2.5 }; }); await wait(st, 80); }
+    for (let k = 0; k < (st.reduced ? 2 : 14); k++) { st.fx.add(14, (j) => { const a = rand(0, 6.283), d = Math.max(W, H) * rand(.4, .7); return { x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d, vx: 0, vy: 0, life: 1.6, c: rain[j % 7], size: 2.5 }; }); await wait(st, 55); }
     st.fx.attr = null; st.fx.scale = .35; flash(st, "#fff"); sfxImpact(4); shake(st, 2); st.stage.classList.add("cg-glitch");
-    st.fx.burst(cx, cy, 320, rain, 600, 1.6); await wait(st, st.reduced ? 100 : 450); st.fx.scale = 1; st.stage.classList.remove("cg-glitch");
+    st.fx.burst(cx, cy, 320, rain, 600, 1.6); await wait(st, st.reduced ? 100 : 350); st.fx.scale = 1; st.stage.classList.remove("cg-glitch");
     // fuegos artificiales
-    for (let k = 0; k < (st.reduced ? 1 : 7); k++) { const x = rand(W * .15, W * .85), y = rand(H * .1, H * .5), c = rain[k % 7]; st.fx.burst(x, y, 70, [c, "#fff"], 300, 1.3, { g: 160 }); tone({ f: rand(600, 1400), to: 200, dur: .25, vol: .08 }); await wait(st, 260); }
-    tag(st, "MÍTICO", "cg-w4"); await wait(st, st.reduced ? 200 : 600);
+    for (let k = 0; k < (st.reduced ? 1 : 7); k++) { const x = rand(W * .15, W * .85), y = rand(H * .1, H * .5), c = rain[k % 7]; st.fx.burst(x, y, 70, [c, "#fff"], 300, 1.3, { g: 160 }); tone({ f: rand(600, 1400), to: 200, dur: .25, vol: .08 }); await wait(st, 180); }
+    tag(st, "MÍTICO", "cg-w4"); await wait(st, st.reduced ? 200 : 400);
   },
 ];
 
 // ---------- overlay ----------
-// Reproduce la tirada; resuelve al cerrar. El resultado ya está guardado en el servidor: saltar solo acorta la animación.
-async function play(r, opener) {
+// Crea el overlay modal (Esc salta, Tab atrapado). finish() limpia, pinta el resultado y espera al botón Cerrar.
+function openOv(label, opener) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ov = el("cg-ov");
-  ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Resultado de la tirada");
+  ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", label);
   ov.innerHTML = `<div class="cg-stage"><div class="cg-bg"></div><div class="cg-aura"></div><div class="cg-fxl"></div><div class="cg-slot"></div></div><div class="cg-sr" aria-live="polite"></div><button type="button" class="cg-skip" aria-label="Saltar animación">Saltar animación <kbd>Esc</kbd></button><button type="button" class="cg-close" aria-label="Cerrar resultado" hidden>Cerrar</button>`;
   document.body.append(ov);
   const stage = ov.querySelector(".cg-stage"), btnSkip = ov.querySelector(".cg-skip"), btnClose = ov.querySelector(".cg-close");
@@ -170,18 +171,72 @@ async function play(r, opener) {
   document.addEventListener("keydown", onKey, true);
   btnSkip.onclick = () => { st.dead = true; skip(); }; btnClose.onclick = () => close();
   btnSkip.focus();
+  async function finish(summary, paint) {
+    st.dead = true; st.fx.clear(); st.fxl.innerHTML = ""; st.aura.classList.remove("on"); st.stage.className = "cg-stage";
+    st.stage.querySelectorAll(".cg-zoom").forEach((n) => n.remove());
+    paint();
+    ov.querySelector(".cg-sr").textContent = summary;
+    finished = true; btnSkip.hidden = true; btnClose.hidden = false; btnClose.focus();
+    await closeP;
+    document.removeEventListener("keydown", onKey, true); st.fx.destroy(); ov.remove();
+    if (prev && prev.focus && document.contains(prev)) prev.focus(); else opener?.focus();
+  }
+  return { st, skipP, finish };
+}
 
+// Reproduce la tirada; resuelve al cerrar. El resultado ya está guardado en el servidor: saltar solo acorta la animación.
+async function play(r, opener) {
+  const { st, skipP, finish } = openOv("Resultado de la tirada", opener);
   const cx = () => st.fx.size().W / 2, cy = () => st.fx.size().H / 2;
   const seq = (async () => { await charge(st, r, cx(), cy()); await REVEAL[r.tier](st, r, cx(), cy()); showCard(st, r); })();
-  await Promise.race([seq, skipP]);
-  // fin (normal o saltado): limpiar efectos y mostrar el resultado final
-  st.dead = true; st.fx.clear(); st.fxl.innerHTML = ""; st.aura.classList.remove("on"); st.stage.className = "cg-stage";
-  showCard(st, r);
-  ov.querySelector(".cg-sr").textContent = `Obtuviste ${nameOf(r)}, número ${r.n}, ${TIERS[r.tier].name}. ${r.isNew ? "Cromo nuevo." : `Repetido, ya tienes ${r.count}.`}`;
-  finished = true; btnSkip.hidden = true; btnClose.hidden = false; btnClose.focus();
-  await closeP;
-  document.removeEventListener("keydown", onKey, true); st.fx.destroy(); ov.remove();
-  if (prev && prev.focus && document.contains(prev)) prev.focus(); else opener?.focus();
+  await Promise.race([seq.catch(() => {}), skipP]); // un fallo de la secuencia no debe dejar el overlay abierto
+  await finish(`Obtuviste ${nameOf(r)}, número ${r.n}, ${TIERS[r.tier].name}. ${r.isNew ? "Cromo nuevo." : `Repetido, ya tienes ${r.count}.`}`, () => showCard(st, r));
+}
+
+// ---------- tirada x10: tambor, abanico de cápsulas, aperturas ascendentes y gran final con el mejor cromo ----------
+const cellHTML = (r, i) => `<div class="cg-cell${r.tier >= 4 ? " cg-m" : ""}" style="--c:${TIERS[r.tier].color};--t:${r.tier}" data-i="${i}"><div class="cg-cp"></div><div class="cg-fc">${cardHTML(r)}</div></div>`;
+function mini(st, cell, tier) { // versión reducida de REVEAL para Épico+ que no es el mejor
+  const b = cell.getBoundingClientRect(), s = st.stage.getBoundingClientRect(), x = b.left - s.left + b.width / 2, y = b.top - s.top + b.height / 2, col = TIERS[tier].color;
+  st.fx.burst(x, y, 24 + tier * 18, [col, "#fff"], 260 + tier * 60, .8); flash(st, col); shake(st, tier >= 3 ? 2 : 1); sfxImpact(tier);
+}
+async function play10(items, opener) {
+  const sorted = [...items].sort((a, b) => a.tier - b.tier || a.isNew - b.isNew), best = sorted[sorted.length - 1], nNew = items.filter((r) => r.isNew).length;
+  const { st, skipP, finish } = openOv("Resultado de la tirada x10", opener), R = st.reduced;
+  let grid = null;
+  const build = (done) => { st.slot.classList.add("cg-x10"); st.slot.innerHTML = `<div class="cg-g10${done ? " done" : ""}">${sorted.map(cellHTML).join("")}</div>`; grid = st.slot.firstChild; grid.lastChild.classList.add("cg-star"); return [...grid.children]; };
+  const seq = (async () => {
+    const { W, H } = st.fx.size(), cx = W / 2, cy = H / 2;
+    // 1) tambor con las 10 cápsulas girando cada vez más rápido
+    const drum = put(st, "cg-drum", "", 9e4);
+    drum.innerHTML = sorted.map((r, i) => `<i class="cg-orb${r.tier >= 4 ? " cg-m" : ""}" style="--c:${TIERS[r.tier].color};--i:${i}"></i>`).join("");
+    shake(st, 1); await charge(st, best, cx, cy, 1100); shake(st, 2); flash(st, TIERS[best.tier].color); drum.remove();
+    // 2) las 10 cápsulas salen en abanico desde abajo y caen a la rejilla 5x2 con rebote
+    const cells = build(false), sb = st.stage.getBoundingClientRect();
+    cells.forEach((c, i) => { const b = c.getBoundingClientRect(); c.style.setProperty("--dx", W / 2 - (b.left - sb.left + b.width / 2) + (i - 4.5) * 40 + "px"); c.style.setProperty("--dy", H - (b.top - sb.top) + 60 + "px"); c.style.setProperty("--rot", rand(-720, 720) + "deg"); c.style.setProperty("--dl", i * .09 + "s"); c.classList.add("fall"); setTimeout(() => { if (!st.dead) tone({ f: 220 + i * 25, dur: .08, type: "square", vol: .06 }); }, 600 + i * 90); });
+    await wait(st, R ? 100 : 800);
+    // 3) aperturas de menor a mayor rareza, cada una más aguda; el mejor se reserva
+    for (let i = 0; i < cells.length - 1; i++) {
+      const r = sorted[i]; cells[i].classList.add("op"); cells[i].scrollIntoView({ block: "center", inline: "nearest" });
+      tone({ f: 440 * 2 ** (i / 7), dur: .22, type: "triangle", vol: .15 }); noise({ dur: .08, hz: 3500, vol: .08 });
+      if (r.tier >= 2) mini(st, cells[i], r.tier); else if (!R) st.fx.burst(cells[i].getBoundingClientRect().left - sb.left + 30, cells[i].getBoundingClientRect().top - sb.top + 40, 10, [TIERS[r.tier].color], 150, .5);
+      await wait(st, R ? 50 : 200 + (r.tier >= 2 ? 150 : 0));
+    }
+    // 4) final: pausa dramática, se oscurece el resto y el mejor llena la pantalla con su animación completa
+    grid.classList.add("cg-dim"); cells[cells.length - 1].scrollIntoView({ block: "center" });
+    for (let k = 0; k < (R ? 1 : 2); k++) { tone({ f: 70, to: 50, dur: .18, vol: .3 }); await wait(st, R ? 100 : 180); }
+    grid.style.opacity = 0; await wait(st, R ? 50 : 200);
+    await charge(st, best, cx, cy, 500); await REVEAL[best.tier](st, best, cx, cy);
+    const zoom = el("cg-zoom", `<div class="cg-pop cg-p${best.tier}">${cardHTML(best)}</div>`); st.stage.append(zoom);
+    if (best.tier >= 2) tilt(zoom.querySelector(".cg-card"));
+    const w = tag(st, "当たり！", "cg-w3 cg-atari"); w.lang = "ja";
+    tone({ f: 988, dur: .5, vol: .2 }); tone({ f: 1319, dur: .7, vol: .2, at: .12 });
+    for (let k = 0; k < (R ? 1 : 6); k++) { st.fx.add(8, (j) => ({ x: rand(0, W), y: -10, vx: rand(-40, 40), vy: rand(100, 300), g: 380, life: (H + 40) / 340 + 1, c: j % 3 ? GOLD : "#ff9db8", size: 3, rect: true, vr: rand(-8, 8) })); await wait(st, 90); }
+    if (best.tier >= 3) for (let k = 0; k < (R ? 1 : 3); k++) { st.fx.burst(rand(W * .15, W * .85), rand(H * .1, H * .5), 70, [RAIN[k % 7], "#fff"], 300, 1.3, { g: 160 }); tone({ f: rand(600, 1400), to: 200, dur: .25, vol: .08 }); await wait(st, 150); }
+    await wait(st, R ? 100 : 500);
+  })();
+  await Promise.race([seq.catch(() => {}), skipP]); // un fallo de la secuencia no debe dejar el overlay abierto
+  await finish(`Obtuviste ${nNew} ${nNew === 1 ? "nuevo" : "nuevos"}; mejor: ${nameOf(best)}, ${TIERS[best.tier].name}.`, () => { const c = build(true); c.forEach((e) => e.classList.add("op")); });
+  return best;
 }
 
 // ---------- máquina gachapon (SVG) ----------
@@ -215,6 +270,7 @@ export const refreshGacha = () => ui?.render();
 
 export function mountGacha(root) {
   const admin = !!S.isAdmin, recent = []; let busy = false;
+  const COST10 = ALBUM_COST10;
   const ADM = admin ? `<section class="jg-admin" aria-label="Administrar fichas"><h3>Dar fichas <span>(admin)</span></h3>
     <form class="jg-form"><label>Jugador<select class="jg-u">${S.players.map((p) => `<option value="${esc(p.user_id)}">${esc(p.profiles?.display_name || "???")}</option>`).join("")}</select></label>
     <label>Cantidad<input class="jg-a" type="number" step="1" required placeholder="Ej. 50"></label><button type="submit" class="btn primary">Dar fichas</button></form></section>` : "";
@@ -230,7 +286,8 @@ export function mountGacha(root) {
         <div class="jg-purse"><span class="jg-yen" aria-hidden="true">円</span><div><small>Tus fichas</small><b class="jg-coins">0</b></div>
           <button type="button" class="jg-snd" aria-pressed="false">Sonido</button></div>
         ${admin ? "" : `<div class="jg-refill-row"><button type="button" class="jg-link jg-refill">Refill de fichas (+100)</button><small class="jg-refill-tag">pruebas · se quitará</small></div>`}<!-- TEMPORAL: quitar el refill -->
-        <button type="button" class="jg-spin"><span class="jg-sk" lang="ja">回す</span><span class="jg-sl">GIRAR · <span class="jg-cost">${ALBUM_COST}</span> fichas</span></button>
+        <div class="jg-spins"><button type="button" class="jg-spin"><span class="jg-sk" lang="ja">回す</span><span class="jg-sl">GIRAR · <span class="jg-cost">${ALBUM_COST}</span> fichas</span></button>
+        <button type="button" class="jg-spin jg-spin10"><span class="jg-sk" lang="ja">十連</span><span class="jg-sl">TIRAR x10 · <span class="jg-cost">${COST10}</span> fichas</span></button></div>
         <p class="jg-why" role="status"></p>
         <button type="button" class="jg-link jg-go" hidden>Ir a Misiones para ganar fichas</button>
         <div class="jg-prog"><div class="jg-pt"><span>Álbum</span><b class="jg-pn"></b></div><div class="jg-bar" role="progressbar" aria-label="Cromos del álbum" aria-valuemin="0" aria-valuemax="${TOTAL}"><i></i></div>
@@ -241,10 +298,10 @@ export function mountGacha(root) {
   <div class="cg-sr jg-sr" aria-live="polite"></div>
   ${ADM}
   <section class="jg-sec"><h3><span lang="ja">最近</span> Últimos cromos de esta sesión</h3><div class="jg-strip"></div></section>
-  <section class="jg-sec"><h3><span lang="ja">希少度</span> Rareza</h3><p class="jg-note">La rareza es solo estética: todos los cromos tienen la misma probabilidad.</p>
+  <section class="jg-sec"><h3><span lang="ja">希少度</span> Rareza</h3><p class="jg-note">La rareza es solo estética (todos los cromos tienen la misma probabilidad) y se ve en el color de la cápsula antes de abrirla.</p>
     <ul class="jg-rar">${TIERS.map((t, i) => `<li style="--c:${t.color}"><span class="jg-k" lang="ja">${KANJI[i]}</span><b>${esc(t.name)}</b></li>`).join("")}</ul></section>
   </div>`;
-  const $ = (s) => root.querySelector(s), mach = $(".jg-mach"), spin = $(".jg-spin"), capEl = $(".jg-cap");
+  const $ = (s) => root.querySelector(s), mach = $(".jg-mach"), spin = $(".jg-spin"), spin10 = $(".jg-spin10"), capEl = $(".jg-cap");
   const nav = (tab) => document.querySelector(`[data-tab="${tab}"]`)?.click();
   $(".jg-go").onclick = () => nav("misiones"); $(".jg-alb").onclick = () => nav("album");
   const snd = $(".jg-snd"), sndUp = () => { snd.textContent = isMuted() ? "Sonido: no" : "Sonido: sí"; snd.setAttribute("aria-pressed", String(isMuted())); };
@@ -253,43 +310,76 @@ export function mountGacha(root) {
   const sleep = (ms) => new Promise((r) => setTimeout(r, reduced() ? Math.min(ms, 120) : ms));
 
   function render() {
-    const coins = S.wallets?.[S.user?.id] ?? 0, have = [...(S.album || [])].filter(([, q]) => q > 0).length, miss = ALBUM_COST - coins;
+    const coins = S.wallets?.[S.user?.id] ?? 0, have = [...(S.album || [])].filter(([, q]) => q > 0).length, miss = ALBUM_COST - coins, miss10 = COST10 - coins;
     $(".jg-coins").textContent = coins;
     $(".jg-pn").textContent = `${have} / ${TOTAL} cromos`;
     $(".jg-bar i").style.width = Math.min(100, have / TOTAL * 100) + "%"; $(".jg-bar").setAttribute("aria-valuenow", have);
-    spin.disabled = busy || admin || miss > 0;
-    spin.setAttribute("aria-busy", String(busy));
-    $(".jg-why").textContent = admin ? "Modo exhibición: el admin no puede tirar." : miss > 0 ? `Te faltan ${miss} ${miss === 1 ? "ficha" : "fichas"} — consíguelas haciendo misiones` : "";
-    $(".jg-go").hidden = admin || miss <= 0;
+    spin.disabled = busy || admin || miss > 0; spin10.disabled = busy || admin || miss10 > 0;
+    spin.setAttribute("aria-busy", String(busy)); spin10.setAttribute("aria-busy", String(busy));
+    $(".jg-why").textContent = admin ? "Modo exhibición: el admin no puede tirar." : (m => m > 0 ? `Te faltan ${m} ${m === 1 ? "ficha" : "fichas"} — consíguelas haciendo misiones` : "")(miss > 0 ? miss : miss10);
+    $(".jg-go").hidden = admin || miss10 <= 0;
     mach.classList.toggle("idle", admin);
     $(".jg-strip").innerHTML = recent.map((r) => `<span class="jg-ch-i" style="--c:${TIERS[r.tier].color}" title="${esc(nameOf(r))} · Nº ${dexNo(r.n)}"><img src="${esc(sprite(r.id))}" alt="${esc(nameOf(r))}" loading="lazy"><em>${dexNo(r.n)}</em></span>`).join("") || `<span class="jg-empty">Aún no has tirado. ¡Gira la manivela!</span>`;
   }
   ui = { render };
 
+  const endPull = () => { S.pulling = false; document.dispatchEvent(new Event("gacha-done")); }; // data.js hace reload() al oírlo
+  const litUp = (t) => { mach.style.setProperty("--tc", TIERS[t].color); mach.style.setProperty("--ti", t); mach.classList.add("lit"); };
+  const litOff = () => mach.classList.remove("lit");
   // secuencia: manivela + cápsulas agitadas, caída por el tobogán, apertura con destello y paso al overlay
   async function go() {
     if (busy || admin) return;
-    busy = true; render();
+    busy = true; S.pulling = true; render();
     mach.classList.add("spinning");
     const clicks = setInterval(() => tone({ f: 300 + Math.random() * 200, dur: .05, type: "square", vol: .05 }), 160);
     let res, err;
     try { [res] = await Promise.all([pullAlbum(), sleep(1700)]); } catch (e) { err = e; }
     clearInterval(clicks); mach.classList.remove("spinning");
-    if (err || !res) { busy = false; render(); toast(err?.message || "No se pudo tirar", true); return; }
+    if (err || !res) { busy = false; endPull(); render(); toast(err?.message || "No se pudo tirar", true); return; }
     try {
     const mon = monByN(res.n) || {}, id = mon.id ?? res.n, prevQ = S.album?.get(res.n) || 0;
     S.album?.set(res.n, prevQ + 1); S.wallets[S.user.id] = res.coins;
     const r = { n: res.n, id, name: mon.es, tier: tierOf(id), isNew: !!res.isNew, count: prevQ + 1 };
     recent.unshift(r); recent.length = Math.min(recent.length, 6);
-    capEl.style.setProperty("--cc", CAPS[res.n % CAPS.length]); capEl.hidden = false; capEl.className = "jg-cap drop";
+    litUp(r.tier); capEl.style.setProperty("--cc", TIERS[r.tier].color); capEl.style.setProperty("--ti", r.tier); capEl.hidden = false; capEl.className = `jg-cap drop t${r.tier}`;
     tone({ f: 500, to: 160, dur: .35, vol: .12 }); await sleep(950);
     capEl.classList.add("open"); noise({ dur: .15, hz: 3000, vol: .15 }); tone({ f: 880, dur: .3, vol: .12 }); await sleep(650);
-    capEl.hidden = true; capEl.className = "jg-cap";
+    capEl.hidden = true; capEl.className = "jg-cap"; litOff();
     await play(r, spin);
       $(".jg-sr").textContent = `Última tirada: ${nameOf(r)}, número ${r.n}. ${r.isNew ? "Nuevo." : "Repetido."}`;
-    } finally { busy = false; render(); }
+    } catch (e) { toast(e?.message || "Error al mostrar la tirada", true);
+    } finally { litOff(); busy = false; endPull(); render(); }
   }
   spin.onclick = go;
+
+  // x10: la máquina vibra más y las cápsulas de la cúpula toman los colores de las 10 rarezas; luego overlay épico
+  async function go10() {
+    if (busy || admin) return;
+    busy = true; S.pulling = true; render();
+    mach.classList.add("spinning", "mega");
+    const clicks = setInterval(() => tone({ f: 300 + Math.random() * 300, dur: .05, type: "square", vol: .05 }), 90);
+    let res, err;
+    try {
+      [res] = await Promise.all([pullAlbum10(), sleep(1500)]);
+    } catch (e) { err = e; }
+    clearInterval(clicks); mach.classList.remove("spinning", "mega");
+    if (err || !res?.items?.length) { busy = false; endPull(); render(); toast(err?.message || "No se pudo tirar", true); return; }
+    try {
+      const items = res.items.map((it) => { // ojo repetidos dentro de la tanda: el contador sube con cada uno
+        const mon = monByN(it.n) || {}, id = mon.id ?? it.n, prevQ = S.album?.get(it.n) || 0;
+        S.album?.set(it.n, prevQ + 1);
+        return { n: it.n, id, name: mon.es, tier: tierOf(id), isNew: !!it.isNew, count: prevQ + 1 };
+      });
+      S.wallets[S.user.id] = res.coins;
+      items.forEach((r) => recent.unshift(r)); recent.length = Math.min(recent.length, 6);
+      mach.querySelectorAll(".jg-bc").forEach((g, i) => g.style.setProperty("--k", TIERS[items[i % items.length].tier].color));
+      mach.classList.add("lit10", "spinning"); await sleep(500); mach.classList.remove("lit10", "spinning");
+      const b = await play10(items, spin10);
+      $(".jg-sr").textContent = `Tirada x10: ${items.filter((r) => r.isNew).length} nuevos; mejor: ${nameOf(b)}, ${TIERS[b.tier].name}.`;
+    } catch (e) { toast(e?.message || "Error al mostrar la tirada", true);
+    } finally { mach.classList.remove("lit10", "spinning", "mega"); busy = false; endPull(); render(); }
+  }
+  spin10.onclick = go10;
   const f = $(".jg-form");
   if (f) f.onsubmit = async (e) => {
     e.preventDefault();
