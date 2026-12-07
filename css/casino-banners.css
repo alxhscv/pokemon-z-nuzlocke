@@ -1,0 +1,39 @@
+/* Banners de parodia dentro del Casino: chillones a propósito */
+.cb-k0{--c1:#ff2d95;--c2:#ffe600;--ct:#220033}.cb-k1{--c1:#00e676;--c2:#00b0ff;--ct:#002a1a}.cb-k2{--c1:#ff3d00;--c2:#ffd600;--ct:#2b0900}
+.cb-k3{--c1:#7c4dff;--c2:#e040fb;--ct:#fff}.cb-k4{--c1:#ffea00;--c2:#ff6d00;--ct:#2b1b00}
+.cb-strip{overflow:hidden;white-space:nowrap;margin-bottom:var(--sp-3);border:2px solid #ffe600;border-radius:var(--r);background:#14002b;color:#fff;font-weight:800}
+.cb-track{display:inline-block;padding-left:100%;animation:cbMarq 40s linear infinite}
+.cb-mi{display:inline-block;margin-right:44px;padding:5px 0}.cb-mi b{padding:1px 8px;margin-right:6px;border-radius:4px;background:linear-gradient(90deg,var(--c1),var(--c2));color:var(--ct)}
+@keyframes cbMarq{to{transform:translateX(-100%)}}
+.cb-hero,.cb-side{position:relative}
+.cb-hero{margin-bottom:var(--sp-3)}
+.cb-ad{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:12px 16px;text-align:center;font:inherit;cursor:pointer;color:var(--ct);border:3px solid #fff;border-radius:12px;
+ background:linear-gradient(120deg,var(--c1),var(--c2));box-shadow:0 0 0 3px #000,0 8px 22px rgba(0,0,0,.4)}
+.cb-ad::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.7) 50%,transparent 65%);transform:translateX(-120%);animation:cbShine 3.2s infinite}
+@keyframes cbShine{60%,100%{transform:translateX(120%)}}
+.cb-brand{font-size:1.5rem;font-weight:900;letter-spacing:.04em;text-transform:uppercase;text-shadow:2px 2px 0 rgba(255,255,255,.55)}
+.cb-claim{font-weight:800;font-size:1.05rem;overflow-wrap:anywhere}
+.cb-sub{font-size:var(--fs-xs);opacity:.8;color:inherit}
+.cb-cta{margin-top:4px;padding:4px 16px;border-radius:99px;background:#111;color:#ffe600;font-weight:900;letter-spacing:.06em}
+.cb-blink .cb-cta{animation:cbBlink .8s steps(2) infinite}
+.cb-blink .cb-brand{animation:cbBlink 1.4s steps(2) infinite}
+@keyframes cbBlink{50%{opacity:.35}}
+.cb-ad:focus-visible,.cb-x:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px #000}
+.cb-tag{position:absolute;top:4px;right:8px;z-index:1;font-size:10px;text-transform:uppercase;color:#000;background:rgba(255,255,255,.75);padding:0 5px;border-radius:3px;pointer-events:none}
+.cb-foot{margin:var(--sp-4) 0 0;padding:8px;text-align:center;font-weight:800;font-size:var(--fs-sm);color:#ffe600;background:#14002b;border:2px dashed #ff2d95;border-radius:var(--r)}
+/* laterales: solo caben en pantallas muy anchas */
+.cb-side{display:none}
+@media (min-width:1500px){
+ .cb-side{display:block;position:fixed;top:50%;width:180px;transform:translateY(-50%);z-index:20}
+ .cb-l{left:8px}.cb-r{right:8px}.cb-side .cb-ad{min-height:300px;justify-content:center}
+}
+/* pop-up: esquina, no bloquea */
+.cb-pop{position:fixed;right:14px;bottom:14px;z-index:60;width:min(320px,calc(100vw - 28px));padding:8px;border:3px solid #fff;border-radius:14px;background:#14002b;box-shadow:0 0 0 3px #ff2d95,0 14px 34px rgba(0,0,0,.6);animation:cbPop .45s cubic-bezier(.2,1.4,.4,1)}
+.cb-ph{display:block;margin:0 28px 6px 4px;color:#ffe600;font-weight:900;letter-spacing:.05em}
+.cb-x{position:absolute;top:4px;right:4px;width:34px;height:34px;border:2px solid #fff;border-radius:50%;background:#000;color:#fff;font-weight:900;cursor:pointer;z-index:2}
+@keyframes cbPop{from{opacity:0;transform:translateY(40px) scale(.9)}}
+@media (max-width:760px){.cb-pop{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}   /* por encima de la barra inferior móvil */
+@media (prefers-reduced-motion:reduce){
+ .cb-track{animation:none;padding-left:0;white-space:normal}.cb-strip{white-space:normal}.cb-mi:nth-child(n+3),.cb-track>span{display:none}
+ .cb-ad::after,.cb-blink .cb-cta,.cb-blink .cb-brand,.cb-pop{animation:none!important}
+}

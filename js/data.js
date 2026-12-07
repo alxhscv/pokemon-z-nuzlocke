@@ -14,7 +14,7 @@ let channel = null, rsChannel = null, pfChannel = null, rtTimer = null;
 // ===================== datos + render =====================
 export async function reload() {
   if (!S.user || !S.run) return;
-  const [plr, { data: en }, { data: rs }, bt, wl, alb, pt, mk] = await Promise.all([
+  const [plr, { data: en }, { data: rs }, bt, wl, alb, pt, mk, be] = await Promise.all([
     db.from("players").select("id, user_id, badges, profiles(display_name, color, avatar, banner, motto)").eq("run_id", S.run.id).order("created_at"),
     db.from("entries").select().eq("run_id", S.run.id).order("created_at"),
     db.from("route_status").select("user_id,route,status"),
@@ -23,15 +23,22 @@ export async function reload() {
     S.isAdmin ? { data: [] } : db.from("album").select("n,cnt,shiny_cnt").eq("user_id", S.user.id),
     S.isAdmin ? { data: [] } : db.from("gacha_pity").select("pity").eq("user_id", S.user.id).maybeSingle(),
     db.from("market").select().eq("status", "active").order("created_at", { ascending: false }).limit(500),
+    db.from("bet_events").select().order("created_at", { ascending: false }).limit(60),
   ]);
+  let bo, bb;
+  if (!be.error && !S.betting) {   // opciones y apuestas solo de los eventos cargados
+    const ids = (be.data || []).map((e) => e.id);
+    [bo, bb] = ids.length ? await Promise.all([db.from("bet_options").select().in("event_id", ids).order("sort"), db.from("bets").select().in("event_id", ids).order("created_at")]) : [{ data: [] }, { data: [] }];
+  }
   if (!S.user || !S.run) return;   // se cerró sesión mientras cargaba
+  if (bo && !bo.error && !bb.error && !S.betting) { S.betEvents = be.data || []; S.betOptions = bo.data || []; S.bets = bb.data || []; }   // si falla (p. ej. SQL sin aplicar) se conserva lo anterior
   const pl = plr.data;
   S.players = pl || []; S.entries = en || []; S.routeStatus = rs || [];
   S.battles = bt.data || [];
   if (!mk.error) S.market = mk.data || [];
   if (!alb.error && !S.pulling) S.album = new Map((alb.data || []).map((r) => [r.n, { c: r.cnt, s: r.shiny_cnt }]));   // si falla la consulta (o hay tirada en curso) se conserva el álbum anterior
   if (!pt.error && !S.pulling) S.pity = pt.data?.pity || 0;
-  if (!S.pulling) S.wallets = Object.fromEntries((wl.data || []).map((w) => [w.user_id, w.coins]));
+  if (!S.pulling && !S.betting) S.wallets = Object.fromEntries((wl.data || []).map((w) => [w.user_id, w.coins]));
   S.myPlayer = S.players.find((p) => p.user_id === S.user.id) || S.myPlayer;
   const mp = S.players.find((p) => p.user_id === S.user.id);
   if (mp?.profiles) S.profile = mp.profiles;
@@ -55,6 +62,9 @@ export function subscribe() {
     .on("postgres_changes", { event: "*", schema: "public", table: "album" }, onRealtime)
     .on("postgres_changes", { event: "*", schema: "public", table: "market" }, onRealtime)
     .on("postgres_changes", { event: "*", schema: "public", table: "gacha_pity" }, onRealtime)
+    .on("postgres_changes", { event: "*", schema: "public", table: "bet_events" }, onRealtime)
+    .on("postgres_changes", { event: "*", schema: "public", table: "bet_options" }, onRealtime)
+    .on("postgres_changes", { event: "*", schema: "public", table: "bets" }, onRealtime)
     .subscribe();
 }
 

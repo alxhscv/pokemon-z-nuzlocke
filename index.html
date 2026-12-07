@@ -19,12 +19,14 @@
   <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
   <link rel="stylesheet" href="css/styles.css?v=20" />
   <link rel="stylesheet" href="css/themes.css?v=4" />
-  <link rel="stylesheet" href="css/casino.css?v=1" />
+  <link rel="stylesheet" href="css/casino.css?v=2" />
   <link rel="stylesheet" href="css/casino-gacha.css?v=5" />
   <link rel="stylesheet" href="css/gacha-jp.css?v=5" />
   <link rel="stylesheet" href="css/album.css?v=4" />
   <link rel="stylesheet" href="css/mercado.css?v=1" />
   <link rel="stylesheet" href="css/casino-bj.css?v=1" />
+  <link rel="stylesheet" href="css/apuestas.css?v=1" />
+  <link rel="stylesheet" href="css/casino-banners.css?v=2" />
 </head>
 <body>
   <div id="splash">
@@ -290,14 +292,19 @@
 
       <!-- Casino -->
       <div class="panel" id="panel-casino" role="tabpanel" aria-label="Casino" tabindex="0">
-        <header class="panel-head"><h2>Casino</h2><p class="muted">Blackjack con monedas ficticias, solo para divertirse.</p></header>
+        <header class="panel-head"><h2>Casino</h2><p class="muted">Blackjack con monedas ficticias y apuestas deportivas con Fichas reales.</p></header>
         <div class="cas-bar">
           <div class="cas-bal" id="casBalBox" aria-live="polite"><span class="coin" aria-hidden="true"></span><b id="casBal">0</b> <span>monedas</span></div>
           <button type="button" class="btn primary" id="casRecharge" hidden>Recarga gratis</button>
           <button type="button" class="btn ghost" id="casMute" aria-label="Silenciar sonido" aria-pressed="false">Sonido: sí</button>
           <button type="button" class="btn ghost" id="casReset" aria-label="Reiniciar saldo">Reiniciar</button>
         </div>
-        <section id="casBj" class="cas-view"></section>
+        <div class="cas-tabs" role="tablist" aria-label="Secciones del Casino">
+          <button type="button" class="cas-tab active" role="tab" id="casTabBj" data-cas="bj" aria-selected="true" aria-controls="casBj">Blackjack</button>
+          <button type="button" class="cas-tab" role="tab" id="casTabBets" data-cas="bets" aria-selected="false" aria-controls="casBets" tabindex="-1">Apuestas deportivas</button>
+        </div>
+        <section id="casBj" class="cas-view" role="tabpanel" aria-labelledby="casTabBj"></section>
+        <section id="casBets" class="cas-view" role="tabpanel" aria-labelledby="casTabBets" hidden></section>
       </div>
 
       <!-- Gacha (lo pinta casino-gacha.js) -->
@@ -524,6 +531,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=40"></script>
+  <script type="module" src="js/app.js?v=42"></script>
 </body>
 </html>

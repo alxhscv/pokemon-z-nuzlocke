@@ -1,9 +1,10 @@
-// Pestaña Casino: solo Blackjack, con saldo local (casino-wallet). Tolera que falte algún id del HTML.
+// Pestaña Casino: subpestañas Blackjack (saldo local, casino-wallet) y Apuestas deportivas (Fichas reales). Tolera que falte algún id del HTML.
 import { $ } from "./core.js";
 import { ask } from "./dex.js";
 import { getBalance, onBalance, recharge, resetWallet } from "./casino-wallet.js";
 import { isMuted, setMuted } from "./casino-audio.js";
 import { mountBlackjack } from "./casino-bj.js";
+import { mountApuestas } from "./apuestas.js";
 
 let shown = getBalance(), raf = 0, ready = false;
 
@@ -37,4 +38,26 @@ export function initCasino() {
     mute();
   }
   if ($("casBj")) mountBlackjack($("casBj"));
+  initSubtabs();
+}
+
+// subpestañas con patrón WAI-ARIA: flechas/Inicio/Fin mueven el foco y activan
+function initSubtabs() {
+  const tabs = [...document.querySelectorAll(".cas-tab[data-cas]")];
+  const pick = (k, focus) => {
+    tabs.forEach((t) => { const on = t.dataset.cas === k; t.classList.toggle("active", on); t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); });
+    const bj = $("casBj"), bt = $("casBets");
+    if (bj) bj.hidden = k !== "bj"; if (bt) bt.hidden = k !== "bets";
+    const v = k === "bj" ? bj : bt;
+    if (v) { v.classList.remove("cas-in"); void v.offsetWidth; v.classList.add("cas-in"); }
+    if (k === "bets" && bt) mountApuestas(bt);
+  };
+  tabs.forEach((t, i) => {
+    t.onclick = () => pick(t.dataset.cas);
+    t.onkeydown = (e) => {
+      const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (j === undefined) return;
+      e.preventDefault(); pick(tabs[(j + tabs.length) % tabs.length].dataset.cas, true);
+    };
+  });
 }
