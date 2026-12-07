@@ -86,9 +86,10 @@
 
 /* ──────────────────────── 2) BASE ──────────────────────────── */
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-x:clip}   /* nada empuja la página en horizontal */
 body{
-  margin:0;min-height:100svh;
+  margin:0;min-height:100vh;min-height:100svh;
   font-family:var(--sans);font-size:16px;line-height:1.5;
   background:var(--bg);color:var(--txt);
   padding-bottom:env(safe-area-inset-bottom);
@@ -388,7 +389,7 @@ dialog[open]{animation:dialog-in .18s var(--ease)}
 #entryForm{padding:24px}
 #entryForm h3{margin:0 0 6px}
 dialog menu{display:flex;gap:10px;justify-content:flex-end;padding:0;margin:22px 0 0;flex-wrap:wrap}
-#payoDialog{max-width:540px;width:min(94vw,540px);max-height:min(88svh,680px)}
+#payoDialog{max-width:540px;width:min(94vw,540px);max-height:min(88vh,680px);max-height:min(88svh,680px)}
 #payoDialog[open]{display:flex;flex-direction:column}  /* solo abierto: si no, pisa el display:none y se ve el botón Cerrar suelto */
 .payo{display:flex;flex-direction:column;min-height:0;padding:0 24px 24px}
 .payo-head{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;
@@ -438,7 +439,7 @@ dialog menu{display:flex;gap:10px;justify-content:flex-end;padding:0;margin:22px
 
 /* ─────────────────────────── 5) PANTALLAS ──────────────────── */
 /* Login / registro: pantalla de arranque, profesor + cuadro de nombre */
-.gate{position:relative;display:grid;place-items:start center;min-height:calc(100svh - 120px);isolation:isolate;padding-top:clamp(8px,4vh,40px)}
+.gate{position:relative;display:grid;place-items:start center;min-height:calc(100vh - 120px);min-height:calc(100svh - 120px);isolation:isolate;padding-top:clamp(8px,4vh,40px)}
 .gate::before{content:"";position:fixed;inset:0;z-index:-1;background:repeating-linear-gradient(0deg,transparent 0 3px,color-mix(in srgb,var(--edge) 22%,transparent) 3px 4px)}
 .auth-scene{width:min(100%,520px);display:grid;gap:var(--sp-5)}
 .auth-logo{font-family:"Silkscreen",var(--retro);font-weight:400;display:flex;align-items:center;gap:var(--sp-3);font-size:clamp(1.6rem,6vw,2.4rem);text-shadow:3px 3px 0 var(--shell)}
@@ -505,9 +506,9 @@ dialog menu{display:flex;gap:10px;justify-content:flex-end;padding:0;margin:22px
 
   /* modales → hoja inferior a pantalla completa */
   dialog{max-width:100vw;width:100vw;margin:0;margin-top:auto;border-width:1px 0 0;border-radius:var(--r-lg) var(--r-lg) 0 0;
-    max-height:92svh;box-shadow:none}
+    max-height:92vh;max-height:92svh;box-shadow:none}
   dialog[open]{animation:sheet-in .25s var(--ease)}
-  #payoDialog{width:100vw;max-width:100vw;max-height:92svh}
+  #payoDialog{width:100vw;max-width:100vw;max-height:92vh;max-height:92svh}
   .toast{bottom:calc(78px + env(safe-area-inset-bottom))}   /* por encima de la barra de pestañas */
   .rlabel{min-width:92px;max-width:120px;font-size:var(--fs-xs)}
   .routes-bar{padding:var(--sp-3)}
@@ -660,7 +661,7 @@ select{width:100%;margin-top:6px;padding:10px 12px;border:1px solid var(--line);
 .chip:hover{border-color:var(--edge);background:var(--surface2)}
 .chip:active{transform:scale(.96)}
 .chip.on{background:color-mix(in srgb,var(--blue) 22%,var(--surface));border-color:var(--blue);color:var(--title)}
-.routes-wrap{max-height:calc(100svh - 270px);min-height:320px;overflow:auto}
+.routes-wrap{max-height:calc(100vh - 270px);max-height:calc(100svh - 270px);min-height:320px;overflow:auto}
 .rprog{font-weight:700;color:var(--muted);font-size:.75rem}
 tr.zone th{background:var(--surface2);text-align:left;padding:0;position:sticky;left:0}
 .zbtn{appearance:none;display:flex;align-items:center;gap:8px;width:100%;background:transparent;border:0;color:var(--title);
@@ -788,7 +789,7 @@ td:not(.addable).c-pending .cs{color:var(--dex)}
 
 /* móvil: reglas que deben ir tras las de cada pantalla */
 @media (max-width:640px){
-  .routes-wrap{max-height:calc(100svh - 300px);min-height:280px;overscroll-behavior:contain}
+  .routes-wrap{max-height:calc(100vh - 300px);max-height:calc(100svh - 300px);min-height:280px;overscroll-behavior:contain}
 }
 
 /* movimiento reducido: sin rebotes ni transiciones largas */
@@ -1019,7 +1020,7 @@ input:focus,select:focus,textarea:focus{border-color:#1b1b1b;box-shadow:0 3px 0 
 .dexfield input{margin-top:0;flex:1 1 auto;min-width:0}
 .dexbtn{flex:0 0 auto;gap:6px;white-space:nowrap}
 .dexbtn .iimg{width:22px;height:22px}
-#dexDialog{max-width:760px;width:min(96vw,760px);height:min(88svh,720px)}
+#dexDialog{max-width:760px;width:min(96vw,760px);height:min(88vh,720px);height:min(88svh,720px)}
 #dexDialog[open]{display:flex;flex-direction:column}
 .dexdlg{display:flex;flex-direction:column;gap:12px;padding:16px;min-height:0;flex:1}
 .dex-head{display:flex;align-items:center;gap:12px}
@@ -1040,7 +1041,7 @@ input:focus,select:focus,textarea:focus{border-color:#1b1b1b;box-shadow:0 3px 0 
 .dex-empty[hidden]{display:none}
 .askdlg{padding:22px}
 .askdlg p{margin:0;font-size:var(--fs-md);line-height:1.45}
-@media (max-width:640px){#dexDialog{width:100vw;max-width:100vw;height:92svh}.dexbtn span{display:none}}
+@media (max-width:640px){#dexDialog{width:100vw;max-width:100vw;height:92vh;height:92svh}.dexbtn span{display:none}}
 
 /* nada de controles de Windows: select con la caja del juego, sin flechas de número ni «ojo» de clave */
 input[type=number]{appearance:textfield;-moz-appearance:textfield}
@@ -1051,7 +1052,7 @@ input[type=search]::-webkit-search-cancel-button,input::-ms-reveal,input::-ms-cl
   select{border:var(--bw) solid var(--edge);border-radius:var(--r-sm);padding:10px 12px;display:flex;align-items:center;gap:8px;cursor:pointer;background:var(--surface);color:var(--txt)}
   select::picker-icon{content:"▼";font-size:.7em;color:var(--muted);margin-left:auto;transition:rotate var(--t)}
   select:open::picker-icon{rotate:180deg}
-  ::picker(select){border:3px solid var(--box-line,var(--edge));border-radius:var(--r);background:var(--box-bg);color:var(--box-ink);padding:4px;box-shadow:var(--sh-2);max-height:min(50svh,320px)}
+  ::picker(select){border:3px solid var(--box-line,var(--edge));border-radius:var(--r);background:var(--box-bg);color:var(--box-ink);padding:4px;box-shadow:var(--sh-2);max-height:min(50vh,320px);max-height:min(50svh,320px)}
   select option{padding:8px 10px;border-radius:var(--r-sm);font-size:var(--fs-md);cursor:pointer;display:flex;gap:8px}
   select option:hover,select option:focus-visible{background:var(--hl);color:#1b1b1b}
   select option:checked{font-weight:800}
@@ -1070,7 +1071,7 @@ input[type=search]::-webkit-search-cancel-button,input::-ms-reveal,input::-ms-cl
 .no-tag{color:var(--danger);margin-right:auto}
 
 /* Arena */
-.arena-frame{width:100%;height:78svh;border:2px solid var(--shell);border-radius:var(--r);background:var(--surface2)}
+.arena-frame{width:100%;height:78vh;height:78svh;border:2px solid var(--shell);border-radius:var(--r);background:var(--surface2)}
 
 /* misiones en barras */
 .missions{display:flex;flex-direction:column;gap:12px}   /* una misión por línea, a todo el ancho */
@@ -1089,7 +1090,7 @@ input[type=search]::-webkit-search-cancel-button,input::-ms-reveal,input::-ms-cl
 .mrw.locked svg{width:16px;height:16px}
 .mbtns{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 @media (max-width:640px){.mrow{flex-wrap:wrap}.mbtns{width:100%;justify-content:space-between}}
-#bossDialog{max-width:720px;width:min(96vw,720px);max-height:min(90svh,780px)}
+#bossDialog{max-width:720px;width:min(96vw,720px);max-height:min(90vh,780px);max-height:min(90svh,780px)}
 #bossDialog[open]{display:flex;flex-direction:column}
 .bossdlg{padding:16px;overflow:auto;min-height:0}
 .boss-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
@@ -1135,7 +1136,7 @@ input[type=search]::-webkit-search-cancel-button,input::-ms-reveal,input::-ms-cl
 .pd-types button:not([class*="t-"]).sel{background:var(--hl);color:#1b1b1b;border-color:#1b1b1b}
 #panel-dex .panel-head .dex-count{flex:0 0 auto}
 
-#pkDialog{max-width:860px;width:min(96vw,860px);max-height:min(92svh,900px)}
+#pkDialog{max-width:860px;width:min(96vw,860px);max-height:min(92vh,900px);max-height:min(92svh,900px)}
 #pkDialog[open]{display:flex;flex-direction:column}
 .pkdlg{padding:16px;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:14px}
 .pkdlg h4{margin:0 0 6px;font-family:var(--display);font-size:var(--fs-sm);color:var(--title);text-transform:uppercase;border-bottom:2px solid var(--shell);padding-bottom:3px}
@@ -1215,7 +1216,7 @@ input[type=search]::-webkit-search-cancel-button,input::-ms-reveal,input::-ms-cl
 .pk-moves th{position:sticky;top:0;background:var(--surface2);text-align:left;padding:5px 8px;font-size:var(--fs-xs);color:var(--muted);border-bottom:2px solid var(--edge)}
 .pk-moves td{padding:3px 8px;border-bottom:1px solid var(--line)}
 .pk-moves .mlv{font-family:var(--retro);color:var(--dex);white-space:nowrap}
-@media (max-width:700px){.pk-cols{grid-template-columns:1fr}#pkDialog{width:100vw;max-width:100vw;max-height:94svh}.pk-actions{margin-left:0;width:100%}.pk-spr{width:96px;height:96px}.evarrow{flex-basis:88px;width:88px}.evn{flex-basis:76px;width:76px}}
+@media (max-width:700px){.pk-cols{grid-template-columns:1fr}#pkDialog{width:100vw;max-width:100vw;max-height:94vh;max-height:94svh}.pk-actions{margin-left:0;width:100%}.pk-spr{width:96px;height:96px}.evarrow{flex-basis:88px;width:88px}.evn{flex-basis:76px;width:76px}}
 
 /* Regentes (líderes de gimnasio): su combate da medalla → borde dorado suave */
 :root{--gold:#D9A520}
@@ -1247,7 +1248,7 @@ input[type=search]::-webkit-search-cancel-button,input::-ms-reveal,input::-ms-cl
 .calcdlg .cbar i{display:block;height:100%;background:var(--red)}
 
 /* Modales que se adaptan: más aire, sin barra horizontal y a dos columnas cuando hay sitio */
-dialog{overflow-x:hidden;max-height:calc(100dvh - 24px)}
+dialog{overflow-x:hidden;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}
 .calcdlg{padding:22px;display:grid;gap:12px}
 .calcdlg h3{margin:0}
 .calcdlg h4{margin:0;font-family:var(--display);font-size:var(--fs-sm);color:var(--title);text-transform:uppercase;border-bottom:2px solid var(--shell);padding-bottom:3px}

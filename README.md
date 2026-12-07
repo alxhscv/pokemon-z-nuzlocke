@@ -317,6 +317,7 @@ python scripts/build_pokemon_json.py scripts/species_names.csv scripts/species.c
 - Pokémon registrados **sin ruta** ya no desaparecen de la tabla (fila «Sin zona»).
 - Modal de payo en móvil: ocupa todo el ancho como el resto de hojas inferiores.
 - Aviso (toast) en móvil ya no queda tapado por la barra de pestañas.
+- **Autoajuste en navegadores antiguos:** toda altura con `svh`/`dvh` lleva antes una versión con `vh` (si el navegador no entiende `svh`, antes se perdía la altura máxima de modales y tablas y se salían de la pantalla); `body{overflow-x:clip}` y `text-size-adjust` estándar.
 - `Enter` en el campo usuario envía el login; el chip de usuario de Seguimiento lleva al Perfil.
 - Cuadrícula de la Caja (nunca se veía) simplificada a fondo liso.
 
