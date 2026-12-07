@@ -1,7 +1,7 @@
 import { $, S, byId, esc, sprite } from "./core.js";
 import { best, fmt, mult } from "./tipos.js";
 import { TIPO } from "./mons.js";
-import { itemIcon } from "./info.js";
+import { abilitiesOf, itemIcon, loadSpecies } from "./info.js";
 
 let MOV = null;   // data/movimientos.json: movimiento (nombre interno) → {n, t, c, p, a, pp, pr, e, k, d}
 // Los 12 Regentes son los líderes de gimnasio: ganar su primer combate da la medalla N (las revanchas no). Título: «Derrota a X · Regente N»
@@ -12,7 +12,7 @@ const mv = (k) => MOV?.[k] || { n: k.replace(/_/g, " ").toLowerCase().replace(/^
 // Detalles de un jefe: su equipo completo (nivel, objeto, habilidad, naturaleza, movimientos). Datos: data/jefes.json
 export async function openBoss(b) {
   if (!b) return;
-  await movs();
+  await Promise.all([movs(), loadSpecies()]);
   const medal = medalOf(b.k);
   $("bossHead").innerHTML = `<img${medal ? ` class="gold"` : ""} src="${esc(b.img)}" alt="" width="72" height="72" onerror="this.style.visibility='hidden'"><div><h3 id="bossTitle">${esc(b.n)}</h3><p class="muted">${esc(b.r)}${medal ? ` · da la Medalla ${medal}` : ""}</p></div>`;
   const team = S.entries.filter((e) => e.user_id === S.user?.id && e.status === "team").map((e) => ({ e, p: byId.get(e.pokemon_id) })).filter((x) => x.p?.t);
@@ -30,7 +30,9 @@ export async function openBoss(b) {
   const mon = (m) => {
     const p = byId.get(m.id);
     const types = (p?.t || []).map((t) => `<span class="tchip t-${esc(t)}">${TIPO[t] || esc(t)}</span>`).join("");
-    const rows = [["Objeto", m.it, "Ninguno", "i"], ["Habilidad", m.ab, "Al azar", "a"], ["Naturaleza", m.na, "Al azar", "n"]].map(([k, v, d, t]) => `<li><small>${k}</small>${v ? `<b class="gchip" data-info="${t}|${esc(v)}">${t === "i" ? itemIcon(v) : ""}${esc(v)}</b>` : `<b class="none">${d}</b>`}</li>`).join("");
+    const abs = m.ab ? [] : abilitiesOf(m.id);   // sin habilidad fijada: 1 posible = esa; varias = al azar (clicable)
+    const ab = m.ab || (abs.length === 1 ? abs[0] : null);
+    const rows = [["Objeto", m.it, "Ninguno", "i"], ["Habilidad", ab, "Al azar", "a"], ["Naturaleza", m.na, "Al azar", "n"]].map(([k, v, d, t]) => `<li><small>${k}</small>${v ? `<b class="gchip" data-info="${t}|${esc(v)}">${t === "i" ? itemIcon(v) : ""}${esc(v)}</b>` : t === "a" && abs.length > 1 ? `<b class="gchip none" data-info="r|${esc(abs.join("|"))}">${d} · ver</b>` : `<b class="none">${d}</b>`}</li>`).join("");
     return `<li class="bmon"><img src="${sprite(m.id)}" alt="" width="64" height="64" loading="lazy" onerror="this.style.visibility='hidden'">
       <div><h4>${esc(p?.es || "???")} <span class="blv">Nv. ${m.lv}</span></h4><span class="tchips">${types}</span>
       <ul class="bstats">${rows}</ul>${fit(m, p?.t || [])}${m.mv?.length ? `<p class="bmoves">${m.mv.map((x) => `<button type="button" class="mvb t-${esc(mv(x).t)}" data-mv="${esc(x)}">${esc(mv(x).n)}</button>`).join("")}</p>` : ""}</div></li>`;

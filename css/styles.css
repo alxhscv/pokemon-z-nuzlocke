@@ -1349,4 +1349,5 @@ dialog{overflow-x:hidden;max-height:calc(100dvh - 24px)}
 .mon .gear .gchip:hover,.bstats .gchip:hover{text-decoration:underline}
 .iicon{width:24px;height:24px;image-rendering:pixelated;vertical-align:middle}
 #infoBody h3{display:flex;align-items:center;gap:8px;margin:2px 0 8px}
+.alist{margin:8px 0 0;padding-left:18px;display:grid;gap:8px}
 .bstats b.none{font-weight:500;color:var(--muted)}

@@ -8,6 +8,9 @@ const NAT = { Fuerte: 0, Huraña: "at de", Audaz: "at ve", Firme: "at ae", Píca
 let INFO = { i: {}, a: {} };
 export const items = () => Object.keys(INFO.i);
 export const abilityOf = (n) => INFO.a[n];
+let SP = null;   // data/dex.json: habilidades normales por especie (s[id].ab)
+export const loadSpecies = async () => (SP ??= await fetch("data/dex.json").then((r) => r.json()).catch(() => ({ s: {} })));
+export const abilitiesOf = (id) => SP?.s[id]?.ab || [];
 export const loadInfo = () => fetch("data/info.json").then((r) => r.json()).then((d) => (INFO = d)).catch(() => {});
 
 export const itemIcon = (n) => { const id = INFO.i[n]?.[0]; return id ? `<img class="iicon" src="${ICON}${String(id).padStart(3, "0")}.png" alt="" width="24" height="24" loading="lazy" onerror="this.remove()">` : ""; };
@@ -20,7 +23,10 @@ export const gearChips = ({ item, ability, nature }) =>
 export function openInfo(kind, name) {
   let tag, body;
   if (kind === "i") { tag = "Objeto"; body = INFO.i[name]?.[1]; }
-  else if (kind === "a") { tag = "Habilidad"; body = INFO.a[name]; }
+  else if (kind === "r") {   // habilidad al azar: lista de las posibles con su descripción
+    $("infoBody").innerHTML = `<p class="muted">Habilidad al azar</p><h3>Una de estas</h3><p class="muted">El juego no la fija: sale una de las normales de la especie.</p><ul class="alist">${name.split("|").map((a) => `<li><b>${esc(a)}</b><br>${esc(INFO.a[a]) || "Sin descripción."}</li>`).join("")}</ul>`;
+    return $("infoDialog").showModal();
+  } else if (kind === "a") { tag = "Habilidad"; body = INFO.a[name]; }
   else {
     tag = "Naturaleza";
     const [up, down] = (NAT[name] || "").split(" ");
