@@ -1,4 +1,4 @@
-import { $, S, byId, sprite, dexNo, esc } from "./core.js";
+import { $, S, albumList, albumNo, esc } from "./core.js";
 import { cardImg, openSell, own, quickSell } from "./mercado.js";
 import { TIERS, tierOf } from "./casino-gacha-logic.js";
 
@@ -11,7 +11,7 @@ export function renderAlbum() {
   if (!root) return;
   if (!$("panel-album").classList.contains("active")) { dirty = true; return; }
   dirty = false;
-  if (!list) list = [...byId.values()].sort((a, b) => a.n - b.n);
+  list = albumList();
   const have = S.album || new Map(), hv = (n) => { const v = own(have.get(n)); return v.c > 0 || v.s > 0 ? v : null; };
   const got = list.filter((p) => hv(p.n)).length, shn = list.filter((p) => own(have.get(p.n)).s > 0).length, tot = list.length;
   const pct = tot ? (got / tot) * 100 : 0;
@@ -45,14 +45,14 @@ function grid(have, hv) {
     if (f.mode === "miss" && own) return false;
     if (f.tier >= 0 && tierIdx(p.id) !== f.tier) return false;
     // no conseguido: solo se busca por número, para no revelar qué es
-    return !q || String(p.n).includes(q) || (own && (p.es.toLowerCase().includes(q) || (p.en || "").toLowerCase().includes(q)));
+    return !q || String(p.n).includes(q) || (p.extra && String(p.id).includes(q)) || (own && (p.es.toLowerCase().includes(q) || (p.en || "").toLowerCase().includes(q)));
   });
-  $("alGrid").innerHTML = out.map((p) => {
+  $("alGrid").innerHTML = out.map((p, k) => (p.extra && !out[k - 1]?.extra ? `<h3 class="al-sep">Resto del Pokédex Nacional</h3>` : "") + ((p) => {
     const n = hv(p.n);
-    if (!n) return `<div class="al-card miss" aria-label="Nº ${dexNo(p.id)}, sin conseguir"><span class="al-no">Nº ${dexNo(p.id)}</span><b class="al-q">?</b></div>`;
+    if (!n) return `<div class="al-card miss" aria-label="Nº ${albumNo(p)}, sin conseguir"><span class="al-no">Nº ${albumNo(p)}</span><b class="al-q">?</b></div>`;
     const i = tierIdx(p.id), t = TIERS[i] || TIERS[0];
     const sh = n.s > 0, tot = n.c + n.s;
-    return `<div class="al-card got${i >= 2 ? " holo" : ""}${sh ? " shiny" : ""}" style="--tc:${esc(t.color)}" title="${esc(t.name)}"><span class="al-no">Nº ${dexNo(p.id)}</span>${sh ? `<i class="al-star" aria-label="Shiny">★</i>` : ""}${tot > 1 ? `<em class="al-n">${[n.c > 0 ? `×${n.c}` : "", n.s > 0 ? `★×${n.s}` : ""].filter(Boolean).join(" ")}</em>` : ""}${cardImg(p, sh)}<span class="al-name">${esc(p.es)}</span>${n.c > 1 || n.s > 1 ? `<button type="button" class="al-sell" data-sell="${p.n}">Vender</button>` : ""}${[[n.c, 0], [n.s, 1]].filter(([q]) => q > 1).map(([, s]) => `<button type="button" class="al-sell" data-qs="${p.n}" data-sh="${s}">${s ? "★ " : ""}Venta rápida</button>`).join("")}</div>`;
-  }).join("");
+    return `<div class="al-card got${i >= 2 ? " holo" : ""}${sh ? " shiny" : ""}" style="--tc:${esc(t.color)}" title="${esc(t.name)}"><span class="al-no">Nº ${albumNo(p)}</span>${sh ? `<i class="al-star" aria-label="Shiny">★</i>` : ""}${tot > 1 ? `<em class="al-n">${[n.c > 0 ? `×${n.c}` : "", n.s > 0 ? `★×${n.s}` : ""].filter(Boolean).join(" ")}</em>` : ""}${cardImg(p, sh)}<span class="al-name">${esc(p.es)}</span>${n.c > 1 || n.s > 1 ? `<button type="button" class="al-sell" data-sell="${p.n}">Vender</button>` : ""}${[[n.c, 0], [n.s, 1]].filter(([q]) => q > 1).map(([, s]) => `<button type="button" class="al-sell" data-qs="${p.n}" data-sh="${s}">${s ? "★ " : ""}Venta rápida</button>`).join("")}</div>`;
+  })(p)).join("");
   $("alEmpty").hidden = out.length > 0;
 }

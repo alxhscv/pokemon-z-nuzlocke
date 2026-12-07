@@ -7,6 +7,8 @@ import { TIER_ODDS, PITY_SPLIT, PITY, SHINY_ODDS } from "../js/config.js";
 export function build() {
   const mons = JSON.parse(fs.readFileSync(new URL("../data/pokemon.json", import.meta.url), "utf8"));
   const by = [[], [], [], [], []];
+  const extraUrl = new URL("../data/album-extra.json", import.meta.url);   // cromos 1019..1043 (especies que Z no tiene)
+  if (fs.existsSync(extraUrl)) mons.push(...JSON.parse(fs.readFileSync(extraUrl, "utf8")));
   for (const m of mons) by[tierOf(m.id)].push(m.n);   // tierOf usa id nacional; el SQL usa n de Z
   for (const a of by) a.sort((x, y) => x - y);
   return by;
@@ -38,7 +40,7 @@ begin
   r := random() * 100;
   pool := case when r < w_mit then t_mit when r < w_leg then t_leg when r < w_epi then t_epi when r < w_rar then t_rar else null end;
   if pool is null then
-    select array_agg(g) into t_com from generate_series(1, 1018) g
+    select array_agg(g) into t_com from generate_series(1, 1043) g
      where g <> all(t_rar) and g <> all(t_epi) and g <> all(t_leg) and g <> all(t_mit);
     pool := t_com;
   end if;

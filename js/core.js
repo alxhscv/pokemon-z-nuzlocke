@@ -10,6 +10,14 @@ export const monByN = (n) => {
   return byNum?.get(+n);
 };
 
+// Álbum: 1..1018 = Pokémon de Z; 1019..1043 = extras nacionales (data/album-extra.json), NUNCA en byId/S.mons
+export const ALBUM_TOTAL = 1043;
+const extraN = new Map();
+export const albumReady = fetch("data/album-extra.json").then((r) => r.json()).then((a) => a.forEach((e) => extraN.set(e.n, { ...e, extra: true }))).catch((e) => console.error("album-extra.json", e));
+export const albumMon = (n) => monByN(n) || extraN.get(+n);
+export const albumList = () => [...byId.values()].sort((a, b) => a.n - b.n).concat([...extraN.values()].sort((a, b) => a.n - b.n));
+export const albumNo = (p) => (p.extra ? `#${p.id}` : String(p.n).padStart(3, "0"));
+
 export const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 // sprites de Z (img/pokemon/<nº de Z>.png, ver scripts/build_sprites.py); si el id no está en la Pokédex, el de PokéAPI
 export const sprite = (id) => { const p = byId.get(+id); return p ? `img/pokemon/${p.n}.png` : `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`; };

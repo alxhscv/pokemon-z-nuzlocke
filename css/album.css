@@ -53,3 +53,4 @@ img.shfb{filter:sepia(1) saturate(4) hue-rotate(10deg) brightness(1.1)}
 .al-sell{appearance:none;font:inherit;font-size:.72rem;font-weight:800;margin-top:4px;min-height:28px;padding:0 10px;cursor:pointer;border:2px solid #1b1b1b;border-radius:var(--r);background:var(--hl);color:#1b1b1b}
 @media (prefers-reduced-motion:no-preference){.al-card.shiny .al-star{animation:al-twk 1.8s ease-in-out infinite}}
 @keyframes al-twk{50%{transform:scale(1.25) rotate(12deg)}}
+.al-sep{grid-column:1/-1;margin:14px 0 2px;font-size:1rem;color:var(--muted,#9aa)}

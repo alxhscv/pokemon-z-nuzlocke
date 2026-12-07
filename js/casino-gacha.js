@@ -1,23 +1,25 @@
 // Gacha de cromos del Álbum: cada tirada gasta Fichas (servidor) y da un cromo; la rareza condiciona la probabilidad (TIER_ODDS).
 // Animaciones por rareza en un overlay con un único canvas 2D (se conserva); máquina gachapon en SVG/CSS.
-import { S, monByN, sprite, esc, toast } from "./core.js";
+import { S, albumMon, albumNo, ALBUM_TOTAL, sprite, esc, toast } from "./core.js";
 import { QUICKSELL, TIER_ODDS, PITY_SPLIT } from "./config.js";
 import { ALBUM_COST, ALBUM_COST10, PITY, SHINY_ODDS, pullAlbum, pullAlbum10, adminGiveCoins, refillFichas /* TEMPORAL: quitar el refill */ } from "./api.js";
 import { tone, noise, bell, shinyFanfare, isMuted, setMuted } from "./casino-audio.js";
 import { TIERS, tierOf } from "./casino-gacha-logic.js";
 
 const RAIN = ["#ff4f4f", "#ffb400", "#fff04f", "#4fff7a", "#4fc8ff", "#b04fff", "#ff4fd8"];
-const BLUE = "#3b9cff", GOLD = "#ffc83a", LEG = 3, TOTAL = 1018;
+const BLUE = "#3b9cff", GOLD = "#ffc83a", LEG = 3, TOTAL = ALBUM_TOTAL;
 const nameOf = (r) => r.name || `#${r.n}`;
-const dexNo = (n) => String(n).padStart(3, "0");
+const dexNo = (r) => albumNo({ extra: r.extra, id: r.id, n: r.n });
 // Sprite shiny de Fakedex: tira de frames cuadrados (el CSS recorta el primero); si falla, sprite normal con filtro dorado (como pokedex.js)
 const SB = "https://assets.fakedex.es/fakedex/z/sprites/";
-const imgHTML = (r, alt = "") => r.shiny
-  ? `<img class="cg-strip" src="${SB}Battlers/${dexNo(r.n)}s.png" data-l="${esc(sprite(r.id))}" alt="${esc(alt)}" onerror="this.onerror=null;this.src=this.dataset.l;this.className='cg-gold'">`
+const imgHTML = (r, alt = "") => r.shiny && r.extra
+  ? `<img class="cg-gold" src="${esc(sprite(r.id))}" alt="${esc(alt)}">`   // extras: sin sprite shiny en Fakedex
+  : r.shiny
+  ? `<img class="cg-strip" src="${SB}Battlers/${String(r.n).padStart(3, "0")}s.png" data-l="${esc(sprite(r.id))}" alt="${esc(alt)}" onerror="this.onerror=null;this.src=this.dataset.l;this.className='cg-gold'">`
   : `<img src="${esc(sprite(r.id))}" alt="${esc(alt)}" loading="lazy">`;
 // álbum: Map n -> {c, s}; devuelve las copias de esa variante tras sumar una
 const bump = (n, shiny) => { const A = (S.album ||= new Map()), o = A.get(n), e = typeof o === "number" ? { c: o, s: 0 } : o || { c: 0, s: 0 }; shiny ? e.s++ : e.c++; A.set(n, e); return shiny ? e.s : e.c; };
-const mkItem = (it) => { const mon = monByN(it.n) || {}, id = mon.id ?? it.n; return { n: it.n, id, name: mon.es, tier: tierOf(id), isNew: !!it.isNew, shiny: !!it.shiny, forced: !!it.forced, count: bump(it.n, !!it.shiny) }; };
+const mkItem = (it) => { const mon = albumMon(it.n) || {}, id = mon.id ?? it.n; return { n: it.n, id, extra: !!mon.extra, name: mon.es, tier: tierOf(id), isNew: !!it.isNew, shiny: !!it.shiny, forced: !!it.forced, count: bump(it.n, !!it.shiny) }; };
 const score = (r) => (r.shiny ? 100 : 0) + r.tier * 10 + (r.isNew ? 1 : 0); // mejor cromo: shiny, luego rareza, luego nuevo
 const sum = (r) => `${nameOf(r)}, número ${r.n}, ${TIERS[r.tier].name}${r.shiny ? ", shiny" : ""}${r.forced ? ", garantía activada" : ""}. ${r.isNew ? "Nuevo" : `Repetido, ya tienes ×${r.count}`}.`;
 
@@ -80,7 +82,7 @@ function cardHTML(r) {
   const T = TIERS[r.tier];
   const seal = r.isNew ? `<span class="jg-hanko" title="Cromo nuevo">NUEVO</span>` : `<span class="jg-hanko jg-rep" title="Repetido">×${r.count}</span>`;
   const star = r.shiny ? `<span class="jg-hanko cg-shy" title="Shiny">★ 色違い</span>` : "", fo = r.forced ? `<span class="jg-hanko cg-fo" title="Garantía">保証</span>` : "";
-  return `<div class="cg-card cg-t${r.tier}${r.shiny ? " cg-sh" : ""}" style="--c:${T.color}"><span class="cg-badge">${esc(T.name)}</span>${seal}${imgHTML(r)}<b>${esc(nameOf(r))}</b><i>Nº ${dexNo(r.n)}${r.shiny ? " · Shiny" : ""}</i>${star}${fo}<span class="cg-glare"></span></div>`;
+  return `<div class="cg-card cg-t${r.tier}${r.shiny ? " cg-sh" : ""}" style="--c:${T.color}"><span class="cg-badge">${esc(T.name)}</span>${seal}${imgHTML(r)}<b>${esc(nameOf(r))}</b><i>Nº ${dexNo(r)}${r.shiny ? " · Shiny" : ""}</i>${star}${fo}<span class="cg-glare"></span></div>`;
 }
 // inclinación 3D siguiendo el ratón (+ brillo) para las tarjetas holográficas
 function tilt(card) {
@@ -347,7 +349,7 @@ const PETALS = Array.from({ length: 9 }, (_, i) => `<i style="--x:${(i * 11 + 4)
 
 // ---------- probabilidades (cuotas calculadas con TIERS/tierOf sobre los TOTAL cromos) ----------
 function oddsHTML() {
-  const cnt = TIERS.map(() => 0); for (let n = 1; n <= TOTAL; n++) cnt[tierOf(monByN(n)?.id ?? n)]++;
+  const cnt = TIERS.map(() => 0); for (let n = 1; n <= TOTAL; n++) cnt[tierOf(albumMon(n)?.id ?? n)]++;
   const f = (x) => x.toFixed(x < 1 ? 3 : 2).replace(".", ",") + " %", Q = QUICKSELL;
   return `<h3 id="jgOddsT">Probabilidades</h3>
   <ul class="jg-ol"><li><b>Rareza:</b> primero se sortea la rareza y luego un cromo de ese grupo; los más raros salen menos y cada cromo concreto tiene su propia probabilidad (tabla).</li>
@@ -428,7 +430,7 @@ export function mountGacha(root) {
     $(".jg-why").textContent = admin ? "Modo exhibición: el admin no puede tirar." : (m => m > 0 ? `Te faltan ${m} ${m === 1 ? "ficha" : "fichas"} — consíguelas haciendo misiones` : "")(miss > 0 ? miss : miss10);
     $(".jg-go").hidden = admin || miss10 <= 0;
     mach.classList.toggle("idle", admin);
-    $(".jg-strip").innerHTML = recent.map((r) => `<span class="jg-ch-i" style="--c:${TIERS[r.tier].color}" title="${esc(nameOf(r))} · Nº ${dexNo(r.n)}${r.shiny ? " · Shiny" : ""}">${imgHTML(r, nameOf(r))}${r.shiny ? `<u class="jg-st" aria-hidden="true">★</u>` : ""}<em>${dexNo(r.n)}</em></span>`).join("") || `<span class="jg-empty">Aún no has tirado. ¡Gira la manivela!</span>`;
+    $(".jg-strip").innerHTML = recent.map((r) => `<span class="jg-ch-i" style="--c:${TIERS[r.tier].color}" title="${esc(nameOf(r))} · Nº ${dexNo(r)}${r.shiny ? " · Shiny" : ""}">${imgHTML(r, nameOf(r))}${r.shiny ? `<u class="jg-st" aria-hidden="true">★</u>` : ""}<em>${dexNo(r)}</em></span>`).join("") || `<span class="jg-empty">Aún no has tirado. ¡Gira la manivela!</span>`;
   }
   ui = { render };
 

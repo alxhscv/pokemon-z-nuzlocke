@@ -1,4 +1,4 @@
-import { $, S, byId, byName, db, toast } from "./core.js";
+import { $, S, byId, byName, db, toast, albumReady } from "./core.js";
 import { afterLogin, doAuth, resetToAuth, showAuth, toggleAuthMode, updateAuthAvatarPreview } from "./auth.js";
 import { stopPresence, toggleClock } from "./presence.js";
 import { applyThemeIcon, closeMenu, selectTab, toggleMenu, toggleTheme } from "./shell.js";
@@ -18,7 +18,7 @@ init().catch((e) => { console.error(e); toast("No se pudo iniciar la web", true)
 function showIntroState() { $("menuIntroName").textContent = localStorage.getItem("intro") === "0" ? "Desactivada" : "Activada"; }
 
 async function init() {
-  const [pk] = await Promise.all([fetch("data/pokemon.json").then((r) => r.json()).catch(() => []), loadInfo()]);
+  const [pk] = await Promise.all([fetch("data/pokemon.json").then((r) => r.json()).catch(() => []), loadInfo(), albumReady]);
   POKE = pk;
   for (const p of POKE) { byId.set(p.id, p); byName.set(p.es.toLowerCase(), p.id); byName.set(p.en.toLowerCase(), p.id); }
   wireDex();
