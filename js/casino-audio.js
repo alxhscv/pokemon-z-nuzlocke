@@ -29,3 +29,7 @@ export function noise({ dur = .1, vol = .2, at = 0, hz = 2000, q = 1 } = {}) {
   s.buffer = buf; fl.type = "bandpass"; fl.frequency.value = hz; fl.Q.value = q; g.gain.value = vol;
   s.connect(fl).connect(g).connect(c.destination); s.start(t);
 }
+// campanilla de santuario / ding cristalino: parciales inarmónicos con caída larga
+export function bell({ f = 880, dur = 1.6, vol = .12, at = 0 } = {}) {
+  [[1, 1], [2.76, .45], [5.4, .22]].forEach(([k, v]) => tone({ f: f * k, dur: dur / k ** .35, vol: vol * v, at }));
+}

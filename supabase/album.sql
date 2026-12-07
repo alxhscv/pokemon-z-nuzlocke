@@ -2,6 +2,7 @@
 --  Album de cromos: cada tirada cuesta 10 fichas (wallets.coins) y da un Pokemon al azar (1..1018 = numero de Z).
 --  Ejecutar en Supabase -> SQL Editor. Re-ejecutable (no borra datos). Requiere gacha_ranking.sql (wallets) y admin.sql (is_admin).
 -- ============================================================
+--  v2: cromos shiny (shiny_cnt), pity de legendarios (gacha_pity) y mercado entre jugadores (market).
 
 create table if not exists public.album (
   user_id  uuid not null references public.profiles(id) on delete cascade,
@@ -10,6 +11,8 @@ create table if not exists public.album (
   first_at timestamptz not null default now(),
   primary key (user_id, n)
 );
+
+alter table public.album add column if not exists shiny_cnt int not null default 0;   -- cnt = copias normales, shiny_cnt = copias shiny
 
 alter table public.album enable row level security;
 
@@ -22,23 +25,78 @@ create policy album_read on public.album for select to authenticated
 revoke all on public.album from anon, authenticated;
 grant select on public.album to authenticated;
 
+-- ---------- pity ----------
+create table if not exists public.gacha_pity (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  pity    int not null default 0
+);
+alter table public.gacha_pity enable row level security;
+drop policy if exists gacha_pity_read on public.gacha_pity;
+create policy gacha_pity_read on public.gacha_pity for select to authenticated
+  using (user_id = (select auth.uid()) or public.is_admin());
+revoke all on public.gacha_pity from anon, authenticated;
+grant select on public.gacha_pity to authenticated;
+
+-- ---------- funciones internas (solo las llaman otras funciones security definer) ----------
+-- suma 1 copia (normal o shiny); devuelve true si esa variante no existia antes
+create or replace function public._album_add(uid uuid, k int, sh boolean)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare c int; s int; prev int; ins int;
+begin
+  select cnt, shiny_cnt into c, s from album where user_id = uid and n = k for update;
+  if not found then
+    insert into album(user_id, n, cnt, shiny_cnt) values (uid, k, case when sh then 0 else 1 end, case when sh then 1 else 0 end)
+    on conflict (user_id, n) do nothing;
+    get diagnostics ins = row_count;
+    if ins = 1 then return true; end if;
+    select cnt, shiny_cnt into c, s from album where user_id = uid and n = k for update;
+  end if;
+  prev := case when sh then s else c end;
+  update album set cnt = cnt + case when sh then 0 else 1 end, shiny_cnt = shiny_cnt + case when sh then 1 else 0 end
+   where user_id = uid and n = k;
+  return prev = 0;
+end $$;
+
+-- una tirada: aplica pity y shiny y guarda el cromo. Sin cobro (lo hace quien la llama)
+create or replace function public._do_pull(uid uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  -- Legendario+ (numeros de Z); derivado de TIERS en js/casino-gacha-logic.js: si cambia hay que regenerarlo
+  leg constant int[] := array[144,145,146,150,151,243,244,245,249,250,251,377,378,379,380,381,382,383,384,385,386,480,481,482,483,484,485,486,487,488,489,490,491,492,493,494,638,639,640,641,642,643,644,645,646,647,648,649,716,717,718,719,720,721,785,786,787,788,789,790,791,792,801,802,807,808,809,888,889,890,893,898,1017];
+  pity_max constant int := 30;      -- debe coincidir con PITY de js/config.js
+  shiny_odds constant int := 100;   -- 1 entre N; debe coincidir con SHINY_ODDS de js/config.js
+  p int; k int; forced boolean; sh boolean; fresh boolean; np int;
+begin
+  insert into gacha_pity(user_id) values (uid) on conflict do nothing;
+  select pity into p from gacha_pity where user_id = uid for update;
+  k := floor(random() * 1018)::int + 1;
+  forced := (p + 1 >= pity_max) and not (k = any(leg));
+  if forced then k := leg[1 + floor(random() * array_length(leg, 1))::int]; end if;
+  np := case when k = any(leg) then 0 else p + 1 end;
+  update gacha_pity set pity = np where user_id = uid;
+  sh := random() < 1.0 / shiny_odds;
+  fresh := _album_add(uid, k, sh);
+  return jsonb_build_object('n', k, 'shiny', sh, 'is_new', fresh, 'forced', forced, 'pity', np);
+end $$;
+
+revoke all on function public._album_add(uuid, int, boolean) from public, anon, authenticated;
+revoke all on function public._do_pull(uuid) from public, anon, authenticated;
+
+-- ---------- tiradas ----------
 create or replace function public.album_pull()
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   uid uuid := (select auth.uid());
   cost constant int := 10;   -- debe coincidir con ALBUM_COST de js/config.js
-  bal int; k int; fresh boolean;
+  bal int; r jsonb;
 begin
   if uid is null or not exists (select 1 from players where user_id = uid) then raise exception 'solo los jugadores pueden tirar'; end if;
   insert into wallets(user_id) values (uid) on conflict do nothing;
   select coins into bal from wallets where user_id = uid for update;
   if bal < cost then raise exception 'fichas insuficientes'; end if;
   update wallets set coins = coins - cost where user_id = uid returning coins into bal;
-  k := floor(random() * 1018)::int + 1;
-  insert into album(user_id, n) values (uid, k)
-  on conflict (user_id, n) do update set cnt = album.cnt + 1
-  returning (xmax = 0) into fresh;   -- xmax = 0: fila recien insertada
-  return jsonb_build_object('n', k, 'is_new', fresh, 'coins', bal);
+  r := _do_pull(uid);
+  return r || jsonb_build_object('coins', bal);
 end $$;
 
 revoke all on function public.album_pull() from public, anon;
@@ -49,7 +107,7 @@ returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   uid uuid := (select auth.uid());
   cost constant int := 100;   -- 10 tiradas x 10; debe coincidir con ALBUM_COST10 de js/config.js
-  bal int; k int; fresh boolean; items jsonb := '[]'::jsonb;
+  bal int; r jsonb; items jsonb := '[]'::jsonb;
 begin
   if uid is null or not exists (select 1 from players where user_id = uid) then raise exception 'solo los jugadores pueden tirar'; end if;
   insert into wallets(user_id) values (uid) on conflict do nothing;
@@ -57,16 +115,99 @@ begin
   if bal < cost then raise exception 'fichas insuficientes'; end if;
   update wallets set coins = coins - cost where user_id = uid returning coins into bal;
   for i in 1..10 loop
-    k := floor(random() * 1018)::int + 1;
-    insert into album(user_id, n) values (uid, k)
-    on conflict (user_id, n) do update set cnt = album.cnt + 1
-    returning (xmax = 0) into fresh;   -- una repeticion dentro de la tanda ya no es nueva
-    items := items || jsonb_build_object('n', k, 'is_new', fresh);
+    r := _do_pull(uid);
+    items := items || (r - 'pity');
   end loop;
-  return jsonb_build_object('items', items, 'coins', bal);
+  return jsonb_build_object('items', items, 'pity', (r->>'pity')::int, 'coins', bal);
 end $$;
 
 revoke all on function public.album_pull10() from public, anon;
 grant execute on function public.album_pull10() to authenticated;
 
+-- ---------- mercado ----------
+create table if not exists public.market (
+  id         bigint generated always as identity primary key,
+  seller_id  uuid not null references public.profiles(id) on delete cascade,
+  n          int  not null check (n between 1 and 1018),
+  shiny      boolean not null,
+  price      int  not null check (price between 1 and 100000),   -- debe coincidir con MARKET_MAX_PRICE de js/config.js
+  status     text not null default 'active' check (status in ('active','sold','cancelled')),
+  buyer_id   uuid,
+  created_at timestamptz not null default now(),
+  closed_at  timestamptz
+);
+create index if not exists market_active_idx on public.market (created_at desc) where status = 'active';
+create index if not exists market_seller_idx on public.market (seller_id) where status = 'active';
+
+alter table public.market enable row level security;
+drop policy if exists market_read on public.market;
+create policy market_read on public.market for select to authenticated using (true);
+revoke all on public.market from anon, authenticated;
+grant select on public.market to authenticated;
+
+-- pone en venta 1 copia repetida (queda en deposito dentro del anuncio)
+create or replace function public.market_list(p_n int, p_shiny boolean, p_price int)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := (select auth.uid());
+  max_listings constant int := 20;   -- debe coincidir con MARKET_MAX_LISTINGS de js/config.js
+  c int; s int; have int; nid bigint;
+begin
+  if uid is null or not exists (select 1 from players where user_id = uid) then raise exception 'solo los jugadores pueden vender'; end if;
+  if p_n is null or p_n not between 1 and 1018 or p_shiny is null or p_price is null or p_price not between 1 and 100000 then raise exception 'datos no validos'; end if;
+  perform pg_advisory_xact_lock(hashtext('market_list:' || uid::text));
+  if (select count(*) from market where seller_id = uid and status = 'active') >= max_listings then raise exception 'maximo de anuncios'; end if;
+  select cnt, shiny_cnt into c, s from album where user_id = uid and n = p_n for update;
+  have := case when p_shiny then coalesce(s, 0) else coalesce(c, 0) end;
+  if have < 2 then raise exception 'sin copia repetida'; end if;
+  update album set cnt = cnt - case when p_shiny then 0 else 1 end, shiny_cnt = shiny_cnt - case when p_shiny then 1 else 0 end
+   where user_id = uid and n = p_n;
+  insert into market(seller_id, n, shiny, price) values (uid, p_n, p_shiny, p_price) returning id into nid;
+  return jsonb_build_object('id', nid);
+end $$;
+
+-- retira un anuncio propio y devuelve la copia
+create or replace function public.market_cancel(p_id bigint)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := (select auth.uid()); m market%rowtype;
+begin
+  if uid is null or not exists (select 1 from players where user_id = uid) then raise exception 'solo los jugadores pueden vender'; end if;
+  select * into m from market where id = p_id for update;
+  if not found or m.status <> 'active' then raise exception 'anuncio no disponible'; end if;
+  if m.seller_id <> uid then raise exception 'anuncio ajeno'; end if;
+  perform _album_add(uid, m.n, m.shiny);
+  update market set status = 'cancelled', closed_at = now() where id = p_id;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- compra: mueve fichas comprador -> vendedor y la copia al comprador
+create or replace function public.market_buy(p_id bigint)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := (select auth.uid()); m market%rowtype; bal int; fresh boolean;
+begin
+  if uid is null or not exists (select 1 from players where user_id = uid) then raise exception 'solo los jugadores pueden comprar'; end if;
+  select * into m from market where id = p_id for update;
+  if not found or m.status <> 'active' then raise exception 'anuncio no disponible'; end if;
+  if m.seller_id = uid then raise exception 'anuncio propio'; end if;
+  insert into wallets(user_id) values (uid) on conflict do nothing;
+  insert into wallets(user_id) values (m.seller_id) on conflict do nothing;
+  perform 1 from wallets where user_id in (uid, m.seller_id) order by user_id for update;   -- orden estable: sin deadlocks
+  select coins into bal from wallets where user_id = uid;
+  if bal < m.price then raise exception 'fichas insuficientes'; end if;
+  update wallets set coins = coins - m.price where user_id = uid returning coins into bal;
+  update wallets set coins = coins + m.price where user_id = m.seller_id;
+  fresh := _album_add(uid, m.n, m.shiny);
+  update market set status = 'sold', buyer_id = uid, closed_at = now() where id = p_id;
+  return jsonb_build_object('coins', bal, 'n', m.n, 'shiny', m.shiny, 'is_new', fresh);
+end $$;
+
+revoke all on function public.market_list(int, boolean, int) from public, anon;
+revoke all on function public.market_cancel(bigint) from public, anon;
+revoke all on function public.market_buy(bigint) from public, anon;
+grant execute on function public.market_list(int, boolean, int) to authenticated;
+grant execute on function public.market_cancel(bigint) to authenticated;
+grant execute on function public.market_buy(bigint) to authenticated;
+
 do $$ begin alter publication supabase_realtime add table public.album; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.market; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.gacha_pity; exception when duplicate_object then null; end $$;

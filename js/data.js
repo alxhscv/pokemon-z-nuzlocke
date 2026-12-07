@@ -7,24 +7,30 @@ import { renderBannerGrid } from "./perfil.js";
 import { renderRanking } from "./ranking.js";
 import { renderAlbum } from "./album.js";
 import { refreshGacha } from "./casino-gacha.js";
+import { renderMercado } from "./mercado.js";
 
 let channel = null, rsChannel = null, pfChannel = null, rtTimer = null;
 
 // ===================== datos + render =====================
 export async function reload() {
   if (!S.user || !S.run) return;
-  const [plr, { data: en }, { data: rs }, bt, wl, alb] = await Promise.all([
+  const [plr, { data: en }, { data: rs }, bt, wl, alb, pt, mk] = await Promise.all([
     db.from("players").select("id, user_id, badges, profiles(display_name, color, avatar, banner, motto)").eq("run_id", S.run.id).order("created_at"),
     db.from("entries").select().eq("run_id", S.run.id).order("created_at"),
     db.from("route_status").select("user_id,route,status"),
     db.from("battles").select().order("created_at", { ascending: false }).limit(100),
     db.from("wallets").select("user_id,coins"),
-    S.isAdmin ? { data: [] } : db.from("album").select("n,cnt").eq("user_id", S.user.id),
+    S.isAdmin ? { data: [] } : db.from("album").select("n,cnt,shiny_cnt").eq("user_id", S.user.id),
+    S.isAdmin ? { data: [] } : db.from("gacha_pity").select("pity").eq("user_id", S.user.id).maybeSingle(),
+    db.from("market").select().eq("status", "active").order("created_at", { ascending: false }).limit(500),
   ]);
   if (!S.user || !S.run) return;   // se cerró sesión mientras cargaba
   const pl = plr.data;
   S.players = pl || []; S.entries = en || []; S.routeStatus = rs || [];
-  S.battles = bt.data || []; if (!alb.error && !S.pulling) S.album = new Map((alb.data || []).map((r) => [r.n, r.cnt]));   // si falla la consulta (o hay tirada en curso) se conserva el álbum anterior
+  S.battles = bt.data || [];
+  if (!mk.error) S.market = mk.data || [];
+  if (!alb.error && !S.pulling) S.album = new Map((alb.data || []).map((r) => [r.n, { c: r.cnt, s: r.shiny_cnt }]));   // si falla la consulta (o hay tirada en curso) se conserva el álbum anterior
+  if (!pt.error && !S.pulling) S.pity = pt.data?.pity || 0;
   if (!S.pulling) S.wallets = Object.fromEntries((wl.data || []).map((w) => [w.user_id, w.coins]));
   S.myPlayer = S.players.find((p) => p.user_id === S.user.id) || S.myPlayer;
   const mp = S.players.find((p) => p.user_id === S.user.id);
@@ -47,6 +53,8 @@ export function subscribe() {
     .on("postgres_changes", { event: "*", schema: "public", table: "battles" }, onRealtime)
     .on("postgres_changes", { event: "*", schema: "public", table: "wallets" }, onRealtime)
     .on("postgres_changes", { event: "*", schema: "public", table: "album" }, onRealtime)
+    .on("postgres_changes", { event: "*", schema: "public", table: "market" }, onRealtime)
+    .on("postgres_changes", { event: "*", schema: "public", table: "gacha_pity" }, onRealtime)
     .subscribe();
 }
 
@@ -74,6 +82,7 @@ export function render() {
   renderRanking();
   renderAlbum();
   refreshGacha();
+  renderMercado();
 }
 
 export function unsubscribeAll() { clearTimeout(rtTimer); channel?.unsubscribe(); rsChannel?.unsubscribe(); pfChannel?.unsubscribe(); }

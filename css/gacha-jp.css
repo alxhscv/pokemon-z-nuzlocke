@@ -144,3 +144,15 @@
 .lit10 .jg-bci{animation-duration:.12s}
 @media (max-width:420px){.jg-spins{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.mega .jg-crank-spin,.mega .jg-svg{animation:none}}
+
+/* garantía, shiny y repetidos */
+.jg-hs{display:inline-block;margin-right:6px;padding:0 6px;border-radius:3px;background:#c1272d;color:#fff;font:900 .85em "Yu Mincho","Hiragino Mincho ProN",serif}
+.jg-pbar i{background:linear-gradient(90deg,#7d1410,#e0242b)}
+.jg-pnote{color:#f3e6c8cc}
+.jg-pity.hot{border-color:#e0242b;border-style:solid}.jg-pity.hot .jg-pbar i{background:linear-gradient(90deg,#ffd96a,#fff2b0);animation:jgHot 1s ease-in-out infinite alternate}
+@keyframes jgHot{to{filter:brightness(1.5)}}
+.jg-rules{display:grid;gap:8px;margin:0;padding-left:1.2em}
+.jg-rules .jg-link{margin-left:8px;padding:2px 12px;min-height:32px}
+.jg-ch-i img.cg-strip{object-fit:cover;object-position:left center}
+.jg-st{position:absolute;top:-4px;right:-2px;text-decoration:none;color:#ffd96a;text-shadow:0 0 6px #ffb400,0 0 2px #000;font-size:1rem}
+@media (prefers-reduced-motion:reduce){.jg-pity.hot .jg-pbar i{animation:none}}

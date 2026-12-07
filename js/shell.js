@@ -3,6 +3,7 @@ import { loadMissions } from "./misiones.js";
 import { renderRanking } from "./ranking.js";
 import { mountGacha, refreshGacha } from "./casino-gacha.js";
 import { renderAlbum } from "./album.js";
+import { renderMercado } from "./mercado.js";
 import { initCasino } from "./casino.js";
 import { loadDex } from "./pokedex.js";
 import { $, toast } from "./core.js";
@@ -24,6 +25,7 @@ export function selectTab(name) {
   if (name === "casino") initCasino();
   if (name === "gacha") { if (!gachaMounted) { gachaMounted = true; mountGacha($("gachaRoot")); } refreshGacha(); }
   if (name === "album") renderAlbum();
+  if (name === "mercado") renderMercado();
 }
 
 // tema claro/oscuro (botón + prefers-color-scheme por defecto)

@@ -1,0 +1,33 @@
+/* Mercado: lonja de cromos (laca roja + oro) */
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mk-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:8px 0 14px;padding:10px 14px;border:3px solid #8a1c14;border-radius:10px;background:linear-gradient(135deg,#a3241a,#6e1510);color:#fff;box-shadow:inset 0 -4px 0 #d4a72c}
+.mk-purse{display:flex;gap:10px;align-items:center}
+.mk-purse small{display:block;opacity:.85}
+.mk-purse b{display:flex;align-items:center;gap:6px;font-size:1.4rem;color:#ffd75a}
+.mk-lantern{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#ffd75a;color:#7a1510;font-weight:900;font-size:1.3rem}
+.mk-coin{image-rendering:pixelated;vertical-align:middle}
+.mk-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.mk-tabs button,.mk-filters select{appearance:none;font:inherit;font-size:var(--fs-sm);min-height:40px;padding:2px 14px;cursor:pointer;border:2px solid #d4a72c;border-radius:var(--r);background:rgba(0,0,0,.25);color:#fff}
+.mk-tabs button[aria-pressed="true"]{background:#ffd75a;color:#3b1006;font-weight:800}
+.mk-note{padding:8px 12px;border:2px dashed var(--edge);border-radius:var(--r);background:var(--surface2)}
+.mk-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.mk-filters input[type=search]{flex:1 1 160px;min-width:0}
+.mk-filters select{background:var(--surface);color:var(--txt);border-color:var(--edge)}
+.mk-chk{display:flex;gap:6px;align-items:center;min-height:40px}
+.mk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.mk-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:24px 8px 10px;border:3px solid var(--edge);border-top:5px solid #b3162f;border-radius:10px;background:var(--surface)}
+.mk-card.sh{border-color:#f5c518;border-top-color:#f5c518;box-shadow:0 0 14px rgba(245,197,24,.5)}
+.mk-card img{width:72px;height:72px;object-fit:contain;image-rendering:pixelated}
+.mk-no{position:absolute;top:5px;left:8px;font-size:.68rem;font-weight:800;opacity:.75}
+.mk-star{position:absolute;top:3px;right:7px;font-style:normal;font-size:1.3rem;color:#ffd23f;text-shadow:0 0 6px #f5a300,1px 1px 0 #7a5200}
+.mk-name{font-weight:700;font-size:var(--fs-sm);text-align:center}
+.mk-by{opacity:.8}
+.mk-price{display:flex;align-items:center;gap:4px;font-size:1.1rem}
+.mk-card .btn{width:100%;justify-content:center;min-height:38px}
+.mk-card .btn:disabled{opacity:.5;cursor:not-allowed}
+.mk-empty{padding:24px;text-align:center;border:2px dashed var(--edge);border-radius:var(--r);color:var(--muted)}
+.mk-sellhead{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.mk-var{border:2px solid var(--line);border-radius:var(--r-sm);display:flex;gap:14px;flex-wrap:wrap}
+.mk-err{color:#e05a4a;min-height:1.2em;margin:6px 0 0}
+#mercadoDialog{width:min(94vw,420px)}
+@media (max-width:640px){.mk-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}}

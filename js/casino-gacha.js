@@ -1,14 +1,24 @@
 // Gacha de cromos del Álbum: cada tirada gasta Fichas (servidor) y da un cromo; la rareza es solo cosmética.
 // Animaciones por rareza en un overlay con un único canvas 2D (se conserva); máquina gachapon en SVG/CSS.
 import { S, monByN, sprite, esc, toast } from "./core.js";
-import { ALBUM_COST, ALBUM_COST10, pullAlbum, pullAlbum10, adminGiveCoins, refillFichas /* TEMPORAL: quitar el refill */ } from "./api.js";
-import { tone, noise, isMuted, setMuted } from "./casino-audio.js";
+import { ALBUM_COST, ALBUM_COST10, PITY, SHINY_ODDS, pullAlbum, pullAlbum10, adminGiveCoins, refillFichas /* TEMPORAL: quitar el refill */ } from "./api.js";
+import { tone, noise, bell, isMuted, setMuted } from "./casino-audio.js";
 import { TIERS, tierOf } from "./casino-gacha-logic.js";
 
 const RAIN = ["#ff4f4f", "#ffb400", "#fff04f", "#4fff7a", "#4fc8ff", "#b04fff", "#ff4fd8"];
 const BLUE = "#3b9cff", GOLD = "#ffc83a", LEG = 3, TOTAL = 1018;
 const nameOf = (r) => r.name || `#${r.n}`;
 const dexNo = (n) => String(n).padStart(3, "0");
+// Sprite shiny de Fakedex: tira de frames cuadrados (el CSS recorta el primero); si falla, sprite normal con filtro dorado (como pokedex.js)
+const SB = "https://assets.fakedex.es/fakedex/z/sprites/";
+const imgHTML = (r, alt = "") => r.shiny
+  ? `<img class="cg-strip" src="${SB}Battlers/${dexNo(r.n)}s.png" data-l="${esc(sprite(r.id))}" alt="${esc(alt)}" onerror="this.onerror=null;this.src=this.dataset.l;this.className='cg-gold'">`
+  : `<img src="${esc(sprite(r.id))}" alt="${esc(alt)}" loading="lazy">`;
+// álbum: Map n -> {c, s}; devuelve las copias de esa variante tras sumar una
+const bump = (n, shiny) => { const A = (S.album ||= new Map()), o = A.get(n), e = typeof o === "number" ? { c: o, s: 0 } : o || { c: 0, s: 0 }; shiny ? e.s++ : e.c++; A.set(n, e); return shiny ? e.s : e.c; };
+const mkItem = (it) => { const mon = monByN(it.n) || {}, id = mon.id ?? it.n; return { n: it.n, id, name: mon.es, tier: tierOf(id), isNew: !!it.isNew, shiny: !!it.shiny, forced: !!it.forced, count: bump(it.n, !!it.shiny) }; };
+const score = (r) => (r.shiny ? 100 : 0) + r.tier * 10 + (r.isNew ? 1 : 0); // mejor cromo: shiny, luego rareza, luego nuevo
+const sum = (r) => `${nameOf(r)}, número ${r.n}, ${TIERS[r.tier].name}${r.shiny ? ", shiny" : ""}${r.forced ? ", garantía activada" : ""}. ${r.isNew ? "Nuevo" : `Repetido, ya tienes ×${r.count}`}.`;
 
 // ---------- sonido ----------
 const BASE = [523, 659, 784, 988, 1175];
@@ -48,7 +58,8 @@ function makeFx(stage, reduced) {
       if (fx.attr) { const dx = fx.attr.x - p.x, dy = fx.attr.y - p.y, d = Math.hypot(dx, dy) || 1; if (d < 14) { ps.splice(i, 1); continue; } p.vx += dx / d * fx.attr.k * dt; p.vy += dy / d * fx.attr.k * dt; }
       p.vy += p.g * dt; const dr = Math.max(0, 1 - p.drag * dt); p.vx *= dr; p.vy *= dr; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
       g.globalAlpha = Math.min(1, p.life / p.max * 1.5); g.fillStyle = p.c;
-      if (p.rect) { g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillRect(-p.size, -p.size / 2, p.size * 2, p.size); g.restore(); }
+      if (p.star) { const s = p.size * (.6 + .4 * Math.sin(p.life * 18)); g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.beginPath(); g.moveTo(0, -s * 2); g.quadraticCurveTo(0, 0, s * 2, 0); g.quadraticCurveTo(0, 0, 0, s * 2); g.quadraticCurveTo(0, 0, -s * 2, 0); g.quadraticCurveTo(0, 0, 0, -s * 2); g.fill(); g.restore(); }
+      else if (p.rect) { g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillRect(-p.size, -p.size / 2, p.size * 2, p.size); g.restore(); }
       else { g.beginPath(); g.arc(p.x, p.y, p.size, 0, 6.283); g.fill(); }
     }
     for (let i = bolts.length - 1; i >= 0; i--) {
@@ -67,7 +78,8 @@ function makeFx(stage, reduced) {
 function cardHTML(r) {
   const T = TIERS[r.tier];
   const seal = r.isNew ? `<span class="jg-hanko" title="Cromo nuevo">NUEVO</span>` : `<span class="jg-hanko jg-rep" title="Repetido">×${r.count}</span>`;
-  return `<div class="cg-card cg-t${r.tier}" style="--c:${T.color}"><span class="cg-badge">${esc(T.name)}</span>${seal}<img src="${esc(sprite(r.id))}" alt="" loading="lazy"><b>${esc(nameOf(r))}</b><i>Nº ${dexNo(r.n)}</i><span class="cg-glare"></span></div>`;
+  const star = r.shiny ? `<span class="jg-hanko cg-shy" title="Shiny">★ 色違い</span>` : "", fo = r.forced ? `<span class="jg-hanko cg-fo" title="Garantía">保証</span>` : "";
+  return `<div class="cg-card cg-t${r.tier}${r.shiny ? " cg-sh" : ""}" style="--c:${T.color}"><span class="cg-badge">${esc(T.name)}</span>${seal}${imgHTML(r)}<b>${esc(nameOf(r))}</b><i>Nº ${dexNo(r.n)}${r.shiny ? " · Shiny" : ""}</i>${star}${fo}<span class="cg-glare"></span></div>`;
 }
 // inclinación 3D siguiendo el ratón (+ brillo) para las tarjetas holográficas
 function tilt(card) {
@@ -84,7 +96,7 @@ const shake = (st, lvl) => { if (st.reduced) return; st.stage.classList.remove("
 const tag = (st, text, cls) => { const w = el("cg-word " + cls); w.setAttribute("aria-hidden", "true"); [...text].forEach((ch, i) => { const s = document.createElement("span"); s.textContent = ch; s.style.animationDelay = i * (st.reduced ? 0 : 110) + "ms"; w.append(s); }); st.fxl.append(w); return w; };
 function showCard(st, r) {
   st.slot.innerHTML = `<div class="cg-pop cg-p${r.tier}">${cardHTML(r)}</div>`;
-  const c = st.slot.querySelector(".cg-card"); if (r.tier >= 2) tilt(c);
+  const c = st.slot.querySelector(".cg-card"); if (r.tier >= 2 || r.shiny) tilt(c);
   st.cardShown = true;
 }
 function setAura(st, col) { st.aura.style.setProperty("--ac", col); }
@@ -94,6 +106,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 async function charge(st, r, cx, cy, msOver) {
   const ms = st.reduced ? 600 : msOver ?? TIERS[r.tier].charge, t0 = performance.now(), col = TIERS[r.tier].color, myth = r.tier >= 4;
   sfxRiser(r.tier, ms);
+  if (!st.reduced) { st.stage.classList.remove("cg-cam"); void st.stage.offsetWidth; st.stage.style.setProperty("--cam", ms + 600 + "ms"); st.stage.classList.add("cg-cam"); }
   setAura(st, myth ? RAIN[0] : col); st.aura.style.animationDuration = ms + "ms"; st.aura.classList.add("on");
   let n = 0;
   while (performance.now() - t0 < ms) {
@@ -150,13 +163,59 @@ const REVEAL = [
   },
 ];
 
+// ---------- puesta en escena de cine: pantalla partida, tinta, kanji, shiny, sello de garantía ----------
+const KJ = ["", "", "当たり", "大当たり", "超激レア"];
+const kanji = (st, text, cls = "") => { const k = el("cg-kj " + cls, text); k.lang = "ja"; k.setAttribute("aria-hidden", "true"); st.fxl.append(k); return k; };
+async function split(st) { // la pantalla se parte en diagonal con un tajo de luz
+  if (st.reduced) return;
+  put(st, "cg-half a", "", 1100); put(st, "cg-half b", "", 1100); put(st, "cg-slash", "", 1100);
+  noise({ dur: .25, hz: 1800, vol: .25 }); tone({ f: 1400, to: 200, dur: .3, type: "sawtooth", vol: .08 }); await wait(st, 450);
+}
+function ink(st) { for (let i = 0; i < 3; i++) put(st, "cg-ink", `--y:${18 + i * 30 + rand(-6, 6)}%;--a:${rand(-9, 9) + (i % 2 ? 6 : -6)}deg;animation-delay:${i * .14}s`, 2200); }
+async function shinySeq(st, cx, cy) {
+  const { W, H } = st.fx.size(), R = st.reduced, cols = ["#fff", GOLD, "#fff2b0", "#7de8ff", "#ff9dd8"];
+  put(st, "cg-sweep", "", 1900); flash(st, "#fff6c8"); shake(st, 1);
+  const k = kanji(st, "色違い", "cg-kj-s"); tag(st, "SHINY!", "cg-w3 cg-shyw");
+  const star = (n, x, y, sz) => st.fx.add(n, (j) => ({ x: x ?? rand(0, W), y: y ?? rand(0, H), vx: rand(-25, 25), vy: rand(-25, 25), life: rand(.7, 1.2), c: cols[j % 5], size: sz ?? rand(4, 9), star: true, vr: rand(-3, 3), drag: .4 }));
+  star(10, cx, cy, 14);
+  for (let i = 0; i < (R ? 1 : 9); i++) { star(3); bell({ f: 1319 * 2 ** (i / 6), dur: .5, vol: .07 }); await wait(st, 110); }
+  bell({ f: 1568, dur: 2, vol: .13 }); bell({ f: 2093, dur: 1.6, vol: .09, at: .1 }); star(16, cx, cy, 10);
+  await wait(st, R ? 150 : 500); k.classList.add("fade");
+}
+async function stamp(st) { // sello rojo 保証発動 con golpe
+  const d = put(st, "cg-stamp", "", 2600); d.lang = "ja"; d.setAttribute("aria-hidden", "true"); d.innerHTML = "<span>保証発動</span><small>GARANTÍA</small>";
+  await wait(st, st.reduced ? 50 : 260); tone({ f: 80, to: 35, dur: .5, vol: .4 }); noise({ dur: .25, hz: 300, vol: .4 }); shake(st, 2); st.fx.burst(st.fx.size().W / 2, st.fx.size().H * .72, 40, ["#ff4f4f", "#fff"], 300, .6); await wait(st, st.reduced ? 100 : 450);
+}
+// cápsula con halo del color de su rareza y estela; al llegar se abre con onda de choque
+async function capsuleDrop(st, r, cx, cy) {
+  if (st.reduced) return;
+  const col = TIERS[r.tier].color, c = put(st, "cg-capsule" + (r.tier >= 4 ? " cg-m" : ""), `--c:${col}`, 1500), t0 = performance.now(), H = st.fx.size().H;
+  tone({ f: 900, to: 150, dur: .7, type: "sine", vol: .1 });
+  while (performance.now() - t0 < 700) { const k = (performance.now() - t0) / 700; st.fx.add(2, () => ({ x: cx + rand(-14, 14), y: -H * .1 + (cy + H * .1) * k * k, vx: rand(-25, 25), vy: rand(-10, 40), life: .5, c: r.tier >= 4 ? RAIN[(Math.random() * 7) | 0] : col, size: 3 })); await wait(st, 35); }
+  c.remove(); put(st, "cg-shock", `--c:${col}`, 1000); st.fx.burst(cx, cy, 30, [col, "#fff"], 280, .6); tone({ f: 110, to: 55, dur: .25, vol: .25 }); noise({ dur: .12, hz: 2500, vol: .15 });
+}
+// remate común (x1 y mejor de x10): partir, onda, cámara lenta, revelado por rareza, tinta + kanji, shiny, sello
+async function grand(st, r, cx, cy) {
+  const big = r.tier >= 3 || r.shiny;
+  if (big) await split(st);
+  put(st, "cg-shock", `--c:${r.shiny ? "#fff0a0" : TIERS[r.tier].color}`, 1000);
+  if (big && !st.reduced) { st.fx.scale = .25; await wait(st, 260); st.fx.scale = 1; }
+  await REVEAL[r.tier](st, r, cx, cy);
+  if (r.tier >= 2 || r.shiny) put(st, "cg-bands", `--c:${r.tier >= 4 ? "#ff9dd8" : r.shiny ? "#fff2b0" : TIERS[r.tier].color}`, 4500);
+  if (big) ink(st);
+  if (!r.shiny && KJ[r.tier]) kanji(st, KJ[r.tier], "cg-kj-t" + r.tier);
+  if (r.shiny) await shinySeq(st, cx, cy);
+  if (r.forced) await stamp(st);
+  bell({ f: 784 * (1 + r.tier * .12), dur: 1.8, vol: .1, at: .1 });
+}
+
 // ---------- overlay ----------
 // Crea el overlay modal (Esc salta, Tab atrapado). finish() limpia, pinta el resultado y espera al botón Cerrar.
 function openOv(label, opener) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ov = el("cg-ov");
   ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", label);
-  ov.innerHTML = `<div class="cg-stage"><div class="cg-bg"></div><div class="cg-aura"></div><div class="cg-fxl"></div><div class="cg-slot"></div></div><div class="cg-sr" aria-live="polite"></div><button type="button" class="cg-skip" aria-label="Saltar animación">Saltar animación <kbd>Esc</kbd></button><button type="button" class="cg-close" aria-label="Cerrar resultado" hidden>Cerrar</button>`;
+  ov.innerHTML = `<div class="cg-stage"><div class="cg-bg"></div><div class="cg-vig"></div><div class="cg-aura"></div><div class="cg-fxl"></div><div class="cg-slot"></div></div><div class="cg-sr" aria-live="polite"></div><button type="button" class="cg-skip" aria-label="Saltar animación">Saltar animación <kbd>Esc</kbd></button><button type="button" class="cg-close" aria-label="Cerrar resultado" hidden>Cerrar</button>`;
   document.body.append(ov);
   const stage = ov.querySelector(".cg-stage"), btnSkip = ov.querySelector(".cg-skip"), btnClose = ov.querySelector(".cg-close");
   const st = { ov, stage, aura: ov.querySelector(".cg-aura"), fxl: ov.querySelector(".cg-fxl"), slot: ov.querySelector(".cg-slot"), reduced, dead: false, cardShown: false };
@@ -188,19 +247,24 @@ function openOv(label, opener) {
 async function play(r, opener) {
   const { st, skipP, finish } = openOv("Resultado de la tirada", opener);
   const cx = () => st.fx.size().W / 2, cy = () => st.fx.size().H / 2;
-  const seq = (async () => { await charge(st, r, cx(), cy()); await REVEAL[r.tier](st, r, cx(), cy()); showCard(st, r); })();
+  const seq = (async () => {
+    await capsuleDrop(st, r, cx(), cy()); await charge(st, r, cx(), cy()); await grand(st, r, cx(), cy());
+    if (r.shiny || r.forced) { st.fxl.innerHTML = ""; } // tras el golpe de sello/shiny la carta entra limpia
+    showCard(st, r); await wait(st, st.reduced ? 50 : 700);
+  })();
   await Promise.race([seq.catch(() => {}), skipP]); // un fallo de la secuencia no debe dejar el overlay abierto
-  await finish(`Obtuviste ${nameOf(r)}, número ${r.n}, ${TIERS[r.tier].name}. ${r.isNew ? "Cromo nuevo." : `Repetido, ya tienes ${r.count}.`}`, () => showCard(st, r));
+  await finish(`Obtuviste ${sum(r)}`, () => showCard(st, r));
 }
 
 // ---------- tirada x10: tambor, abanico de cápsulas, aperturas ascendentes y gran final con el mejor cromo ----------
 const cellHTML = (r, i) => `<div class="cg-cell${r.tier >= 4 ? " cg-m" : ""}" style="--c:${TIERS[r.tier].color};--t:${r.tier}" data-i="${i}"><div class="cg-cp"></div><div class="cg-fc">${cardHTML(r)}</div></div>`;
-function mini(st, cell, tier) { // versión reducida de REVEAL para Épico+ que no es el mejor
+function mini(st, cell, tier, shiny) { // versión reducida de REVEAL para Épico+ que no es el mejor
   const b = cell.getBoundingClientRect(), s = st.stage.getBoundingClientRect(), x = b.left - s.left + b.width / 2, y = b.top - s.top + b.height / 2, col = TIERS[tier].color;
   st.fx.burst(x, y, 24 + tier * 18, [col, "#fff"], 260 + tier * 60, .8); flash(st, col); shake(st, tier >= 3 ? 2 : 1); sfxImpact(tier);
+  if (shiny) { st.fx.add(8, (j) => ({ x, y, vx: rand(-160, 160), vy: rand(-160, 160), life: .9, c: ["#fff", GOLD, "#7de8ff"][j % 3], size: 7, star: true, vr: rand(-3, 3), drag: 1 })); bell({ f: 1760, dur: 1, vol: .09 }); }
 }
 async function play10(items, opener) {
-  const sorted = [...items].sort((a, b) => a.tier - b.tier || a.isNew - b.isNew), best = sorted[sorted.length - 1], nNew = items.filter((r) => r.isNew).length;
+  const sorted = [...items].sort((a, b) => score(a) - score(b)), best = sorted[sorted.length - 1], nNew = items.filter((r) => r.isNew).length;
   const { st, skipP, finish } = openOv("Resultado de la tirada x10", opener), R = st.reduced;
   let grid = null;
   const build = (done) => { st.slot.classList.add("cg-x10"); st.slot.innerHTML = `<div class="cg-g10${done ? " done" : ""}">${sorted.map(cellHTML).join("")}</div>`; grid = st.slot.firstChild; grid.lastChild.classList.add("cg-star"); return [...grid.children]; };
@@ -218,24 +282,26 @@ async function play10(items, opener) {
     for (let i = 0; i < cells.length - 1; i++) {
       const r = sorted[i]; cells[i].classList.add("op"); cells[i].scrollIntoView({ block: "center", inline: "nearest" });
       tone({ f: 440 * 2 ** (i / 7), dur: .22, type: "triangle", vol: .15 }); noise({ dur: .08, hz: 3500, vol: .08 });
-      if (r.tier >= 2) mini(st, cells[i], r.tier); else if (!R) st.fx.burst(cells[i].getBoundingClientRect().left - sb.left + 30, cells[i].getBoundingClientRect().top - sb.top + 40, 10, [TIERS[r.tier].color], 150, .5);
-      await wait(st, R ? 50 : 200 + (r.tier >= 2 ? 150 : 0));
+      if (r.tier >= 2 || r.shiny) mini(st, cells[i], r.tier, r.shiny); else if (!R) st.fx.burst(cells[i].getBoundingClientRect().left - sb.left + 30, cells[i].getBoundingClientRect().top - sb.top + 40, 10, [TIERS[r.tier].color], 150, .5);
+      await wait(st, R ? 50 : 170 + (r.tier >= 2 || r.shiny ? 150 : 0));
     }
     // 4) final: pausa dramática, se oscurece el resto y el mejor llena la pantalla con su animación completa
-    grid.classList.add("cg-dim"); cells[cells.length - 1].scrollIntoView({ block: "center" });
-    for (let k = 0; k < (R ? 1 : 2); k++) { tone({ f: 70, to: 50, dur: .18, vol: .3 }); await wait(st, R ? 100 : 180); }
+    grid.classList.add("cg-dim"); st.stage.classList.add("cg-beat"); cells[cells.length - 1].scrollIntoView({ block: "center" });
+    for (let k = 0; k < (R ? 1 : 3); k++) { tone({ f: 70, to: 50, dur: .18, vol: .3 + k * .05 }); tone({ f: 62, to: 45, dur: .16, vol: .25, at: .2 }); await wait(st, R ? 100 : 420 - k * 60); }
+    st.stage.classList.remove("cg-beat");
     grid.style.opacity = 0; await wait(st, R ? 50 : 200);
-    await charge(st, best, cx, cy, 500); await REVEAL[best.tier](st, best, cx, cy);
+    await charge(st, best, cx, cy, 500); await grand(st, best, cx, cy);
+    if (best.shiny || best.forced) st.fxl.innerHTML = "";
     const zoom = el("cg-zoom", `<div class="cg-pop cg-p${best.tier}">${cardHTML(best)}</div>`); st.stage.append(zoom);
-    if (best.tier >= 2) tilt(zoom.querySelector(".cg-card"));
-    const w = tag(st, "当たり！", "cg-w3 cg-atari"); w.lang = "ja";
+    if (best.tier >= 2 || best.shiny) tilt(zoom.querySelector(".cg-card"));
+    if (best.tier < 2 && !best.shiny) { const w = tag(st, "当たり！", "cg-w3 cg-atari"); w.lang = "ja"; }
     tone({ f: 988, dur: .5, vol: .2 }); tone({ f: 1319, dur: .7, vol: .2, at: .12 });
     for (let k = 0; k < (R ? 1 : 6); k++) { st.fx.add(8, (j) => ({ x: rand(0, W), y: -10, vx: rand(-40, 40), vy: rand(100, 300), g: 380, life: (H + 40) / 340 + 1, c: j % 3 ? GOLD : "#ff9db8", size: 3, rect: true, vr: rand(-8, 8) })); await wait(st, 90); }
     if (best.tier >= 3) for (let k = 0; k < (R ? 1 : 3); k++) { st.fx.burst(rand(W * .15, W * .85), rand(H * .1, H * .5), 70, [RAIN[k % 7], "#fff"], 300, 1.3, { g: 160 }); tone({ f: rand(600, 1400), to: 200, dur: .25, vol: .08 }); await wait(st, 150); }
-    await wait(st, R ? 100 : 500);
+    await wait(st, R ? 100 : 400);
   })();
   await Promise.race([seq.catch(() => {}), skipP]); // un fallo de la secuencia no debe dejar el overlay abierto
-  await finish(`Obtuviste ${nNew} ${nNew === 1 ? "nuevo" : "nuevos"}; mejor: ${nameOf(best)}, ${TIERS[best.tier].name}.`, () => { const c = build(true); c.forEach((e) => e.classList.add("op")); });
+  await finish(`Obtuviste ${nNew} ${nNew === 1 ? "nuevo" : "nuevos"}${items.some((r) => r.shiny) ? ", con shiny" : ""}${items.some((r) => r.forced) ? ", garantía activada" : ""}; mejor: ${sum(best)}`, () => { const c = build(true); c.forEach((e) => e.classList.add("op")); });
   return best;
 }
 
@@ -292,34 +358,42 @@ export function mountGacha(root) {
         <button type="button" class="jg-link jg-go" hidden>Ir a Misiones para ganar fichas</button>
         <div class="jg-prog"><div class="jg-pt"><span>Álbum</span><b class="jg-pn"></b></div><div class="jg-bar" role="progressbar" aria-label="Cromos del álbum" aria-valuemin="0" aria-valuemax="${TOTAL}"><i></i></div>
           <button type="button" class="jg-link jg-alb">Ver álbum</button></div>
+        <div class="jg-prog jg-pity"><div class="jg-pt"><span><span class="jg-hs" lang="ja">保証</span> Garantía</span><b class="jg-py"></b></div><div class="jg-bar jg-pbar" role="progressbar" aria-label="Garantía de Legendario o Mítico" aria-valuemin="0" aria-valuemax="${PITY}"><i></i></div><small class="jg-pnote"></small></div>
       </div>
     </div>
   </header>
   <div class="cg-sr jg-sr" aria-live="polite"></div>
   ${ADM}
   <section class="jg-sec"><h3><span lang="ja">最近</span> Últimos cromos de esta sesión</h3><div class="jg-strip"></div></section>
+  <section class="jg-sec"><h3><span lang="ja">色違い</span> Shiny, garantía y repetidos</h3>
+    <ul class="jg-rules"><li><b>Shiny:</b> cualquier cromo puede salir shiny (1 de cada ${SHINY_ODDS}); se ve con su color alternativo y una estrella ★.</li>
+    <li><b>Garantía 保証:</b> cada tirada sin Legendario ni Mítico llena la barra; al llegar a ${PITY}, la siguiente es Legendario o Mítico seguro.</li>
+    <li><b>Repetidos:</b> salen con «×N». Los que te sobren puedes venderlos en el Mercado. <button type="button" class="jg-link jg-mk">Ir al Mercado</button></li></ul></section>
   <section class="jg-sec"><h3><span lang="ja">希少度</span> Rareza</h3><p class="jg-note">La rareza es solo estética (todos los cromos tienen la misma probabilidad) y se ve en el color de la cápsula antes de abrirla.</p>
     <ul class="jg-rar">${TIERS.map((t, i) => `<li style="--c:${t.color}"><span class="jg-k" lang="ja">${KANJI[i]}</span><b>${esc(t.name)}</b></li>`).join("")}</ul></section>
   </div>`;
   const $ = (s) => root.querySelector(s), mach = $(".jg-mach"), spin = $(".jg-spin"), spin10 = $(".jg-spin10"), capEl = $(".jg-cap");
   const nav = (tab) => document.querySelector(`[data-tab="${tab}"]`)?.click();
-  $(".jg-go").onclick = () => nav("misiones"); $(".jg-alb").onclick = () => nav("album");
+  $(".jg-mk").onclick = () => nav("mercado"); $(".jg-go").onclick = () => nav("misiones"); $(".jg-alb").onclick = () => nav("album");
   const snd = $(".jg-snd"), sndUp = () => { snd.textContent = isMuted() ? "Sonido: no" : "Sonido: sí"; snd.setAttribute("aria-pressed", String(isMuted())); };
   snd.onclick = () => { setMuted(!isMuted()); sndUp(); }; sndUp();
   const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const sleep = (ms) => new Promise((r) => setTimeout(r, reduced() ? Math.min(ms, 120) : ms));
 
   function render() {
-    const coins = S.wallets?.[S.user?.id] ?? 0, have = [...(S.album || [])].filter(([, q]) => q > 0).length, miss = ALBUM_COST - coins, miss10 = COST10 - coins;
+    const coins = S.wallets?.[S.user?.id] ?? 0, have = [...(S.album || [])].filter(([, q]) => (typeof q === "number" ? q : q.c + q.s) > 0).length, pity = Math.min(PITY, S.pity || 0), miss = ALBUM_COST - coins, miss10 = COST10 - coins;
     $(".jg-coins").textContent = coins;
     $(".jg-pn").textContent = `${have} / ${TOTAL} cromos`;
     $(".jg-bar i").style.width = Math.min(100, have / TOTAL * 100) + "%"; $(".jg-bar").setAttribute("aria-valuenow", have);
+    $(".jg-py").textContent = `${pity} / ${PITY}`; $(".jg-pbar i").style.width = pity / PITY * 100 + "%"; $(".jg-pbar").setAttribute("aria-valuenow", pity);
+    $(".jg-pnote").textContent = pity >= PITY ? "¡La próxima tirada es Legendario o Mítico garantizado!" : `Te faltan ${PITY - pity} ${PITY - pity === 1 ? "tirada" : "tiradas"} sin Legendario/Mítico para la garantía.`;
+    $(".jg-pity").classList.toggle("hot", pity >= PITY);
     spin.disabled = busy || admin || miss > 0; spin10.disabled = busy || admin || miss10 > 0;
     spin.setAttribute("aria-busy", String(busy)); spin10.setAttribute("aria-busy", String(busy));
     $(".jg-why").textContent = admin ? "Modo exhibición: el admin no puede tirar." : (m => m > 0 ? `Te faltan ${m} ${m === 1 ? "ficha" : "fichas"} — consíguelas haciendo misiones` : "")(miss > 0 ? miss : miss10);
     $(".jg-go").hidden = admin || miss10 <= 0;
     mach.classList.toggle("idle", admin);
-    $(".jg-strip").innerHTML = recent.map((r) => `<span class="jg-ch-i" style="--c:${TIERS[r.tier].color}" title="${esc(nameOf(r))} · Nº ${dexNo(r.n)}"><img src="${esc(sprite(r.id))}" alt="${esc(nameOf(r))}" loading="lazy"><em>${dexNo(r.n)}</em></span>`).join("") || `<span class="jg-empty">Aún no has tirado. ¡Gira la manivela!</span>`;
+    $(".jg-strip").innerHTML = recent.map((r) => `<span class="jg-ch-i" style="--c:${TIERS[r.tier].color}" title="${esc(nameOf(r))} · Nº ${dexNo(r.n)}${r.shiny ? " · Shiny" : ""}">${imgHTML(r, nameOf(r))}${r.shiny ? `<u class="jg-st" aria-hidden="true">★</u>` : ""}<em>${dexNo(r.n)}</em></span>`).join("") || `<span class="jg-empty">Aún no has tirado. ¡Gira la manivela!</span>`;
   }
   ui = { render };
 
@@ -337,16 +411,14 @@ export function mountGacha(root) {
     clearInterval(clicks); mach.classList.remove("spinning");
     if (err || !res) { busy = false; endPull(); render(); toast(err?.message || "No se pudo tirar", true); return; }
     try {
-    const mon = monByN(res.n) || {}, id = mon.id ?? res.n, prevQ = S.album?.get(res.n) || 0;
-    S.album?.set(res.n, prevQ + 1); S.wallets[S.user.id] = res.coins;
-    const r = { n: res.n, id, name: mon.es, tier: tierOf(id), isNew: !!res.isNew, count: prevQ + 1 };
+    const r = mkItem(res); S.wallets[S.user.id] = res.coins; S.pity = res.pity;
     recent.unshift(r); recent.length = Math.min(recent.length, 6);
     litUp(r.tier); capEl.style.setProperty("--cc", TIERS[r.tier].color); capEl.style.setProperty("--ti", r.tier); capEl.hidden = false; capEl.className = `jg-cap drop t${r.tier}`;
     tone({ f: 500, to: 160, dur: .35, vol: .12 }); await sleep(950);
     capEl.classList.add("open"); noise({ dur: .15, hz: 3000, vol: .15 }); tone({ f: 880, dur: .3, vol: .12 }); await sleep(650);
     capEl.hidden = true; capEl.className = "jg-cap"; litOff();
     await play(r, spin);
-      $(".jg-sr").textContent = `Última tirada: ${nameOf(r)}, número ${r.n}. ${r.isNew ? "Nuevo." : "Repetido."}`;
+      $(".jg-sr").textContent = `Última tirada: ${sum(r)}`;
     } catch (e) { toast(e?.message || "Error al mostrar la tirada", true);
     } finally { litOff(); busy = false; endPull(); render(); }
   }
@@ -365,17 +437,13 @@ export function mountGacha(root) {
     clearInterval(clicks); mach.classList.remove("spinning", "mega");
     if (err || !res?.items?.length) { busy = false; endPull(); render(); toast(err?.message || "No se pudo tirar", true); return; }
     try {
-      const items = res.items.map((it) => { // ojo repetidos dentro de la tanda: el contador sube con cada uno
-        const mon = monByN(it.n) || {}, id = mon.id ?? it.n, prevQ = S.album?.get(it.n) || 0;
-        S.album?.set(it.n, prevQ + 1);
-        return { n: it.n, id, name: mon.es, tier: tierOf(id), isNew: !!it.isNew, count: prevQ + 1 };
-      });
-      S.wallets[S.user.id] = res.coins;
+      const items = res.items.map(mkItem); // repetidos dentro de la tanda: el contador sube con cada uno
+      S.wallets[S.user.id] = res.coins; S.pity = res.pity;
       items.forEach((r) => recent.unshift(r)); recent.length = Math.min(recent.length, 6);
       mach.querySelectorAll(".jg-bc").forEach((g, i) => g.style.setProperty("--k", TIERS[items[i % items.length].tier].color));
       mach.classList.add("lit10", "spinning"); await sleep(500); mach.classList.remove("lit10", "spinning");
       const b = await play10(items, spin10);
-      $(".jg-sr").textContent = `Tirada x10: ${items.filter((r) => r.isNew).length} nuevos; mejor: ${nameOf(b)}, ${TIERS[b.tier].name}.`;
+      $(".jg-sr").textContent = `Tirada x10: ${items.filter((r) => r.isNew).length} nuevos${items.some((r) => r.shiny) ? ", con shiny" : ""}${items.some((r) => r.forced) ? ", garantía activada" : ""}; mejor: ${sum(b)}`;
     } catch (e) { toast(e?.message || "Error al mostrar la tirada", true);
     } finally { mach.classList.remove("lit10", "spinning", "mega"); busy = false; endPull(); render(); }
   }

@@ -1,6 +1,6 @@
 import { S, db } from "./core.js";
-import { ALBUM_COST, ALBUM_COST10 } from "./config.js";
-export { ALBUM_COST, ALBUM_COST10 };
+import { ALBUM_COST, ALBUM_COST10, PITY, SHINY_ODDS, MARKET_MAX_PRICE, MARKET_MAX_LISTINGS } from "./config.js";
+export { ALBUM_COST, ALBUM_COST10, PITY, SHINY_ODDS, MARKET_MAX_PRICE, MARKET_MAX_LISTINGS };
 export { computeRanking } from "./ranking-calc.js";
 
 // las funciones lanzan Error si fallan; no recargan: lo decide la vista
@@ -16,26 +16,27 @@ export async function refillFichas() {
   return data;
 }
 
-export async function pullAlbum() {
-  const { data, error } = await db.rpc("album_pull");
+// llama a una RPC y traduce el error del servidor a un mensaje en español
+async function call(fn, args) {
+  const { data, error } = await db.rpc(fn, args);
   if (error) {
     const m = `${error.code || ""} ${error.message || ""}`;
-    if (/insuficientes/.test(m)) throw new Error("Fichas insuficientes");
     if (/PGRST202|Could not find the function/.test(m)) throw new Error("Falta ejecutar supabase/album.sql en Supabase");
+    if (/insuficientes/.test(m)) throw new Error("Fichas insuficientes");
+    if (/anuncio no disponible/.test(m)) throw new Error("Ya no está disponible");
+    if (/anuncio propio/.test(m)) throw new Error("No puedes comprar tu propio anuncio");
+    if (/sin copia repetida/.test(m)) throw new Error("Necesitas una copia repetida para vender");
+    if (/maximo de anuncios/.test(m)) throw new Error(`Máximo ${MARKET_MAX_LISTINGS} anuncios activos`);
     throw new Error(error.message);
   }
-  return { n: data.n, isNew: data.is_new, coins: data.coins };
+  return data;
 }
-export async function pullAlbum10() {
-  const { data, error } = await db.rpc("album_pull10");
-  if (error) {
-    const m = `${error.code || ""} ${error.message || ""}`;
-    if (/insuficientes/.test(m)) throw new Error("Fichas insuficientes");
-    if (/PGRST202|Could not find the function/.test(m)) throw new Error("Falta ejecutar supabase/album.sql en Supabase");
-    throw new Error(error.message);
-  }
-  return { items: data.items.map((x) => ({ n: x.n, isNew: x.is_new })), coins: data.coins };
-}
+const item = (x) => ({ n: x.n, shiny: x.shiny, isNew: x.is_new, forced: x.forced });
+export async function pullAlbum() { const d = await call("album_pull"); return { ...item(d), pity: d.pity, coins: d.coins }; }
+export async function pullAlbum10() { const d = await call("album_pull10"); return { items: d.items.map(item), pity: d.pity, coins: d.coins }; }
+export const marketList = (n, shiny, price) => call("market_list", { p_n: n, p_shiny: shiny, p_price: price });
+export const marketCancel = (id) => call("market_cancel", { p_id: id });
+export async function marketBuy(id) { const d = await call("market_buy", { p_id: id }); return { coins: d.coins, n: d.n, shiny: d.shiny, isNew: d.is_new }; }
 export const adminGiveCoins = (uid, amount) => rpc("admin_give_coins", { uid, amount });
 export const adminRecordBattle = (winnerUid, loserUid, note) => rpc("admin_record_battle", { winner: winnerUid, loser: loserUid, note: note || null });
 export const adminDeleteBattle = (id) => rpc("admin_delete_battle", { bid: id });

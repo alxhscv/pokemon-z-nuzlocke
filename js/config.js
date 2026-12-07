@@ -91,6 +91,10 @@ export const BANNERS = [
 ];
 
 export const ALBUM_COST10 = 100;   // 10 tiradas (supabase/album.sql)
+export const PITY = 30;   // tiradas hasta legendario asegurado (igual que supabase/album.sql)
+export const SHINY_ODDS = 100;   // probabilidad shiny: 1 entre N (igual que supabase/album.sql)
+export const MARKET_MAX_PRICE = 100000;
+export const MARKET_MAX_LISTINGS = 20;
 export const ALBUM_COST = 10;   // fichas por tirada (el servidor aplica el mismo precio, supabase/album.sql)
 
 // Temas de la web (Perfil). El CSS de cada uno vive en css/themes.css (html[data-skin]); "clasico" = sin skin y con botón claro/oscuro.
