@@ -7,15 +7,25 @@ export const SUPABASE_ANON_KEY = "sb_publishable_flXeoN0iYEbt2UduG9azTw_qiufj8Q2
 // "zona de captura". Es un borrador editable: ajusta/añade según avance vuestra partida.
 // Si alguien registra una zona que no esté aquí, aparece igualmente al final de la tabla.
 // Agrupadas por zonas (editable). ROUTES (lista plana, en orden) se deriva de aquí.
+// Rutas y zonas de Pokémon Z, en el orden de la partida (lista del usuario; los marcadores GYM/FINAL pasan a ser el nombre de cada tramo).
+// Añadidos por mí desde la Guía oficial (no estaban en la lista): Pueblo Mosaico, Ruta 26, Torre Prisma, Manantial Profundo y Pesadilla del Circo.
 export const ROUTE_ZONES = [
-  ["Inicio", ["Inicial / Regalo", "Ruta 1", "Ruta 2", "Bosque"]],
-  ["Novarte", ["Ciudad Novarte", "Ruta 3", "Ruta 4"]],
-  ["Acrílico", ["Pueblo Acrílico", "Ruta 5", "Cueva", "Ruta 6"]],
-  ["Luminalia", ["Castillo de Luminalia", "Chateau Lanton", "Ruta 7", "Ruta 8"]],
-  ["Profano", ["Pueblo Profano", "Ruta 9", "Árbol Eterno", "Ruta 10"]],
-  ["Tramo final", ["Ruta 11", "Ruta 12", "Aserradero", "Ruta 13", "Ruta 14", "Ruta 15"]],
-  ["Liga", ["Victory Road", "Liga Pokémon"]],
-  ["Extras", ["Postgame", "Intercambio", "Huevo"]],
+  ["Hasta el Gym 1", ["Inicial / Regalo", "Pueblo Lienzo", "Ruta 1", "Pueblo Vinilo", "Catacumbas Meridionales (opcional)", "Ruta 2", "Cueva Grisalla", "Ciudad Grisalla", "Ruta 3", "Pueblo Acrílico", "Tyrogue de evento (opcional)"]],
+  ["Hasta el Gym 2", ["Ruta 4", "Bosque Ladera", "Pueblo Collage", "Ruta 5", "Santuario de los reyes", "Ciudad Óleo"]],
+  ["Hasta el Gym 3", ["Patio trasero (Chateau Rosillon)", "Antigua Biblioteca (Chateau Rosillon)", "Torre Guardia Sur (opcional)", "Ruta 6", "Cueva Lóbrega (opcional)", "Pueblo Profano", "Pantano Profano", "Ruta 7", "Cueva Refulgente", "Ciudad Novarte", "Colina de Tormenta", "Taller Quemado"]],
+  ["Hasta el Gym 4", ["Ruta 8", "Eevee Ruta 8 (opcional)", "Catacumbas Septentrionales (opcional)", "Pueblo Bodegón", "Santuario Prosperidad"]],
+  ["Hasta el Gym 5", ["Restaurante Le Chonk (opcional)", "Ruta 9", "Ruta 10", "Estación de servicio (opcional)", "Pueblo Petroglifo", "Isla Certijo (opcional)", "Ruta 11", "Ciudad Relieve"]],
+  ["Hasta el Gym 6", ["Gruta Tierraunida", "Ruta 12", "Viejo Vánitas", "Bastión de la Regente (gym atrapable)"]],
+  ["Final del primer arco", ["Ruta 13", "Ciudad Luminalia Oeste", "Criptas de Luminalia"]],
+  ["Hasta el Gym 7", ["Prisión del Olvido (evento)", "Prisión del Olvido (isla)", "Sima Ardiente", "Catacumbas Orientales (opcional)", "Pirineos de Kalos", "Frontera con Paldea", "Ciudad Batik", "Ruta 22 (tras Ciudad Batik)"]],
+  ["Hasta el Gym 8", ["Ruta 14", "Ciudad Romantis", "Casa Rotom evento (opcional)", "Fábrica de Pokeball (exterior)", "Isla Montesanto (opcional)", "Cueva Isla Montesanto (opcional)"]],
+  ["Hasta el Gym 9", ["Ruta 15", "Pueblo Fresco", "Ruta 16 (opcional)", "Ruta 17", "Gruta Helada", "Ruta 18", "Ciudad Fluxus", "Fondo Marino Pueblo Acrílico (opcional)", "Fondo Marino Pueblo Petroglifo (opcional)", "Fondo del Lago ruta 16 (opcional)", "Fondo del Lago Ciudad Fluxus (opcional)", "Forja Inundada"]],
+  ["Hasta el Gym 10", ["Ruta 19", "Cueva Desenlace (evento secundario)", "Ruta 20", "Pueblo Mosaico", "Ciudad Fractal"]],
+  ["Final del segundo arco", ["Batalla Kalos Este"]],
+  ["Hasta el Gym 11", ["Ruta 21 (evento secundario)", "Bosque Errante", "Villa pokemon"]],
+  ["Hasta el Gym 12", ["Ruta 22", "Pueblo Sanguino", "Costa Sanguina (opcional)"]],
+  ["Hasta la Liga Pokémon", ["Expansiones de Luminalia Sur", "Expansiones de Luminalia Oeste", "Lugar Misterioso", "Ruta 23", "Catacumbas Occidentales", "Ruta 24", "Ciudad Yantra", "Bahía Azul (opcional)", "Ruta 25", "Cueva de los Reflejos (opcional)", "Liga Pokémon"]],
+  ["Postgame y extras", ["Ruta 26", "Torre Prisma", "Manantial Profundo", "Pesadilla del Circo", "Postgame", "Intercambio", "Huevo"]],
 ];
 export const ROUTES = ROUTE_ZONES.flatMap((z) => z[1]);
 

@@ -75,8 +75,7 @@ ORDEN = """Crisanto · Rival (combate 1)|Melia · Rival (combate 1)|Canola · Re
 |Cintia · Entrenadora Prodigiosa|Hibis · Regente 7|Crisanto · Capitán (combate 5)|Anturia · Regente 8|AZ · Hombre Errante|Melia · Molinera (combate 5)|Rupico · Regente 9
 |Cendera · Regente 10|Alca · Entrenadora (combate 2)|Primula y Tornasola · Antiguas Reinas|Siempreviva · Regente 11|Angeline · Entrenadora|Arrayan · Regente 12
 |Lysson · Jefe Flare|Mirra · Clérigo (combate 3)|Mirra · Heraldo del Oro (combate 4)|Malvo · Rey Sombrío (combate 2)|Rosmarino · Campanero|Tornasola · Reina Eterna
-|Aure · Rey Eterno|Primula · Reina Eterna|Malvo · Rey Eterno (combate 3)|Malvo del linaje Rojo|Alca · Entrenadora (combate 3)|El Arma Definitiva (Alca)
-|Alca · Entrenadora (combate 4)""".replace(chr(10), "").split("|")
+|Aure · Rey Eterno|Primula · Reina Eterna|Malvo · Rey Eterno (combate 3)|Malvo del linaje Rojo|Alca · Entrenadora (combate final)""".replace(chr(10), "").split("|")
 ORDEN = ["Derrota a " + o for o in ORDEN]
 
 def tier(tp):
@@ -103,10 +102,13 @@ for x in fights:
     title = titulo(x, veces, vistas); tp = x["trainerType"]
     nom = "Mirra" if tp == "MIRRA4" else NOMBRE.get(x["name"], x["name"])
     team = [mon(p) for p in x["pokemon"]]
+    if tp in ("ALCAFINAL2", "ALCAFINAL3"):   # las 3 fases del combate final de Alca son UNA sola pelea: una misión con 3 fases
+        out[-1]["fights"].append({"l": "Fase 2 · El Arma Definitiva" if tp == "ALCAFINAL2" else "Fase 3", "team": team}); continue
     img = icon(tp) or f"img/pokemon/{by_n[species[by_internal[x['pokemon'][0]['species']]['id']]['id']]['n']}.png"
     desc = f"{x['name'] if tp == 'MIRRA4' else ttypes[tp]['displayName']} · Nv. {max(p['lv'] for p in team)}"
+    if tp == "ALCAFINAL1": title = "Derrota a Alca · Entrenadora (combate final)"
     out.append({"k": title, "n": nom, "r": desc, "img": img,
-                "fights": [{"l": "", **({"it": [items.get(i, {}).get("name", pretty(i)) for i in x["items"]]} if isinstance(x.get("items"), list) else {}), "team": team}]})
+                "fights": [{"l": "Fase 1" if tp == "ALCAFINAL1" else "", **({"it": [items.get(i, {}).get("name", pretty(i)) for i in x["items"]]} if isinstance(x.get("items"), list) else {}), "team": team}]})
     filas.append(f"  ({q(title)}, {q(desc)}, '10 monedas', {q(tier(tp))}, 10)")
 assert len({b["k"] for b in out}) == len(out), "títulos repetidos"
 assert not [o for o in ORDEN if o not in {b["k"] for b in out}], "títulos del PDF que no existen: " + str([o for o in ORDEN if o not in {b["k"] for b in out}])
