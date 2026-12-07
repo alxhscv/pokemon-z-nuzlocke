@@ -90,7 +90,6 @@ js/shell.js           # pestañas, tema claro/oscuro, menú, skeletons
 js/auth.js            # login/registro, entrada a la run
 js/data.js            # reload(), realtime (recarga única con antirrebote de 300 ms) y render()
 js/casino.js · casino-wallet.js · casino-audio.js · casino-gacha.js · casino-bj.js · casino-bj-rules.js   # Casino: armazón, saldo local, sonido, gacha, blackjack y sus reglas puras (`selfTest()`)
-js/combates.js   # lista «Combates importantes» (desplegable bajo la tabla de Rutas; datos fijos de Fakedex)
 js/jefes.js        # ventana «Detalles» de un jefe: combates con equipo completo (sprite, tipos, nivel, objeto, habilidad, naturaleza, movimientos); lee data/jefes.json
 js/tipos.js      # tabla de tipos, cobertura de equipo y fórmula de daño (autotest: node js/tipos.js)
 js/calc.js       # calculadora de daño (diálogo de la Pokédex)
@@ -343,4 +342,4 @@ La misión «Derrota a X · Regente N» (la primera, no la revancha) va **bordea
 | Alto Mando eterno (postgame) | Tornasola · Aure · Primula · Malvo |
 | Extras | Merlot (Capitán) · Lanto · Olivier (Profesora) · Cornelio (Maestro Monje) · AZ · Ginia · Rosmarino · Urano · EricLostie (el autor) |
 
-Esta lista está también en la web, en Rutas → «Combates importantes» (`js/combates.js`, con el equipo de cada uno). Niveles y ubicaciones no salen en el listado: están en la ficha de cada entrenador (`/z/trainers/<slug>`).
+Niveles y ubicaciones no salen en el listado: están en la ficha de cada entrenador (`/z/trainers/<slug>`).
