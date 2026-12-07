@@ -1,6 +1,7 @@
 import { $, S, byId, dexNo, byName, db, esc, sprite, toast } from "./core.js";
 import { reload } from "./data.js";
 import { ask } from "./dex.js";
+import { items } from "./info.js";
 
 let dialogOwner = null, currentLoc = null;
 
@@ -16,12 +17,28 @@ export function openDialog(entry = null, presetRoute = null, owner = null) {
   $("fLevel").value = entry?.level || "";
   $("fNotes").value = entry?.notes || "";
   $("fShiny").checked = !!entry?.shiny;
+  $("fItem").value = entry?.item || "";
+  $("fAbility").value = entry?.ability || "";
+  $("fNature").value = entry?.nature || "";
+  fillItems();
   $("deleteBtn").classList.toggle("hidden", !entry);
   updatePreview();
   $("entryDialog").showModal();
 }
 
+let dexData = null;
+async function fillItems() {   // lista de objetos y datos de habilidades por especie
+  $("itemList").innerHTML = items().map((x) => `<option value="${esc(x)}">`).join("");
+  dexData ??= await fetch("data/dex.json").then((r) => r.json()).catch(() => ({ s: {} }));
+  fillAbilities();
+}
+function fillAbilities() {
+  const s = dexData?.s[byName.get($("fPokemon").value.trim().toLowerCase())];
+  $("abilityList").innerHTML = s ? [...(s.ab || []), ...(s.ha ? [s.ha] : [])].map((x) => `<option value="${esc(x)}">`).join("") : "";
+}
+
 export function updatePreview() {
+  fillAbilities();
   const id = byName.get($("fPokemon").value.trim().toLowerCase());
   $("pokePreview").innerHTML = id
     ? `<img src="${sprite(id)}" alt=""><span>${esc(byId.get(id).es)} · Nº ${dexNo(id)}</span>`
@@ -38,6 +55,9 @@ export async function saveEntry() {
     level: parseInt($("fLevel").value) || null,
     notes: $("fNotes").value.trim() || null,
     shiny: $("fShiny").checked,
+    item: $("fItem").value.trim() || null,
+    ability: $("fAbility").value.trim() || null,
+    nature: $("fNature").value || null,
     updated_at: new Date().toISOString(),
   };
   const id = $("fId").value;

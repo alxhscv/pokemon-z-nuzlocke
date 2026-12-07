@@ -1,6 +1,7 @@
 import { $, S, byId, esc, sprite } from "./core.js";
 import { best, fmt, mult } from "./tipos.js";
 import { TIPO } from "./mons.js";
+import { itemIcon } from "./info.js";
 
 let MOV = null;   // data/movimientos.json: movimiento (nombre interno) → {n, t, c, p, a, pp, pr, e, k, d}
 // Los 12 Regentes son los líderes de gimnasio: ganar su primer combate da la medalla N (las revanchas no). Título: «Derrota a X · Regente N»
@@ -29,7 +30,7 @@ export async function openBoss(b) {
   const mon = (m) => {
     const p = byId.get(m.id);
     const types = (p?.t || []).map((t) => `<span class="tchip t-${esc(t)}">${TIPO[t] || esc(t)}</span>`).join("");
-    const rows = [["Objeto", m.it], ["Habilidad", m.ab], ["Naturaleza", m.na]].filter(([, v]) => v).map(([k, v]) => `<li><small>${k}</small><b>${esc(v)}</b></li>`).join("");
+    const rows = [["Objeto", m.it, "Ninguno", "i"], ["Habilidad", m.ab, "Al azar", "a"], ["Naturaleza", m.na, "Al azar", "n"]].map(([k, v, d, t]) => `<li><small>${k}</small>${v ? `<b class="gchip" data-info="${t}|${esc(v)}">${t === "i" ? itemIcon(v) : ""}${esc(v)}</b>` : `<b class="none">${d}</b>`}</li>`).join("");
     return `<li class="bmon"><img src="${sprite(m.id)}" alt="" width="64" height="64" loading="lazy" onerror="this.style.visibility='hidden'">
       <div><h4>${esc(p?.es || "???")} <span class="blv">Nv. ${m.lv}</span></h4><span class="tchips">${types}</span>
       <ul class="bstats">${rows}</ul>${fit(m, p?.t || [])}${m.mv?.length ? `<p class="bmoves">${m.mv.map((x) => `<button type="button" class="mvb t-${esc(mv(x).t)}" data-mv="${esc(x)}">${esc(mv(x).n)}</button>`).join("")}</p>` : ""}</div></li>`;

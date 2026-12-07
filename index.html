@@ -353,6 +353,10 @@
       <div class="preview" id="pokePreview"></div>
       <label>Mote<input id="fNickname" placeholder="Opcional" maxlength="20" /></label>
       <label>Nivel<input id="fLevel" type="number" min="1" max="100" placeholder="Lv" /></label>
+      <label>Objeto<input id="fItem" list="itemList" maxlength="40" placeholder="Opcional" autocomplete="off" /></label>
+      <label>Habilidad<input id="fAbility" list="abilityList" maxlength="40" placeholder="Opcional" autocomplete="off" /></label>
+      <label>Naturaleza<select id="fNature"><option value="">—</option><option>Fuerte</option><option>Huraña</option><option>Audaz</option><option>Firme</option><option>Pícara</option><option>Osada</option><option>Dócil</option><option>Plácida</option><option>Agrio</option><option>Floja</option><option>Miedosa</option><option>Activa</option><option>Seria</option><option>Alegre</option><option>Ingenua</option><option>Modesta</option><option>Afable</option><option>Mansa</option><option>Tímida</option><option>Alocada</option><option>Serena</option><option>Amable</option><option>Grosera</option><option>Cauta</option><option>Rara</option></select></label>
+      <datalist id="itemList"></datalist><datalist id="abilityList"></datalist>
       <label class="checkrow"><input type="checkbox" id="fShiny" /><span>Shiny ✨</span></label>
       <label>Notas<textarea id="fNotes" rows="2" maxlength="200" placeholder="Opcional"></textarea></label>
       <input type="hidden" id="fId" />
@@ -443,6 +447,10 @@
   </dialog>
 
   <dialog id="pkDialog" closedby="any" aria-labelledby="pkName"><div class="pkdlg" id="pkBody"></div></dialog>
+
+  <dialog id="infoDialog" closedby="any" aria-label="Información">
+    <div class="movedlg"><div id="infoBody"></div><menu><button type="button" class="btn ghost" id="infoClose">Cerrar</button></menu></div>
+  </dialog>
 
   <dialog id="moveDialog" closedby="any" aria-label="Movimiento">
     <div class="movedlg"><div id="moveBody"></div><menu><button type="button" class="btn ghost" id="moveClose">Cerrar</button></menu></div>

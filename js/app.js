@@ -9,6 +9,7 @@ import { wireMissions } from "./misiones.js";
 import "./combates.js";
 import { wireDex } from "./dex.js";
 import { wireCalc } from "./calc.js";
+import { loadInfo, wireInfo } from "./info.js";
 
 let POKE = [];
 
@@ -17,10 +18,12 @@ init().catch((e) => { console.error(e); toast("No se pudo iniciar la web", true)
 function showIntroState() { $("menuIntroName").textContent = localStorage.getItem("intro") === "0" ? "Desactivada" : "Activada"; }
 
 async function init() {
-  POKE = await fetch("data/pokemon.json").then((r) => r.json()).catch(() => []);
+  const [pk] = await Promise.all([fetch("data/pokemon.json").then((r) => r.json()).catch(() => []), loadInfo()]);
+  POKE = pk;
   for (const p of POKE) { byId.set(p.id, p); byName.set(p.es.toLowerCase(), p.id); byName.set(p.en.toLowerCase(), p.id); }
   wireDex();
   wireCalc();
+  wireInfo();
   wireEvents();
   db.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") resetToAuth(); });
   const { data } = await db.auth.getSession();

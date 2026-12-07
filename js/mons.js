@@ -77,6 +77,7 @@ export function monMark(e) {
   return e.status === "team" ? `<span class="state-mark pokeball" aria-hidden="true"></span>`
     : e.status === "dead" ? `<span class="state-mark" aria-hidden="true">${SVG.dead}</span>` : "";
 }
+import { gearChips } from "./info.js";
 export const TIPO = { electrico: "eléctrico", psiquico: "psíquico", dragon: "dragón" };   // slug → etiqueta con tilde
 export function monInner(e) {
   const p = byId.get(e.pokemon_id);
@@ -87,11 +88,13 @@ export function monInner(e) {
   // «PS» decorativa: la barra refleja el nivel (verde / amarillo / rojo según lo llena que esté)
   const ps = lv ? `<span class="ps"><b>Nv. ${lv}</b><span class="psbar ${lv > 50 ? "hi" : lv > 20 ? "mid" : "lo"}" aria-hidden="true"><i style="width:${lv}%"></i></span></span>` : "";
   const types = (p?.t || []).map((t) => `<span class="tchip t-${esc(t)}">${TIPO[t] || esc(t)}</span>`).join("");   // p.t = tipos (si pokemon.json los trae)
+  const gear = gearChips(e);
   return `<span class="sprite"><span class="dexn">Nº ${dexNo(e.pokemon_id)}</span>${e.shiny ? `<span class="shiny-mark" title="Shiny" aria-label="Shiny">✨</span>` : ""}<img src="${sprite(e.pokemon_id)}" alt="${esc(name)}" width="48" height="48" loading="lazy" onerror="this.style.visibility='hidden'"></span>
     <span class="info">
       <span class="nick">${esc(name)}</span>
       ${types ? `<span class="tchips">${types}</span>` : ""}
       ${sub ? `<span class="sub">${esc(sub)}</span>` : ""}
+      ${gear ? `<span class="gear">${gear}</span>` : ""}
       ${ps}
     </span>`;
 }

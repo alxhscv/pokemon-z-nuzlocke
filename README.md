@@ -57,7 +57,7 @@ pestañas pasan a una **barra inferior fija** y los modales a **hoja inferior** 
 - **Supabase:** MCP conectado a Claude Code. Base de datos al día: 12 tablas con RLS, 82 misiones con sus recompensas (`missions_bosses.sql` ya aplicado) y `is_member` solo para usuarios con sesión. Las funciones `admin_*` comprueban `is_admin()`.
 - **Pendiente (a mano):** activar la protección contra contraseñas filtradas en Supabase → Authentication → Passwords (la API no deja). Opcional: unificar políticas RLS duplicadas en `mission_completions`, `mission_rewards`, `missions` y `route_status` (solo rendimiento).
 - **Sin probar en navegador** (solo `node --check`): las barras de misiones, «Detalles», la ficha de movimiento, la Guía, el selector Pokédex y la pestaña Pokédex (solo probada su lógica con un DOM falso en node). Probar en local (`python -m http.server 8000`, Ctrl+F5 por la caché de `data/jefes.json`) y avisar de lo que falle.
-- **Seguimiento:** sobre las columnas, una tarjeta de **cobertura del equipo** (tipos a los que el equipo es débil en conjunto y tipos que no golpea súper eficaz; solo por tipos, `js/tipos.js`). Al registrar o editar un Pokémon hay casilla **Shiny** (✨ en su tarjeta; columna `entries.shiny`). En el detalle de cada jefe, cada Pokémon rival muestra **¿Cómo voy?** con los 2 mejores de tu equipo por tipos.
+- **Seguimiento:** sobre las columnas, una tarjeta de **cobertura del equipo** (tipos a los que el equipo es débil en conjunto y tipos que no golpea súper eficaz; solo por tipos, `js/tipos.js`). Al registrar o editar un Pokémon hay casilla **Shiny** (✨ en su tarjeta; columna `entries.shiny`) y campos opcionales de **objeto** (lista de `data/info.json`), **habilidad** (sugiere las de la especie) y **naturaleza** (25), que salen como chips en la tarjeta (el objeto con su **icono** de Fakedex) (`entries.item/ability/nature`). **Pulsando** un objeto, habilidad o naturaleza (en tu tarjeta o en el detalle de un jefe) se abre una ventana con su descripción (`js/info.js`; datos en `data/info.json`, generado por `scripts/build_objetos.py`; las naturalezas dicen qué estadística suben y bajan). En el detalle de cada jefe, cada Pokémon rival muestra objeto, habilidad y naturaleza (si el juego no los fija: «Ninguno» / «Al azar») y **¿Cómo voy?** con los 2 mejores de tu equipo por tipos.
 - **Ideas aparcadas:** marcar en la Pokédex los ya capturados; imágenes del PDF de la guía (solo se importó el texto); la guía y Fakedex difieren en nombres de Regentes (versiones distintas del juego).
 
 ## Jefes: Detalles e iconos
@@ -106,6 +106,7 @@ supabase/gacha_ranking.sql # frase de perfil, monedas, gacha y batallas (tablas 
 supabase/intro.sql    # tabla app_settings: interruptor de la intro (lectura pública, escribe el admin)
 supabase/banners.sql  # columna profiles.banner (temas de banner de perfil; seguro de re-ejecutar)
 supabase/shiny.sql    # columna entries.shiny (Pokémon shiny propios; seguro de re-ejecutar)
+supabase/equipo_extra.sql  # columnas entries.item/ability/nature (objeto, habilidad y naturaleza propios)
 supabase/routes.sql   # estados de ruta (sin encuentro / fallido) por jugador (seguro de re-ejecutar)
 supabase/missions_bosses.sql # GENERADO por build_jefes.py: 82 misiones «Derrota a…», una por combate y en el orden del PDF; 10 monedas cada una; reordena sin borrar
 supabase/missions_approval.sql # aprobación del admin: estado pending/approved/rejected, `reward_coins`, RPC `admin_decide_mission` (ingresa las monedas)
@@ -113,6 +114,7 @@ supabase/missions.sql # misiones: 3 tablas + RLS (la recompensa solo es legible 
 supabase/presence.sql # fichaje: tabla `sessions` + funciones clock_ping/clock_out/presence_summary (seguro de re-ejecutar)
 supabase/admin.sql    # permisos de la cuenta admin + función para borrar usuarios (seguro de re-ejecutar)
 scripts/test-ranking.mjs · test-bj-rules.mjs · test-gacha.mjs  # tests sin dependencias: `node scripts/<archivo>.mjs` (imprimen `ok`)
+scripts/build_objetos.py      # genera data/info.json (objetos con icono y descripción, habilidades con descripción) desde Fakedex
 scripts/build_jefes.py        # genera data/jefes.json, data/movimientos.json e img/jefes/ desde Fakedex (un solo HTML con todo el juego incrustado; usa curl y Pillow)
 scripts/build_dex.py          # genera data/dex.json (stats, habilidades, evoluciones, movimientos por nivel/MT/huevo/tutor de las 1018 especies) desde fakedex.es/z/pokemon/bulbasaur, que incrusta todo el juego y `tmMoves`. Necesita curl y data/movimientos.json
 scripts/build_guia.py         # convierte la Guía Oficial (PDF, carpeta PDF/ ignorada por git) en data/guia.json: 77 secciones, ~7.000 párrafos (necesita pdftotext)

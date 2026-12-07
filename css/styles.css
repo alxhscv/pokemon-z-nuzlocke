@@ -1287,7 +1287,7 @@ dialog{overflow-x:hidden;max-height:calc(100dvh - 24px)}
   #entryDialog{width:min(94vw,600px);max-width:600px}
   #entryForm{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;padding:26px}
   #entryForm>*{grid-column:1/-1;min-width:0}
-  #entryForm>label:has(#fNickname),#entryForm>label:has(#fLevel){grid-column:auto}
+  #entryForm>label:has(#fNickname),#entryForm>label:has(#fLevel),#entryForm>label:has(#fItem),#entryForm>label:has(#fAbility),#entryForm>label:has(#fNature){grid-column:auto}
   #entryForm>menu{margin-top:18px}
 }
 
@@ -1348,3 +1348,12 @@ dialog{overflow-x:hidden;max-height:calc(100dvh - 24px)}
   .mtxt h3,.mtxt>p.muted{grid-column:1}
   .mtxt>.mmeta{grid-column:2;grid-row:1/span 2;margin:0;justify-content:flex-start}
 }
+
+/* objeto / habilidad / naturaleza: chips en la tarjeta; «Al azar» atenuado en rivales */
+.mon .gear{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px}
+.gchip{display:inline-flex;align-items:center;gap:3px;cursor:pointer}
+.mon .gear .gchip{font-size:.68rem;padding:0 6px;border-radius:999px;border:1px solid var(--line,currentColor);color:var(--muted);line-height:1.5}
+.mon .gear .gchip:hover,.bstats .gchip:hover{text-decoration:underline}
+.iicon{width:24px;height:24px;image-rendering:pixelated;vertical-align:middle}
+#infoBody h3{display:flex;align-items:center;gap:8px;margin:2px 0 8px}
+.bstats b.none{font-weight:500;color:var(--muted)}
