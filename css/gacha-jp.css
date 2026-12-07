@@ -87,6 +87,10 @@
 .jg-link{justify-self:center;padding:8px 16px;border:2px solid var(--gold);border-radius:999px;background:transparent;color:var(--gold);font-weight:800;cursor:pointer;min-height:40px}
 .jg-link:hover{background:var(--gold);color:var(--ink)}
 .jg-link[hidden]{display:none}
+/* TEMPORAL: quitar el refill */
+.jg-refill-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.jg-refill:disabled{opacity:.5;cursor:wait}
+.jg-refill-tag{padding:2px 8px;border:1px dashed var(--gold);border-radius:6px;color:#f3e6c8cc;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase}
 .jg-prog{display:grid;gap:6px;padding:10px 14px;border:1px dashed #e8b84a88;border-radius:10px}
 .jg-pt{display:flex;justify-content:space-between;font-size:.9rem}.jg-pt b{color:#ffd96a}
 .jg-bar{height:12px;border-radius:999px;background:#000a;border:1px solid #e8b84a88;overflow:hidden}

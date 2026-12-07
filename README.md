@@ -67,6 +67,10 @@ Hay **una misión por combate**, en el **orden del PDF «Orden combates importan
 Todo sale de `python scripts/build_jefes.py`: Fakedex incrusta el juego entero (entrenadores, especies, movimientos, habilidades, objetos) en el HTML de `https://www.fakedex.es/z/trainers`; el script lo extrae sin recorrer 476 fichas. Notas: la habilidad es `abilityIndex` 0-based sobre [normales…, oculta]; la lista de combates y el SQL de misiones salen del mismo script.
 Aviso: la guía (PDF) y Fakedex difieren en nombres de Regentes (guía: Clavelina, Rúpico…; Fakedex: Loto, Rupico…): son versiones distintas del juego. La web sigue a Fakedex (v2.18). El PDF no sirve para los equipos porque el nombre de la especie es una imagen.
 
+## Normas de trabajo
+
+Para desarrollar este proyecto, lo suyo es usar siempre los agentes (pz-logica, pz-interfaz, pz-contenido, pz-revisor), repartiendo los ficheros entre ellos y revisando al final con pz-revisor.
+
 ## Stack
 
 - **Front:** HTML + CSS + JavaScript vanilla (ES modules). Sin framework ni build.
@@ -111,6 +115,7 @@ data/pokemon.json     # 1018 Pokémon de Z {id, es, en, t}
 supabase/schema.sql   # tablas + RLS + realtime + run única (seguro de re-ejecutar: no borra datos; incluye checks e índices)
 supabase/gacha_ranking.sql # frase de perfil, `wallets` (fichas), batallas, `admin_give_coins` y ranking (seguro de re-ejecutar); el Gacha clásico (`gacha_pulls`, `gacha_pull`) ya no se usa
 supabase/album.sql    # tabla `album` (user_id, n, cnt) y RPC `album_pull()` (10 fichas, cromo aleatorio uniforme); ejecutar tras gacha_ranking.sql y missions_approval.sql
+supabase/fichas_refill.sql # TEMPORAL: `fichas_refill()` da 100 fichas (botón de refill del Gacha); se quitará
 supabase/intro.sql    # tabla app_settings: interruptor de la intro (lectura pública, escribe el admin)
 supabase/banners.sql  # columna profiles.banner (temas de banner de perfil; seguro de re-ejecutar)
 supabase/shiny.sql    # columna entries.shiny (Pokémon shiny propios; seguro de re-ejecutar)
@@ -232,6 +237,7 @@ Solo usuarios **autenticados**; el rol `anon` no tiene acceso.
    (opcional, tras el anterior) [`supabase/missions_bosses.sql`](supabase/missions_bosses.sql) — crea 80 misiones de jefes de Z, **una por combate y en el orden del PDF de combates importantes** (Crisanto aparece 6 veces → 6 misiones; cada Regente tiene la suya y la de su revancha). Borra antes las «Derrota a…» que nadie ha completado y no duplica al re-ejecutar. Se regenera con `python scripts/build_jefes.py`.
    (opcional) [`supabase/shiny.sql`](supabase/shiny.sql) y [`supabase/equipo_extra.sql`](supabase/equipo_extra.sql) — columnas `shiny` y `item/ability/nature` de `entries` (sin ellas no se puede guardar un Pokémon).
    8. [`supabase/intro.sql`](supabase/intro.sql) — interruptor de la intro (tabla `app_settings`).
+   9. [`supabase/fichas_refill.sql`](supabase/fichas_refill.sql) — **TEMPORAL:** crea `fichas_refill()`, que da 100 fichas al pulsar «Refill de fichas (+100)» en la pestaña Gacha, porque de momento no hay otra forma de conseguirlas. Para quitarlo: `drop function public.fichas_refill();`, borrar el botón marcado `// TEMPORAL` en `js/casino-gacha.js` y `refillFichas` en `js/api.js`.
 
    La web **asume que todos están aplicados**: ya no avisa si falta alguno (fallaría con el error de Supabase).
 3. **Credenciales:** en [`js/config.js`](js/config.js) (Project URL + anon key, públicas).
@@ -305,6 +311,7 @@ python scripts/build_pokemon_json.py scripts/species_names.csv scripts/species.c
 
 ## Registro de arreglos
 
+- **Refill de fichas TEMPORAL:** botón «Refill de fichas (+100)» en la pestaña Gacha (`supabase/fichas_refill.sql`, hay que ejecutarlo a mano), porque de momento no hay otra forma de conseguir fichas. Se quitará.
 - **Gacha y Álbum nuevos, Casino solo Blackjack, tabla de tipos:** se elimina el Gacha clásico (`js/gacha.js`; `gacha_pulls`/`gacha_pull` sin uso). Nueva pestaña **Gacha** (gachapon japonés, 10 Fichas por cromo) y pestaña **Álbum** (1018 cromos; `supabase/album.sql`, hay que ejecutarlo a mano). Las «Fichas» (`wallets.coins`) se ganan con misiones y combates del Ranking. Botón «?» de la cabecera con la tabla de tipos 18×18. 13 pestañas.
 - **Ancho de página fluido:** `.wrap` llega a 1760 px y las pestañas ya no se quedan en una columna central estrecha. Misiones va **una por línea a todo el ancho**; en pantallas anchas cada fila se reparte en título y nivel · premio, medalla y jugadores · botones, y en móvil se apila. Perfil usa toda la fila, y Ranking (1100 px), Casino (1200 px) y Conectados se alinean a la izquierda como el resto. Los diálogos siguen centrados con su ancho propio.
 - **Temas de la web:** en «Tu perfil», el botón **Tema de la web** abre un menú con una **maqueta de cada tema** (barra, pestañas, tarjeta, botón y barras, pintadas con el CSS del propio tema) para ver cómo queda antes de elegir; al pulsar una tarjeta se aplica al momento y se puede seguir probando. Hay 10 diseños, pensados como una carcasa de Pokédex: un neutro de fondo, un color de marca y un acento, con color vivo solo en botones, bordes y acentos. **Clásico Pokéball** (por defecto, alterna claro/oscuro con el botón) y, con modo fijo, **8 oscuros**: **Kanto** (gris carcasa + rojo Pokéball), **Johto** (marrón + oro viejo), **Hoenn** (azul océano), **Sinnoh** (pizarra + azul hielo), **Teselia** (grafito + naranja apagado), **Kalos** (azul tinta + rosa suave), **Alola** (verde azulado + coral) y **Paldea** (berenjena + morado y naranja); y uno **claro**, **Galar** (blanco + azul acero). Todos cumplen contraste AA (texto ≥ 4,5:1 sobre `--bg` y `--surface`; botón primario con texto blanco ≥ 4,5:1; las cabeceras de columna también). Se guarda en este navegador (`localStorage`). La lista vive en `js/config.js → SKINS` (id, nombre y modo), los colores en `css/themes.css` (selectores `[data-skin][data-theme]`, así sirven también para las maquetas; Clásico en los tokens de `css/styles.css`) y el script de arranque de `index.html` solo recuerda los ids que aparecen en su expresión regular: **al añadir un tema nuevo hay que sumarlo en los tres sitios**. Cada tema fija además `--lens`, `--lens-d`, `--blue` y `--grave` (cabeceras de Caja y Cementerio). Un id guardado que ya no exista vuelve al Clásico.

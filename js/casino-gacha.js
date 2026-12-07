@@ -1,7 +1,7 @@
 // Gacha de cromos del Álbum: cada tirada gasta Fichas (servidor) y da un cromo; la rareza es solo cosmética.
 // Animaciones por rareza en un overlay con un único canvas 2D (se conserva); máquina gachapon en SVG/CSS.
 import { S, monByN, sprite, esc, toast } from "./core.js";
-import { ALBUM_COST, pullAlbum, adminGiveCoins } from "./api.js";
+import { ALBUM_COST, pullAlbum, adminGiveCoins, refillFichas /* TEMPORAL: quitar el refill */ } from "./api.js";
 import { tone, noise, isMuted, setMuted } from "./casino-audio.js";
 import { TIERS, tierOf } from "./casino-gacha-logic.js";
 
@@ -229,6 +229,7 @@ export function mountGacha(root) {
       <div class="jg-ctl">
         <div class="jg-purse"><span class="jg-yen" aria-hidden="true">円</span><div><small>Tus fichas</small><b class="jg-coins">0</b></div>
           <button type="button" class="jg-snd" aria-pressed="false">Sonido</button></div>
+        ${admin ? "" : `<div class="jg-refill-row"><button type="button" class="jg-link jg-refill">Refill de fichas (+100)</button><small class="jg-refill-tag">pruebas · se quitará</small></div>`}<!-- TEMPORAL: quitar el refill -->
         <button type="button" class="jg-spin"><span class="jg-sk" lang="ja">回す</span><span class="jg-sl">GIRAR · <span class="jg-cost">${ALBUM_COST}</span> fichas</span></button>
         <p class="jg-why" role="status"></p>
         <button type="button" class="jg-link jg-go" hidden>Ir a Misiones para ganar fichas</button>
@@ -296,6 +297,14 @@ export function mountGacha(root) {
     if (!amt) return toast("Esa cantidad no vale. Escribe un número.", true);
     try { await adminGiveCoins($(".jg-u").value, amt); $(".jg-a").value = ""; toast("¡Fichas entregadas!", false, true); }
     catch (err) { toast(err.message || "No se pudo", true); }
+  };
+  // TEMPORAL: quitar el refill
+  const rf = $(".jg-refill");
+  if (rf) rf.onclick = async () => {
+    rf.disabled = true;
+    try { S.wallets[S.user.id] = await refillFichas(); render(); toast("+100 fichas", false, true); }
+    catch (err) { toast(err?.message || "No se pudo hacer el refill", true); }
+    finally { rf.disabled = false; }
   };
   render();
 }

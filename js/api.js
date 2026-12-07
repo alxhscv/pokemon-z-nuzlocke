@@ -6,6 +6,16 @@ export { computeRanking } from "./ranking-calc.js";
 // las funciones lanzan Error si fallan; no recargan: lo decide la vista
 const rpc = async (fn, args) => { const { data, error } = await db.rpc(fn, args); if (error) throw new Error(error.message); return data; };
 
+// TEMPORAL (pruebas): +100 fichas; borrar junto con supabase/fichas_refill.sql
+export async function refillFichas() {
+  const { data, error } = await db.rpc("fichas_refill");
+  if (error) {
+    if (/PGRST202|Could not find the function/.test(`${error.code || ""} ${error.message || ""}`)) throw new Error("Falta ejecutar supabase/fichas_refill.sql en Supabase");
+    throw new Error(error.message);
+  }
+  return data;
+}
+
 export async function pullAlbum() {
   const { data, error } = await db.rpc("album_pull");
   if (error) {
