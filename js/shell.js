@@ -3,7 +3,6 @@ import { loadMissions } from "./misiones.js";
 import { renderRanking } from "./ranking.js";
 import { renderGacha } from "./gacha.js";
 import { initCasino } from "./casino.js";
-import { loadGuia } from "./guia.js";
 import { loadDex } from "./pokedex.js";
 import { $, toast } from "./core.js";
 
@@ -18,7 +17,7 @@ export function selectTab(name) {
   if (name === "perfil") fillProfile();
   if (name === "misiones") loadMissions();
   if (name === "ranking") renderRanking();
-  if (name === "guia") loadGuia();
+  if (name === "arena") { const f = $("arenaFrame"); if (!f.src) f.src = f.dataset.src; } // carga perezosa
   if (name === "dex") loadDex();
   if (name === "gacha") { initCasino(); renderGacha(); }
 }

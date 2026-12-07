@@ -185,9 +185,9 @@
           <img class="ticon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/rare-candy.png" alt="" width="30" height="30" onerror="this.style.visibility='hidden'">
           <span>Pokédex</span>
         </button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="guia">
-          <img class="ticon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/exp-share.png" alt="" width="30" height="30" onerror="this.style.visibility='hidden'">
-          <span>Guía</span>
+        <button class="tab" role="tab" aria-selected="false" data-tab="arena">
+          <img class="ticon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/choice-band.png" alt="" width="30" height="30" onerror="this.style.visibility='hidden'">
+          <span>Arena</span>
         </button>
         <button class="tab" role="tab" aria-selected="false" data-tab="perfil">
           <img class="ticon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/master-ball.png" alt="" width="30" height="30" onerror="this.style.visibility='hidden'">
@@ -301,13 +301,9 @@
       </div>
 
       <!-- Perfil -->
-      <div class="panel" id="panel-guia" role="tabpanel" aria-label="Guía" tabindex="0">
-        <header class="panel-head"><h2>Guía</h2><p class="muted">La Guía Oficial de Pokémon Z: historia, rutas, entrenadores, objetos y dónde está cada Pokémon.</p></header>
-        <input id="guiaQ" type="search" placeholder="Busca un Pokémon, objeto, ruta, jefe…" autocomplete="off" aria-label="Buscar en la guía" />
-        <div class="guia">
-          <nav class="guia-nav card" id="guiaNav" aria-label="Secciones de la guía"></nav>
-          <article class="guia-body card" id="guiaBody"></article>
-        </div>
+      <div class="panel" id="panel-arena" role="tabpanel" aria-label="Arena" tabindex="0">
+        <header class="panel-head"><h2>Arena</h2><p class="muted">Combates Pokémon Z con Showdown. <a href="https://pokemonz-showdown.pages.dev/" target="_blank" rel="noopener">Abrir en pestaña nueva</a></p></header>
+        <iframe id="arenaFrame" class="arena-frame" title="Arena Pokémon Z Showdown" data-src="https://pokemonz-showdown.pages.dev/" allow="fullscreen; clipboard-write" referrerpolicy="no-referrer"></iframe>
       </div>
 
       <div class="panel" id="panel-perfil" role="tabpanel" aria-label="Perfil" tabindex="0">

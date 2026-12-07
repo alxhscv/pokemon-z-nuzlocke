@@ -1,4 +1,4 @@
-# PayoLocke Z · Nuzlocke Tracker de Pokémon Z
+﻿# PayoLocke Z · Nuzlocke Tracker de Pokémon Z
 
 Web para seguir **un Nuzlocke compartido** del fan game **Pokémon Z**
 de [LostieFan Games](https://lostiefangames.blogspot.com/p/pokemon-z.html): todo el grupo juega **la
@@ -23,7 +23,7 @@ una **tabla de rutas × jugadores** que muestra **qué capturó cada uno en cada
    - **🎒 Seguimiento** — tus Pokémon en Equipo / Caja / Cementerio, con botones para moverlos.
    - **👥 Payos** — todas las cuentas (avatar, medallas visuales, equipo); clic en una abre su perfil.
    - **Pokédex** — los 1018 Pokémon de Z con buscador (nombre/nº) y filtro por tipo. Cada ficha trae stats base con barras, habilidades (y oculta), evolución clicable, datos (altura, peso, captura, EXP, género…) y movimientos por nivel, MT/MO, huevo y tutor. El botón **«Puede aprender»** busca un movimiento y dice SÍ (y por qué vía), QUIZÁ (solo lo aprende una preevolución) o NO. Datos de Fakedex en `data/dex.json`. El sprite de la ficha **se anima solo al abrirla** (salvo con «reducir movimiento»; pulsarlo lo para o lo reanuda) (Fakedex sirve una tira de frames y se desplaza con CSS `steps`) y el botón **Shiny** de la cabecera pone shiny la cuadrícula (se recuerda en `localStorage`) y el de dentro de la ficha solo cambia el sprite grande de la ficha, y se mantiene al navegar por evoluciones o con ‹ › hasta cerrarla. Animación y shiny se cargan en directo de `assets.fakedex.es`; si fallan, se queda el sprite local. La evolución usa columnas de ancho fijo para que los sprites queden alineados. El botón **Calculadora de daño** (`js/calc.js`) calcula el rango de daño de un movimiento que aprende el atacante contra un defensor (naturaleza neutra, 31 IV, EVs 0 o 252; sin objetos, habilidades ni clima).
-   - **📖 Guía** — la Guía Oficial de Pokémon Z entera (560 págs.) en texto: historia por pueblos y bastiones, rutas, entrenadores, objetos, MTs, Nidos Alfa, legendarios, Megapiedras, Fakemon y dónde encontrar cada Pokémon. Con buscador. Solo texto: las imágenes del PDF no están.
+   - **⚔️ Arena** (icono: Cinta Elección) — [Pokémon Z Showdown](https://pokemonz-showdown.pages.dev/) incrustado en una ventana (iframe, carga al abrir la pestaña) para combatir; enlace para abrirlo aparte.
    - **📋 Misiones** — las crea el admin; el jugador **pide** la recompensa y queda «Pendiente de revisión»; el **admin la acepta o la rechaza** desde «Peticiones pendientes» (anti-trampas). Al aceptar se ingresan las monedas en su cartera del gacha y se revela el premio (guardado en otra tabla con RLS: el servidor no lo entrega antes). Si la rechaza, el jugador puede volver a pedirla.
    - **🟢 Conectados** — **fichaje manual** (botón Fichar entrada/salida, también en la barra superior): solo cuentas horas y sales online si has fichado. Arriba **tu fichaje** (en otro color, con «entrada a las HH:MM» y cronómetro en vivo; el botón pasa a «Fichar salida»); debajo los **conectados ahora** con su tiempo y las **últimas conexiones** de los demás (hace cuánto y cuánto duró). En Payos cada cuenta lleva un punto verde/gris.
    - **⚰️ Cementerio** — muro global con **todos** los caídos (de todos): apodo, de quién era, nivel de
@@ -53,10 +53,10 @@ pestañas pasan a una **barra inferior fija** y los modales a **hoja inferior** 
 ---
 
 ## Estado y próximos pasos (para retomar)
-- **Hecho y subido:** Pokédex de Z (1018, sprites en `img/pokemon/`), selector Pokédex, pestaña Guía, misiones con aprobación del admin, 80 misiones de jefes (una por combate) con «Detalles» y movimientos coloreados con ficha.
+- **Hecho y subido:** Pokédex de Z (1018, sprites en `img/pokemon/`), selector Pokédex, pestaña Arena (Showdown incrustado), misiones con aprobación del admin, 80 misiones de jefes (una por combate) con «Detalles» y movimientos coloreados con ficha.
 - **Supabase:** MCP conectado a Claude Code. Base de datos al día: 12 tablas con RLS, 80 misiones con sus recompensas (`missions_bosses.sql` ya aplicado) y `is_member` solo para usuarios con sesión. Las funciones `admin_*` comprueban `is_admin()`.
 - **Pendiente (a mano):** activar la protección contra contraseñas filtradas en Supabase → Authentication → Passwords (la API no deja). Opcional: unificar políticas RLS duplicadas en `mission_completions`, `mission_rewards`, `missions` y `route_status` (solo rendimiento).
-- **Sin probar en navegador** (solo `node --check`): los chips de objeto/habilidad/naturaleza con su ventana de información, las barras de misiones, «Detalles», la ficha de movimiento, la Guía, el selector Pokédex y la pestaña Pokédex (solo probada su lógica con un DOM falso en node). Probar en local (`python -m http.server 8000`, Ctrl+F5 por la caché de `data/jefes.json`) y avisar de lo que falle.
+- **Sin probar en navegador** (solo `node --check`): los chips de objeto/habilidad/naturaleza con su ventana de información, las barras de misiones, «Detalles», la ficha de movimiento, el selector Pokédex y la pestaña Pokédex (solo probada su lógica con un DOM falso en node). Probar en local (`python -m http.server 8000`, Ctrl+F5 por la caché de `data/jefes.json`) y avisar de lo que falle.
 - **Seguimiento:** sobre las columnas, una tarjeta de **cobertura del equipo** (tipos a los que el equipo es débil en conjunto y tipos que no golpea súper eficaz; solo por tipos, `js/tipos.js`). Al registrar o editar un Pokémon hay casilla **Shiny** (✨ en su tarjeta; columna `entries.shiny`) y campos opcionales de **objeto** (lista de `data/info.json`), **habilidad** (sugiere las de la especie) y **naturaleza** (25), que salen como chips en la tarjeta (el objeto con su **icono** de Fakedex) (`entries.item/ability/nature`). **Pulsando** un objeto, habilidad o naturaleza (en tu tarjeta o en el detalle de un jefe) se abre una ventana con su descripción (`js/info.js`; datos en `data/info.json`, generado por `scripts/build_objetos.py`; las naturalezas dicen qué estadística suben y bajan). En el detalle de cada jefe, cada Pokémon rival muestra objeto, habilidad y naturaleza (si el juego no fija la habilidad: se muestra la única que tiene la especie, o «Al azar · ver», que al pulsarlo lista las posibles con su descripción; objeto sin fijar: «Ninguno»; naturaleza sin fijar: «Al azar») y **¿Cómo voy?** con los 2 mejores de tu equipo por tipos.
 - **Ideas aparcadas:** marcar en la Pokédex los ya capturados; imágenes del PDF de la guía (solo se importó el texto); la guía y Fakedex difieren en nombres de Regentes (versiones distintas del juego).
 
@@ -79,7 +79,7 @@ Inicio/               # splash.jpeg + splash.wav de la intro
 img/logo.png          # logo original de PayoLocke Z (398×399, 189 KB; no se carga en la web)
 img/logo-128.png      # copia de 128×128 para la barra superior y la pantalla de acceso
 img/favicon-64.png    # copia de 64×64 para el favicon (generadas con Pillow; no es dependencia del proyecto)
-index.html            # una página (incluye la intro/telón inline) (login · app con 11 pestañas: rutas/seguimiento/payos/conectados/misiones/cementerio/ranking/gacha/guía/perfil)
+index.html            # una página (incluye la intro/telón inline) (login · app con 11 pestañas: rutas/seguimiento/payos/conectados/misiones/cementerio/ranking/gacha/arena/perfil)
 css/styles.css        # estilos (tokens CSS, tema oscuro por defecto + claro, estética Pokédex)
 css/casino*.css       # estilos del Casino (armazón, gacha, blackjack)
 css/themes.css        # 9 skins además del Clásico (`[data-skin][data-theme]`: solo colores y carcasa; 8 oscuros y Galar claro)
@@ -96,7 +96,6 @@ js/tipos.js      # tabla de tipos, cobertura de equipo y fórmula de daño (auto
 js/calc.js       # calculadora de daño (diálogo de la Pokédex)
 js/casino-gacha-logic.js # configuración y lógica pura del gacha (probabilidades, pity, x10), sin DOM; la prueba es `node scripts/test-gacha.mjs`
 js/pokedex.js    # pestaña «Pokédex»: carga data/dex.json y movimientos (lazy), cuadrícula con filtros, ficha (stats, evolución, movimientos) y «Puede aprender»
-js/guia.js        # pestaña «Guía»: carga data/guia.json (lazy), índice por secciones, buscador sin acentos y sprite junto a cada línea que empieza por un Pokémon
 js/dex.js         # selector «Pokédex» (cuadrícula 1→1018 con sprites, buscador por nombre/número) y `ask()`, la confirmación con estética propia (sustituye a confirm())
 js/rutas.js · mons.js · payos.js · perfil.js · misiones.js · presence.js · dialog.js · ranking.js · gacha.js   # una pestaña/diálogo cada uno
 data/info.json        # objetos {nombre: [id de icono, descripción]} y habilidades {nombre: descripción} (generado por build_objetos.py)
@@ -118,7 +117,6 @@ scripts/test-ranking.mjs · test-bj-rules.mjs · test-gacha.mjs  # tests sin dep
 scripts/build_objetos.py      # genera data/info.json (objetos con icono y descripción, habilidades con descripción) desde Fakedex
 scripts/build_jefes.py        # genera data/jefes.json, data/movimientos.json e img/jefes/ desde Fakedex (un solo HTML con todo el juego incrustado; usa curl y Pillow)
 scripts/build_dex.py          # genera data/dex.json (stats, habilidades, evoluciones, movimientos por nivel/MT/huevo/tutor de las 1018 especies) desde fakedex.es/z/pokemon/bulbasaur, que incrusta todo el juego y `tmMoves`. Necesita curl y data/movimientos.json
-scripts/build_guia.py         # convierte la Guía Oficial (PDF, carpeta PDF/ ignorada por git) en data/guia.json: 77 secciones, ~7.000 párrafos (necesita pdftotext)
 scripts/build_sprites.py       # baja los 1018 sprites de Z de assets.fakedex.es a img/pokemon/ (primer frame, recortado; necesita Pillow)
 scripts/build_pokemon_z.py     # regenera data/pokemon.json desde fakedex.es (nombres, nº y tipos de Z; marca los fan-made). Usa curl y scripts/species_names.csv
 scripts/build_pokemon_json.py  # regenera data/pokemon.json (nombres + tipos `t`) desde los CSV de PokéAPI
