@@ -114,7 +114,7 @@ h4{font-size:var(--fs-md);font-weight:600}
   background:var(--shell);color:var(--shell-ink);border-bottom:3px solid var(--shell-d);
   position:sticky;top:0;z-index:30;box-shadow:0 3px 0 rgba(0,0,0,.35);margin-bottom:6px;
 }
-.wrap{max-width:1280px;margin:0 auto;padding:clamp(16px,3vw,24px) clamp(14px,4vw,24px) 80px}
+.wrap{max-width:1760px;margin:0 auto;padding:clamp(16px,3vw,24px) clamp(14px,3vw,40px) 80px}   /* ancho fluido: en pantallas grandes el contenido aprovecha el espacio en vez de quedarse en una columna central */
 .panel{display:none;margin-top:22px}
 .panel.active{display:block;animation:panel-in .28s var(--ease)}
 @media (prefers-reduced-motion:reduce){.panel.active{animation:none}}
@@ -453,8 +453,7 @@ dialog menu{display:flex;gap:10px;justify-content:flex-end;padding:0;margin:22px
 .switch a{font-weight:800;color:var(--lens-d)}
 
 /* Perfil: tarjeta estrecha a la izquierda; medallas y banners apilados a la derecha */
-.profile-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-5);max-width:1000px;margin-inline:auto;align-items:start}
-#panel-perfil>.panel-head{max-width:1000px;margin-inline:auto}
+.profile-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-5);align-items:start}
 .profile-card{min-width:0;padding:var(--sp-4)}
 .profile-side{display:grid;gap:var(--sp-5);min-width:0}
 @media (max-width:760px){.profile-layout{grid-template-columns:minmax(0,1fr)}}
@@ -611,11 +610,9 @@ select{width:100%;margin-top:6px;padding:10px 12px;border:1px solid var(--line);
 }
 /* centrado en escritorio: nada pegado a la izquierda con medio ancho vacío */
 .missions,.grave-wall,.friends{margin-inline:auto}
-.missions{max-width:1000px}
 .grave-wall>.empty-state,.missions>.empty-state,.friends>.empty-state{grid-column:1/-1}
 .panel .empty-state{padding:36px 12px}
-#panel-misiones>.panel-head,#panel-conectados>*{max-width:1000px;margin-inline:auto}
-#panel-conectados .friends{max-width:1000px}
+#panel-conectados .clock-card{max-width:760px}
 
 
 /* ───────── Diseño Pokédex · cabecera y pestañas ───────── */
@@ -732,7 +729,8 @@ td:not(.addable).c-pending .cs{color:var(--dex)}
 
 
 /* ───────── Ranking y Gacha ───────── */
-#panel-ranking>*,#panel-gacha>*{max-width:900px;margin-inline:auto}
+#panel-ranking>*{max-width:1100px}
+#panel-gacha>*{max-width:1200px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .notice{margin:0 0 var(--sp-4);padding:var(--sp-3) var(--sp-4);border:1px solid var(--line);border-radius:var(--r);background:var(--surface2);color:var(--txt)}
 .notice.warn{border-color:var(--danger);border-left-width:5px}
@@ -1099,7 +1097,7 @@ input[type=search]::-webkit-search-cancel-button,input::-ms-reveal,input::-ms-cl
 @media (max-width:760px){.guia{grid-template-columns:1fr}.guia-nav{max-height:28svh}.guia-body{max-height:none}}
 
 /* misiones en barras */
-.missions{display:flex;flex-direction:column;gap:10px;max-width:900px}
+.missions{display:flex;flex-direction:column;gap:12px}   /* una misión por línea, a todo el ancho */
 .mrow{display:flex;align-items:center;gap:14px;padding:10px 14px;background:var(--surface);border:var(--bw) solid var(--edge);border-radius:var(--r-lg);box-shadow:var(--sh-1)}
 .mrow.done{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 7%,var(--surface))}
 .mico{flex:0 0 64px;width:64px;height:64px;display:grid;place-items:center;background:var(--surface2);border:2px solid #1b1b1b;border-radius:var(--r)}
@@ -1342,3 +1340,11 @@ dialog{overflow-x:hidden;max-height:calc(100dvh - 24px)}
 @media (max-width:640px){.skin-opts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (min-width:641px){#skinDialog{width:min(96vw,900px);max-width:900px}.skin-opts{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .skin-opt .sk-name{flex-direction:column;align-items:flex-start;gap:0}
+
+/* Misiones a todo el ancho: en pantallas anchas la fila se reparte en título · premio y medalla · botones, sin un hueco vacío en medio */
+.mrow{padding:14px 20px;gap:18px}
+@media (min-width:900px){
+  .mtxt{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);column-gap:28px;align-items:center}
+  .mtxt h3,.mtxt>p.muted{grid-column:1}
+  .mtxt>.mmeta{grid-column:2;grid-row:1/span 2;margin:0;justify-content:flex-start}
+}

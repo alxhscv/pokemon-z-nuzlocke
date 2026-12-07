@@ -45,7 +45,7 @@ def mon(p):
 
 # Un combate (tipo de entrenador + versión) = una misión, en orden de aparición. Se descartan los aliados (*ALIAD*) y las versiones 2 y 3 (cambian según tu inicial).
 BOSS = re.compile(r"^(CRISANTO(\d|FINAL)|MELIA(\d|FINAL)|LIDER\d+R?|LOTOFINAL|LYSSON|VOLUS|AZ[123]|ANGELINE|NUBILA\d|WOLFRAM\d|GENOS\d|ACTORMALVO|MALVO1|MALVOFINAL|MIRRA\d|ALCA1|ALCACADUCA|ALCAFINAL\d"
-                  r"|ALTOMANDO\d|ALTOMANDOF\d|CINTIA|MERLOT|GRANMONJE|ROSMARINO|ERIC|LANTO\d|OLIVIER2?|GINIA|URANO)$")
+                  r"|PRIMULATORNASOLA|ALTOMANDO\d|ALTOMANDOF\d|CINTIA|MERLOT|GRANMONJE|ROSMARINO|ERIC|LANTO\d|OLIVIER2?|GINIA|URANO)$")
 # orden: el de Fakedex (≈ historia); los pocos que vienen al principio de la lista se colocan a mano
 ESPECIAL = {"ALCAFINAL1": (1, 0), "ALCAFINAL2": (1, 1), "ALCAFINAL3": (1, 2), "MALVOFINAL": (1, 3), "ALTOMANDOF4": (2, 473.5), "LYSSON": (0, 424), "OLIVIER2": (0, 411), "AZ1": (0, 238.5)}
 def orden(i, x):
@@ -64,6 +64,20 @@ def titulo(x, veces, vistas):
     t = f"Derrota a {nm} · {disp}"
     if veces[nm] > 1: vistas[nm] = vistas.get(nm, 0) + 1; t += f" (combate {vistas[nm]})"
     return t
+
+# Orden de las misiones: el del PDF «Orden combates importantes Pokemon Z Lockepasa» (58 combates). Los que no salen en el PDF (revanchas de Regentes,
+# Olivier, Ginia, Volus, etc.) van detrás, en su orden de siempre. Los títulos («combate N») se calculan antes con el orden de aparición del juego.
+ORDEN = """Crisanto · Rival (combate 1)|Melia · Rival (combate 1)|Canola · Regente 1|Núbila · Alquimista Azoth (combate 1)|Crisanto · Rival (combate 2)|Melia · Rival (combate 2)
+|Hisopo · Regente 2|Malvo · Rey Sombrío (combate 1)|Mirra · Clérigo (combate 1)|Merlot · Capitán|Wolfram · Alquimista Azoth (combate 1)|F3 · Regente 3|Crisanto · Rival (combate 3)
+|Núbila · Alquimista Azoth (combate 2)|Lanto · Monsieur (combate 1)|Mirra · Clérigo (combate 2)|Zafra · Regente 4|Melia · Rival (combate 3)|Alca · Entrenadora (combate 1)
+|Loto · Regente 5|Crisanto · Rival (combate 4)|Genos · Alquimista Azoth|Wolfram · Alquimista Azoth (combate 2)|Belladona · Regente 6|Melia · Rival (combate 4)
+|Lanto · Monsieur (combate 2)|Tileo · Alto Caballero|Drácena · Alta Dama|Narciso · Alto Caballero|Malva · Alta Dama|Áster Zephir · Rey|Áster y Angeline · Reyes
+|Cintia · Entrenadora Prodigiosa|Hibis · Regente 7|Crisanto · Capitán (combate 5)|Anturia · Regente 8|AZ · Hombre Errante|Melia · Molinera (combate 5)|Rupico · Regente 9
+|Cendera · Regente 10|Alca · Entrenadora (combate 2)|Primula y Tornasola · Antiguas Reinas|Siempreviva · Regente 11|Angeline · Entrenadora|Arrayan · Regente 12
+|Lysson · Jefe Flare|Mirra · Clérigo (combate 3)|Mirra · Heraldo del Oro (combate 4)|Malvo · Rey Sombrío (combate 2)|Rosmarino · Campanero|Tornasola · Reina Eterna
+|Aure · Rey Eterno|Primula · Reina Eterna|Malvo · Rey Eterno (combate 3)|Malvo del linaje Rojo|Alca · Entrenadora (combate 3)|El Arma Definitiva (Alca)
+|Alca · Entrenadora (combate 4)""".replace(chr(10), "").split("|")
+ORDEN = ["Derrota a " + o for o in ORDEN]
 
 def tier(tp):
     if re.match(r"LIDER", tp): return "ultra-ball"
@@ -95,6 +109,10 @@ for x in fights:
                 "fights": [{"l": "", **({"it": [items.get(i, {}).get("name", pretty(i)) for i in x["items"]]} if isinstance(x.get("items"), list) else {}), "team": team}]})
     filas.append(f"  ({q(title)}, {q(desc)}, '10 monedas', {q(tier(tp))}, 10)")
 assert len({b["k"] for b in out}) == len(out), "títulos repetidos"
+assert not [o for o in ORDEN if o not in {b["k"] for b in out}], "títulos del PDF que no existen: " + str([o for o in ORDEN if o not in {b["k"] for b in out}])
+pos = lambda i: ORDEN.index(out[i]["k"]) if out[i]["k"] in ORDEN else len(ORDEN) + i
+perm = sorted(range(len(out)), key=pos)
+out = [out[i] for i in perm]; filas = [filas[i] for i in perm]
 # movimientos (los 730 de Z): n nombre, t tipo, c categoría, p potencia, a precisión, pp, pr prioridad, e prob. de efecto, k contacto, d descripción
 json.dump({k: {"n": m["name"], "t": TIPO.get(m["type"], m["type"].lower()), "c": CAT.get(m["category"], m["category"]), "p": m["basePower"], "a": m["accuracy"], "pp": m["pp"], "pr": m["priority"],
              "e": m["effectChance"], "k": "a" in m.get("flags", ""), "d": m.get("description", "")} for k, m in moves.items()},
@@ -103,18 +121,23 @@ json.dump(out, open("data/jefes.json", "w", encoding="utf8"), ensure_ascii=False
 print(len(out), "jefes;", sum(len(b["fights"]) for b in out), "combates;", sum(len(f["team"]) for b in out for f in b["fights"]), "Pokémon;", len(os.listdir("img/jefes")), "iconos")
 
 open("supabase/missions_bosses.sql", "w", encoding="utf8").write("""-- ============================================================
---  Misiones de jefes de Pokémon Z: UNA POR COMBATE, en orden de aparición (rivales, regentes y sus revanchas, villanos, Alto Mando, postgame, extras).
+--  Misiones de jefes de Pokémon Z: UNA POR COMBATE, en el orden del PDF «Orden combates importantes» (los que no salen en él, al final).
 --  GENERADO por scripts/build_jefes.py (no editar a mano). Ejecutar en Supabase → SQL Editor, DESPUÉS de missions.sql y missions_approval.sql.
---  Seguro de re-ejecutar. Primero borra las misiones «Derrota a…» que nadie ha completado (las que tienen peticiones se conservan) y luego inserta las que falten.
+--  Seguro de re-ejecutar y sin borrar lo que ya existe: elimina solo las «Derrota a…» que ya no están en la lista y nadie ha completado,
+--  inserta las que falten y recoloca todas (también las ya completadas) con created_at, que es lo que ordena la web.
 --  Cada una da 10 monedas (se ajusta desde Misiones como admin).
 -- ============================================================
-delete from public.missions m where m.title like 'Derrota a %'
-  and not exists (select 1 from public.mission_completions c where c.mission_id = m.id);
-
 with src(ord, title, descr, rtext, ritem, rcoins) as (
   select row_number() over (), * from (values
-""" + ",\n".join(filas) + """
+""" + (",%s" % chr(10)).join(filas) + """
   ) v(title, descr, rtext, ritem, rcoins)
+), del as (
+  delete from public.missions m where m.title like 'Derrota a %'
+    and not exists (select 1 from src where src.title = m.title)
+    and not exists (select 1 from public.mission_completions c where c.mission_id = m.id)
+), upd as (
+  update public.missions m set created_at = now() - interval '1 day' + src.ord * interval '1 second'
+  from src where m.title = src.title
 ), ins as (
   insert into public.missions (title, description, created_at)
   select title, descr, now() - interval '1 day' + ord * interval '1 second' from src
