@@ -95,6 +95,7 @@ export const PITY = 30;   // tiradas hasta legendario asegurado (igual que supab
 export const SHINY_ODDS = 100;   // probabilidad shiny: 1 entre N (igual que supabase/album.sql)
 export const MARKET_MAX_PRICE = 100000;
 export const MARKET_MAX_LISTINGS = 20;
+export const QUICKSELL = { normal: 2, legend: 5, shiny: 30, shinyLegend: 60 };   // fichas por copia en venta rapida; debe coincidir con market_quicksell de supabase/album.sql
 export const ALBUM_COST = 10;   // fichas por tirada (el servidor aplica el mismo precio, supabase/album.sql)
 
 // Temas de la web (Perfil). El CSS de cada uno vive en css/themes.css (html[data-skin]); "clasico" = sin skin y con botón claro/oscuro.

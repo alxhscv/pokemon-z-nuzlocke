@@ -1,8 +1,9 @@
 // Gacha de cromos del Álbum: cada tirada gasta Fichas (servidor) y da un cromo; la rareza es solo cosmética.
 // Animaciones por rareza en un overlay con un único canvas 2D (se conserva); máquina gachapon en SVG/CSS.
 import { S, monByN, sprite, esc, toast } from "./core.js";
+import { QUICKSELL } from "./config.js";
 import { ALBUM_COST, ALBUM_COST10, PITY, SHINY_ODDS, pullAlbum, pullAlbum10, adminGiveCoins, refillFichas /* TEMPORAL: quitar el refill */ } from "./api.js";
-import { tone, noise, bell, isMuted, setMuted } from "./casino-audio.js";
+import { tone, noise, bell, shinyFanfare, isMuted, setMuted } from "./casino-audio.js";
 import { TIERS, tierOf } from "./casino-gacha-logic.js";
 
 const RAIN = ["#ff4f4f", "#ffb400", "#fff04f", "#4fff7a", "#4fc8ff", "#b04fff", "#ff4fd8"];
@@ -92,7 +93,7 @@ const el = (cls, html = "", st) => { const d = document.createElement("div"); d.
 const wait = (st, ms) => new Promise((res) => setTimeout(() => { if (!st.dead) res(); }, ms)); // tras saltar nunca resuelve: la secuencia queda huérfana
 const put = (st, cls, css = "", life = 3000) => { const d = el(cls); d.style.cssText = css; st.fxl.append(d); setTimeout(() => d.remove(), life); return d; };
 const flash = (st, col = "#fff") => { if (!st.reduced) put(st, "cg-flash", `--f:${col}`, 700); };
-const shake = (st, lvl) => { if (st.reduced) return; st.stage.classList.remove("cg-sh1", "cg-sh2"); void st.stage.offsetWidth; st.stage.classList.add("cg-sh" + lvl); setTimeout(() => st.stage.classList.remove("cg-sh" + lvl), 700); };
+const shake = (st, lvl) => { if (st.reduced) return; const o = st.ov; o.classList.remove("cg-sh1", "cg-sh2"); void o.offsetWidth; o.classList.add("cg-sh" + lvl); clearTimeout(st.shT); st.shT = setTimeout(() => o.classList.remove("cg-sh" + lvl), 700); }; // en .cg-ov: .cg-stage ya anima el glitch y ambas animaciones se pisaban
 const tag = (st, text, cls) => { const w = el("cg-word " + cls); w.setAttribute("aria-hidden", "true"); [...text].forEach((ch, i) => { const s = document.createElement("span"); s.textContent = ch; s.style.animationDelay = i * (st.reduced ? 0 : 110) + "ms"; w.append(s); }); st.fxl.append(w); return w; };
 function showCard(st, r) {
   st.slot.innerHTML = `<div class="cg-pop cg-p${r.tier}">${cardHTML(r)}</div>`;
@@ -172,14 +173,22 @@ async function split(st) { // la pantalla se parte en diagonal con un tajo de lu
   noise({ dur: .25, hz: 1800, vol: .25 }); tone({ f: 1400, to: 200, dur: .3, type: "sawtooth", vol: .08 }); await wait(st, 450);
 }
 function ink(st) { for (let i = 0; i < 3; i++) put(st, "cg-ink", `--y:${18 + i * 30 + rand(-6, 6)}%;--a:${rand(-9, 9) + (i % 2 ? 6 : -6)}deg;animation-delay:${i * .14}s`, 2200); }
+// SHINY: cielo dorado/arcoíris, onda expansiva múltiple, lluvia de estrellas, destellos, doble flash y sacudida; sonido propio. Todo con wait(): saltar la corta al instante.
 async function shinySeq(st, cx, cy) {
-  const { W, H } = st.fx.size(), R = st.reduced, cols = ["#fff", GOLD, "#fff2b0", "#7de8ff", "#ff9dd8"];
-  put(st, "cg-sweep", "", 1900); flash(st, "#fff6c8"); shake(st, 1);
+  const { W, H } = st.fx.size(), R = st.reduced, cols = ["#fff", GOLD, "#fff2b0", "#7de8ff", "#ff9dd8"], ring = ["#fff0a0", "#ff9dd8", "#7de8ff", "#9dff6a", GOLD];
+  st.shiny = true; st.stage.classList.add("cg-shiny"); shinyFanfare(R);
+  put(st, "cg-sweep", "", 1900); flash(st, "#fff6c8"); shake(st, 2);
+  for (let i = 0; i < (R ? 1 : 5); i++) put(st, "cg-shock", `--c:${ring[i]};animation-delay:${i * .16}s`, 1700);
   const k = kanji(st, "色違い", "cg-kj-s"); tag(st, "SHINY!", "cg-w3 cg-shyw");
-  const star = (n, x, y, sz) => st.fx.add(n, (j) => ({ x: x ?? rand(0, W), y: y ?? rand(0, H), vx: rand(-25, 25), vy: rand(-25, 25), life: rand(.7, 1.2), c: cols[j % 5], size: sz ?? rand(4, 9), star: true, vr: rand(-3, 3), drag: .4 }));
-  star(10, cx, cy, 14);
-  for (let i = 0; i < (R ? 1 : 9); i++) { star(3); bell({ f: 1319 * 2 ** (i / 6), dur: .5, vol: .07 }); await wait(st, 110); }
-  bell({ f: 1568, dur: 2, vol: .13 }); bell({ f: 2093, dur: 1.6, vol: .09, at: .1 }); star(16, cx, cy, 10);
+  st.fx.add(24, (j) => ({ x: cx, y: cy, vx: rand(-420, 420), vy: rand(-420, 420), life: rand(.8, 1.4), c: cols[j % 5], size: rand(7, 14), star: true, vr: rand(-4, 4), drag: 1.4 }));
+  const t0 = performance.now(); let i = 0;
+  while (!R && performance.now() - t0 < 2300) { // lluvia de estrellas + destellos en cruz
+    st.fx.add(5, (j) => ({ x: rand(0, W), y: -12, vx: rand(-30, 30), vy: rand(140, 320), g: 120, life: (H + 40) / 260 + .6, c: cols[j % 5], size: rand(5, 11), star: true, vr: rand(-4, 4) }));
+    if (i % 3 === 0) put(st, "cg-glint", `left:${rand(5, 95)}%;top:${rand(5, 90)}%;--s:${rand(.6, 1.6)}`, 900);
+    if (i === 6) { flash(st, "#fff"); shake(st, 1); st.fx.burst(cx, cy, 80, cols, 520, 1.2, { star: true, size: 6 }); }
+    i++; await wait(st, 90);
+  }
+  if (R) st.fx.burst(cx, cy, 30, cols, 200, 1, { star: true });
   await wait(st, R ? 150 : 500); k.classList.add("fade");
 }
 async function stamp(st) { // sello rojo 保証発動 con golpe
@@ -202,7 +211,7 @@ async function grand(st, r, cx, cy) {
   if (big && !st.reduced) { st.fx.scale = .25; await wait(st, 260); st.fx.scale = 1; }
   await REVEAL[r.tier](st, r, cx, cy);
   if (r.tier >= 2 || r.shiny) put(st, "cg-bands", `--c:${r.tier >= 4 ? "#ff9dd8" : r.shiny ? "#fff2b0" : TIERS[r.tier].color}`, 4500);
-  if (big) ink(st);
+  if (big && !r.shiny) ink(st);
   if (!r.shiny && KJ[r.tier]) kanji(st, KJ[r.tier], "cg-kj-t" + r.tier);
   if (r.shiny) await shinySeq(st, cx, cy);
   if (r.forced) await stamp(st);
@@ -231,9 +240,9 @@ function openOv(label, opener) {
   btnSkip.onclick = () => { st.dead = true; skip(); }; btnClose.onclick = () => close();
   btnSkip.focus();
   async function finish(summary, paint) {
-    st.dead = true; st.fx.clear(); st.fxl.innerHTML = ""; st.aura.classList.remove("on"); st.stage.className = "cg-stage";
+    st.dead = true; st.fx.clear(); st.fx.scale = 1; clearTimeout(st.shT); ov.classList.remove("cg-sh1", "cg-sh2"); st.fxl.innerHTML = ""; st.aura.classList.remove("on"); st.stage.className = "cg-stage" + (st.shiny ? " cg-shiny" : "");
     st.stage.querySelectorAll(".cg-zoom").forEach((n) => n.remove());
-    paint();
+    try { paint(); } catch (e) { console.error(e); }
     ov.querySelector(".cg-sr").textContent = summary;
     finished = true; btnSkip.hidden = true; btnClose.hidden = false; btnClose.focus();
     await closeP;
@@ -253,7 +262,7 @@ async function play(r, opener) {
     showCard(st, r); await wait(st, st.reduced ? 50 : 700);
   })();
   await Promise.race([seq.catch(() => {}), skipP]); // un fallo de la secuencia no debe dejar el overlay abierto
-  await finish(`Obtuviste ${sum(r)}`, () => showCard(st, r));
+  await finish(`Obtuviste ${sum(r)}`, () => { if (!st.cardShown) showCard(st, r); }); // si la carta ya salió no se rehace (repetía la animación de entrada)
 }
 
 // ---------- tirada x10: tambor, abanico de cápsulas, aperturas ascendentes y gran final con el mejor cromo ----------
@@ -261,7 +270,12 @@ const cellHTML = (r, i) => `<div class="cg-cell${r.tier >= 4 ? " cg-m" : ""}" st
 function mini(st, cell, tier, shiny) { // versión reducida de REVEAL para Épico+ que no es el mejor
   const b = cell.getBoundingClientRect(), s = st.stage.getBoundingClientRect(), x = b.left - s.left + b.width / 2, y = b.top - s.top + b.height / 2, col = TIERS[tier].color;
   st.fx.burst(x, y, 24 + tier * 18, [col, "#fff"], 260 + tier * 60, .8); flash(st, col); shake(st, tier >= 3 ? 2 : 1); sfxImpact(tier);
-  if (shiny) { st.fx.add(8, (j) => ({ x, y, vx: rand(-160, 160), vy: rand(-160, 160), life: .9, c: ["#fff", GOLD, "#7de8ff"][j % 3], size: 7, star: true, vr: rand(-3, 3), drag: 1 })); bell({ f: 1760, dur: 1, vol: .09 }); }
+  if (shiny) { // mini-secuencia shiny: onda doble, fuente de estrellas, destellos y campanillas ascendentes
+    cell.classList.add("cg-shn"); shinyFanfare(true);
+    if (!st.reduced) for (let i = 0; i < 2; i++) put(st, "cg-shock cg-mini", `left:${x}px;top:${y}px;--c:${i ? "#7de8ff" : "#fff0a0"};animation-delay:${i * .15}s`, 1200);
+    st.fx.add(30, (j) => ({ x, y, vx: rand(-260, 260), vy: rand(-420, -80), g: 420, life: rand(.8, 1.3), c: ["#fff", GOLD, "#7de8ff", "#ff9dd8"][j % 4], size: rand(6, 11), star: true, vr: rand(-4, 4) }));
+    for (let i = 0; i < (st.reduced ? 0 : 3); i++) put(st, "cg-glint", `left:${x + rand(-60, 60)}px;top:${y + rand(-70, 70)}px;--s:${rand(.5, 1)}`, 900);
+  }
 }
 async function play10(items, opener) {
   const sorted = [...items].sort((a, b) => score(a) - score(b)), best = sorted[sorted.length - 1], nNew = items.filter((r) => r.isNew).length;
@@ -283,11 +297,12 @@ async function play10(items, opener) {
       const r = sorted[i]; cells[i].classList.add("op"); cells[i].scrollIntoView({ block: "center", inline: "nearest" });
       tone({ f: 440 * 2 ** (i / 7), dur: .22, type: "triangle", vol: .15 }); noise({ dur: .08, hz: 3500, vol: .08 });
       if (r.tier >= 2 || r.shiny) mini(st, cells[i], r.tier, r.shiny); else if (!R) st.fx.burst(cells[i].getBoundingClientRect().left - sb.left + 30, cells[i].getBoundingClientRect().top - sb.top + 40, 10, [TIERS[r.tier].color], 150, .5);
-      await wait(st, R ? 50 : 170 + (r.tier >= 2 || r.shiny ? 150 : 0));
+      await wait(st, R ? 50 : 170 + (r.tier >= 2 || r.shiny ? 150 : 0) + (r.shiny ? 450 : 0));
     }
     // 4) final: pausa dramática, se oscurece el resto y el mejor llena la pantalla con su animación completa
     grid.classList.add("cg-dim"); st.stage.classList.add("cg-beat"); cells[cells.length - 1].scrollIntoView({ block: "center" });
-    for (let k = 0; k < (R ? 1 : 3); k++) { tone({ f: 70, to: 50, dur: .18, vol: .3 + k * .05 }); tone({ f: 62, to: 45, dur: .16, vol: .25, at: .2 }); await wait(st, R ? 100 : 420 - k * 60); }
+    const long = best.tier >= 3 && best.shiny; // recorta esperas para no pasar de ~13 s
+    for (let k = 0; k < (R ? 1 : 3); k++) { tone({ f: 70, to: 50, dur: .18, vol: .3 + k * .05 }); tone({ f: 62, to: 45, dur: .16, vol: .25, at: .2 }); await wait(st, R ? 100 : (420 - k * 60) * (long ? .7 : 1)); }
     st.stage.classList.remove("cg-beat");
     grid.style.opacity = 0; await wait(st, R ? 50 : 200);
     await charge(st, best, cx, cy, 500); await grand(st, best, cx, cy);
@@ -297,8 +312,8 @@ async function play10(items, opener) {
     if (best.tier < 2 && !best.shiny) { const w = tag(st, "当たり！", "cg-w3 cg-atari"); w.lang = "ja"; }
     tone({ f: 988, dur: .5, vol: .2 }); tone({ f: 1319, dur: .7, vol: .2, at: .12 });
     for (let k = 0; k < (R ? 1 : 6); k++) { st.fx.add(8, (j) => ({ x: rand(0, W), y: -10, vx: rand(-40, 40), vy: rand(100, 300), g: 380, life: (H + 40) / 340 + 1, c: j % 3 ? GOLD : "#ff9db8", size: 3, rect: true, vr: rand(-8, 8) })); await wait(st, 90); }
-    if (best.tier >= 3) for (let k = 0; k < (R ? 1 : 3); k++) { st.fx.burst(rand(W * .15, W * .85), rand(H * .1, H * .5), 70, [RAIN[k % 7], "#fff"], 300, 1.3, { g: 160 }); tone({ f: rand(600, 1400), to: 200, dur: .25, vol: .08 }); await wait(st, 150); }
-    await wait(st, R ? 100 : 400);
+    if (best.tier >= 3) for (let k = 0; k < (R ? 1 : long ? 2 : 3); k++) { st.fx.burst(rand(W * .15, W * .85), rand(H * .1, H * .5), 70, [RAIN[k % 7], "#fff"], 300, 1.3, { g: 160 }); tone({ f: rand(600, 1400), to: 200, dur: .25, vol: .08 }); await wait(st, 150); }
+    await wait(st, R ? 100 : long ? 200 : 400);
   })();
   await Promise.race([seq.catch(() => {}), skipP]); // un fallo de la secuencia no debe dejar el overlay abierto
   await finish(`Obtuviste ${nNew} ${nNew === 1 ? "nuevo" : "nuevos"}${items.some((r) => r.shiny) ? ", con shiny" : ""}${items.some((r) => r.forced) ? ", garantía activada" : ""}; mejor: ${sum(best)}`, () => { const c = build(true); c.forEach((e) => e.classList.add("op")); });
@@ -330,6 +345,22 @@ const TORII = `<svg class="jg-torii" viewBox="0 0 120 100" aria-hidden="true" fi
 const KANJI = ["普通", "珍しい", "叙事", "伝説", "神話"];
 const PETALS = Array.from({ length: 9 }, (_, i) => `<i style="--x:${(i * 11 + 4) % 100}%;--d:${9 + (i * 5) % 7}s;--w:${-i * 1.7}s;--s:${.7 + (i % 3) * .25}"></i>`).join("");
 
+// ---------- probabilidades (cuotas calculadas con TIERS/tierOf sobre los TOTAL cromos) ----------
+function oddsHTML() {
+  const cnt = TIERS.map(() => 0); for (let n = 1; n <= TOTAL; n++) cnt[tierOf(monByN(n)?.id ?? n)]++;
+  const leg = cnt[3] + cnt[4], pc = (k) => (k / TOTAL * 100).toFixed(2).replace(".", ",") + " %", Q = QUICKSELL;
+  return `<h3 id="jgOddsT">Probabilidades</h3>
+  <ul class="jg-ol"><li><b>Cada cromo:</b> 1 entre ${TOTAL} por tirada (${pc(1)}). Todos tienen la misma probabilidad; la rareza es solo estética.</li>
+  <li><b>Shiny:</b> 1 de cada ${SHINY_ODDS} (${(100 / SHINY_ODDS).toFixed(2).replace(".", ",")} %), independiente del cromo.</li>
+  <li><b>Garantía 保証:</b> tras ${PITY} tiradas seguidas sin Legendario o Mítico, la siguiente lo es seguro.</li>
+  <li><b>Legendario o Mítico:</b> aprox. ${pc(leg)} por tirada (${leg} de ${TOTAL}), sin contar la garantía.</li>
+  <li><b>Coste:</b> x1 = ${ALBUM_COST} fichas · x10 = ${ALBUM_COST10} fichas.</li></ul>
+  <table class="jg-ot"><caption>Cuota por rareza</caption><thead><tr><th scope="col">Rareza</th><th scope="col">Cromos</th><th scope="col">Probabilidad</th></tr></thead><tbody>${TIERS.map((t, i) => `<tr style="--c:${t.color}"><th scope="row">${esc(t.name)}</th><td>${cnt[i]} / ${TOTAL}</td><td>${pc(cnt[i])}</td></tr>`).join("")}</tbody></table>
+  <h4>Venta rápida (por copia repetida)</h4>
+  <ul class="jg-ol"><li>Normal: ${Q.normal} fichas · Legendario/Mítico: ${Q.legend}</li><li>Shiny: ${Q.shiny} fichas · Shiny Legendario/Mítico: ${Q.shinyLegend}</li></ul>
+  <button type="button" class="btn primary jg-odds-x">Cerrar</button>`;
+}
+
 // ---------- panel ----------
 let ui = null;  // { render } una vez montado
 export const refreshGacha = () => ui?.render();
@@ -347,7 +378,7 @@ export function mountGacha(root) {
     <div class="jg-title"><span class="jg-kana" lang="ja">ガチャ</span><span class="jg-lat">GACHA</span><p>Gira la manivela y consigue cromos para tu Álbum</p></div>
     <span class="jg-hanko jg-h1" aria-hidden="true">運</span>
     <div class="jg-cartela">
-      <div class="jg-mach" aria-hidden="false">${MACHINE}<div class="jg-cap" hidden><i class="jg-ch"></i><i class="jg-cb"></i><b class="jg-spark"></b></div></div>
+      <div class="jg-mw"><button type="button" class="jg-odds" aria-label="Ver probabilidades" aria-haspopup="dialog">?</button><div class="jg-mach" aria-hidden="false">${MACHINE}<div class="jg-cap" hidden><i class="jg-ch"></i><i class="jg-cb"></i><b class="jg-spark"></b></div></div></div>
       <div class="jg-ctl">
         <div class="jg-purse"><span class="jg-yen" aria-hidden="true">円</span><div><small>Tus fichas</small><b class="jg-coins">0</b></div>
           <button type="button" class="jg-snd" aria-pressed="false">Sonido</button></div>
@@ -363,17 +394,21 @@ export function mountGacha(root) {
     </div>
   </header>
   <div class="cg-sr jg-sr" aria-live="polite"></div>
+  <dialog class="jg-odds-dlg" aria-labelledby="jgOddsT"><div class="jg-odds-b"></div></dialog>
   ${ADM}
   <section class="jg-sec"><h3><span lang="ja">最近</span> Últimos cromos de esta sesión</h3><div class="jg-strip"></div></section>
   <section class="jg-sec"><h3><span lang="ja">色違い</span> Shiny, garantía y repetidos</h3>
     <ul class="jg-rules"><li><b>Shiny:</b> cualquier cromo puede salir shiny (1 de cada ${SHINY_ODDS}); se ve con su color alternativo y una estrella ★.</li>
-    <li><b>Garantía 保証:</b> cada tirada sin Legendario ni Mítico llena la barra; al llegar a ${PITY}, la siguiente es Legendario o Mítico seguro.</li>
+    <li><b>Garantía 保証:</b> tras ${PITY} tiradas seguidas sin Legendario/Mítico, la siguiente es garantizada.</li>
     <li><b>Repetidos:</b> salen con «×N». Los que te sobren puedes venderlos en el Mercado. <button type="button" class="jg-link jg-mk">Ir al Mercado</button></li></ul></section>
   <section class="jg-sec"><h3><span lang="ja">希少度</span> Rareza</h3><p class="jg-note">La rareza es solo estética (todos los cromos tienen la misma probabilidad) y se ve en el color de la cápsula antes de abrirla.</p>
     <ul class="jg-rar">${TIERS.map((t, i) => `<li style="--c:${t.color}"><span class="jg-k" lang="ja">${KANJI[i]}</span><b>${esc(t.name)}</b></li>`).join("")}</ul></section>
   </div>`;
   const $ = (s) => root.querySelector(s), mach = $(".jg-mach"), spin = $(".jg-spin"), spin10 = $(".jg-spin10"), capEl = $(".jg-cap");
   const nav = (tab) => document.querySelector(`[data-tab="${tab}"]`)?.click();
+  const od = $(".jg-odds-dlg");
+  $(".jg-odds").onclick = () => { $(".jg-odds-b").innerHTML = oddsHTML(); od.showModal(); od.querySelector(".jg-odds-x").focus(); };
+  od.addEventListener("click", (e) => { if (e.target === od || e.target.closest(".jg-odds-x")) od.close(); }); // Esc lo cierra el propio <dialog>
   $(".jg-mk").onclick = () => nav("mercado"); $(".jg-go").onclick = () => nav("misiones"); $(".jg-alb").onclick = () => nav("album");
   const snd = $(".jg-snd"), sndUp = () => { snd.textContent = isMuted() ? "Sonido: no" : "Sonido: sí"; snd.setAttribute("aria-pressed", String(isMuted())); };
   snd.onclick = () => { setMuted(!isMuted()); sndUp(); }; sndUp();

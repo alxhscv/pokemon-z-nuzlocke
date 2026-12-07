@@ -70,7 +70,7 @@ begin
   insert into gacha_pity(user_id) values (uid) on conflict do nothing;
   select pity into p from gacha_pity where user_id = uid for update;
   k := floor(random() * 1018)::int + 1;
-  forced := (p + 1 >= pity_max) and not (k = any(leg));
+  forced := (p >= pity_max) and not (k = any(leg));  -- tras pity_max tiradas sin Legendario+ (p = pity_max), la siguiente es Legendario+ garantizado
   if forced then k := leg[1 + floor(random() * array_length(leg, 1))::int]; end if;
   np := case when k = any(leg) then 0 else p + 1 end;
   update gacha_pity set pity = np where user_id = uid;
@@ -141,7 +141,7 @@ create index if not exists market_seller_idx on public.market (seller_id) where 
 
 alter table public.market enable row level security;
 drop policy if exists market_read on public.market;
-create policy market_read on public.market for select to authenticated using (true);
+create policy market_read on public.market for select to authenticated using (status = 'active' or seller_id = (select auth.uid()) or buyer_id = (select auth.uid()) or public.is_admin());
 revoke all on public.market from anon, authenticated;
 grant select on public.market to authenticated;
 
@@ -200,6 +200,33 @@ begin
   update market set status = 'sold', buyer_id = uid, closed_at = now() where id = p_id;
   return jsonb_build_object('coins', bal, 'n', m.n, 'shiny', m.shiny, 'is_new', fresh);
 end $$;
+
+-- venta rapida: vende p_qty copias repetidas al sistema a precio fijo (siempre queda 1 copia)
+create or replace function public.market_quicksell(p_n int, p_shiny boolean, p_qty int)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := (select auth.uid());
+  -- duplicado de _do_pull (Legendario+); si cambia hay que actualizar ambos
+  leg constant int[] := array[144,145,146,150,151,243,244,245,249,250,251,377,378,379,380,381,382,383,384,385,386,480,481,482,483,484,485,486,487,488,489,490,491,492,493,494,638,639,640,641,642,643,644,645,646,647,648,649,716,717,718,719,720,721,785,786,787,788,789,790,791,792,801,802,807,808,809,888,889,890,893,898,1017];
+  c int; s int; have int; unit int; gained int; bal int;
+begin
+  if uid is null or not exists (select 1 from players where user_id = uid) then raise exception 'solo los jugadores pueden vender'; end if;
+  if p_n is null or p_n not between 1 and 1018 or p_shiny is null or p_qty is null or p_qty not between 1 and 99 then raise exception 'datos no validos'; end if;
+  select cnt, shiny_cnt into c, s from album where user_id = uid and n = p_n for update;
+  have := case when p_shiny then coalesce(s, 0) else coalesce(c, 0) end;
+  if p_qty > have - 1 then raise exception 'sin copia repetida'; end if;
+  -- precios por copia (< coste de tirada 10 en normales no legendarios); deben coincidir con QUICKSELL de js/config.js
+  unit := case when p_shiny then (case when p_n = any(leg) then 60 else 30 end) else (case when p_n = any(leg) then 5 else 2 end) end;
+  gained := unit * p_qty;
+  update album set cnt = cnt - case when p_shiny then 0 else p_qty end, shiny_cnt = shiny_cnt - case when p_shiny then p_qty else 0 end
+   where user_id = uid and n = p_n;
+  insert into wallets(user_id) values (uid) on conflict do nothing;
+  update wallets set coins = coins + gained where user_id = uid returning coins into bal;
+  return jsonb_build_object('coins', bal, 'gained', gained, 'sold', p_qty);
+end $$;
+
+revoke all on function public.market_quicksell(int, boolean, int) from public, anon;
+grant execute on function public.market_quicksell(int, boolean, int) to authenticated;
 
 revoke all on function public.market_list(int, boolean, int) from public, anon;
 revoke all on function public.market_cancel(bigint) from public, anon;

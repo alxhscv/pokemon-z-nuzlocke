@@ -156,3 +156,16 @@
 .jg-ch-i img.cg-strip{object-fit:cover;object-position:left center}
 .jg-st{position:absolute;top:-4px;right:-2px;text-decoration:none;color:#ffd96a;text-shadow:0 0 6px #ffb400,0 0 2px #000;font-size:1rem}
 @media (prefers-reduced-motion:reduce){.jg-pity.hot .jg-pbar i{animation:none}}
+
+/* botón "?" de probabilidades y su diálogo */
+.jg-mw{position:relative}
+.jg-odds{position:absolute;z-index:3;top:2px;right:2px;width:40px;height:40px;border-radius:50%;border:2px solid var(--gold);background:#12090bf0;color:var(--gold);font-weight:900;font-size:1.2rem;cursor:pointer;box-shadow:0 0 10px #0008}
+.jg-odds:hover,.jg-odds:focus-visible{background:var(--gold);color:var(--ink)}
+.jg-odds-dlg{width:min(94vw,480px);max-height:88vh;overflow:auto;padding:18px;border:3px double var(--gold);border-radius:12px;background:#1b0d0d;color:var(--paper)}
+.jg-odds-dlg::backdrop{background:#000a}
+.jg-odds-dlg h3,.jg-odds-dlg h4{margin:0 0 8px}.jg-odds-dlg h4{margin-top:14px}
+.jg-ol{margin:0 0 10px;padding-left:18px;display:grid;gap:4px}
+.jg-ot{width:100%;border-collapse:collapse;font-size:.9rem}.jg-ot caption{text-align:left;font-weight:800;padding:4px 0}
+.jg-ot th,.jg-ot td{text-align:left;padding:4px 8px;border-bottom:1px solid #e8b84a44}
+.jg-ot tbody th{color:var(--c);border-left:6px solid var(--c)}
+.jg-odds-x{margin-top:14px}

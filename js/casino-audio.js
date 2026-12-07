@@ -33,3 +33,12 @@ export function noise({ dur = .1, vol = .2, at = 0, hz = 2000, q = 1 } = {}) {
 export function bell({ f = 880, dur = 1.6, vol = .12, at = 0 } = {}) {
   [[1, 1], [2.76, .45], [5.4, .22]].forEach(([k, v]) => tone({ f: f * k, dur: dur / k ** .35, vol: vol * v, at }));
 }
+// shiny: arpegio pentatónico ascendente de campanillas + destellos agudos y brillo de ruido; short = versión corta (x10 / reduced-motion)
+export function shinyFanfare(short = false) {
+  const P = [0, 4, 7, 12, 16, 19, 24];
+  P.slice(0, short ? 4 : P.length).forEach((s, i) => bell({ f: 880 * 2 ** (s / 12), dur: 1.2, vol: .07, at: i * .11 }));
+  if (short) return;
+  for (let i = 0; i < 8; i++) tone({ f: 3000 + Math.random() * 2500, dur: .12, vol: .03, at: .8 + i * .1 });
+  noise({ dur: 1.4, hz: 7000, vol: .05, q: 4 });
+  bell({ f: 2093, dur: 2.6, vol: .12, at: .85 }); bell({ f: 3136, dur: 2.2, vol: .08, at: .95 });
+}

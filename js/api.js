@@ -35,7 +35,8 @@ const item = (x) => ({ n: x.n, shiny: x.shiny, isNew: x.is_new, forced: x.forced
 export async function pullAlbum() { const d = await call("album_pull"); return { ...item(d), pity: d.pity, coins: d.coins }; }
 export async function pullAlbum10() { const d = await call("album_pull10"); return { items: d.items.map(item), pity: d.pity, coins: d.coins }; }
 export const marketList = (n, shiny, price) => call("market_list", { p_n: n, p_shiny: shiny, p_price: price });
-export const marketCancel = (id) => call("market_cancel", { p_id: id });
+export const marketQuicksell = (n, shiny, qty) => call("market_quicksell", { p_n: n, p_shiny: shiny, p_qty: qty });
+export const marketCancel= (id) => call("market_cancel", { p_id: id });
 export async function marketBuy(id) { const d = await call("market_buy", { p_id: id }); return { coins: d.coins, n: d.n, shiny: d.shiny, isNew: d.is_new }; }
 export const adminGiveCoins = (uid, amount) => rpc("admin_give_coins", { uid, amount });
 export const adminRecordBattle = (winnerUid, loserUid, note) => rpc("admin_record_battle", { winner: winnerUid, loser: loserUid, note: note || null });

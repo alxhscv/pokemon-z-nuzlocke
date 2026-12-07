@@ -1,5 +1,5 @@
 import { $, S, byId, sprite, dexNo, esc } from "./core.js";
-import { cardImg, openSell, own } from "./mercado.js";
+import { cardImg, openSell, own, quickSell } from "./mercado.js";
 import { TIERS, tierOf } from "./casino-gacha-logic.js";
 
 const f = { mode: "all", tier: -1, q: "" };
@@ -24,6 +24,8 @@ export function renderAlbum() {
   root.onclick = (e) => {
     const sv = e.target.closest("[data-sell]");
     if (sv) return openSell(+sv.dataset.sell);
+    const qs = e.target.closest("[data-qs]");
+    if (qs) return quickSell(+qs.dataset.qs, qs.dataset.sh === "1");
     const m = e.target.closest("[data-mode]"), t = e.target.closest("[data-tier]");
     if (m) f.mode = m.dataset.mode;
     else if (t) f.tier = f.tier === +t.dataset.tier ? -1 : +t.dataset.tier;
@@ -50,7 +52,7 @@ function grid(have, hv) {
     if (!n) return `<div class="al-card miss" aria-label="Nº ${dexNo(p.id)}, sin conseguir"><span class="al-no">Nº ${dexNo(p.id)}</span><b class="al-q">?</b></div>`;
     const i = tierIdx(p.id), t = TIERS[i] || TIERS[0];
     const sh = n.s > 0, tot = n.c + n.s;
-    return `<div class="al-card got${i >= 2 ? " holo" : ""}${sh ? " shiny" : ""}" style="--tc:${esc(t.color)}" title="${esc(t.name)}"><span class="al-no">Nº ${dexNo(p.id)}</span>${sh ? `<i class="al-star" aria-label="Shiny">★</i>` : ""}${tot > 1 ? `<em class="al-n">×${tot}${sh ? ` ★×${n.s}` : ""}</em>` : ""}${cardImg(p, sh)}<span class="al-name">${esc(p.es)}</span>${n.c > 1 || n.s > 1 ? `<button type="button" class="al-sell" data-sell="${p.n}">Vender</button>` : ""}</div>`;
+    return `<div class="al-card got${i >= 2 ? " holo" : ""}${sh ? " shiny" : ""}" style="--tc:${esc(t.color)}" title="${esc(t.name)}"><span class="al-no">Nº ${dexNo(p.id)}</span>${sh ? `<i class="al-star" aria-label="Shiny">★</i>` : ""}${tot > 1 ? `<em class="al-n">${[n.c > 0 ? `×${n.c}` : "", n.s > 0 ? `★×${n.s}` : ""].filter(Boolean).join(" ")}</em>` : ""}${cardImg(p, sh)}<span class="al-name">${esc(p.es)}</span>${n.c > 1 || n.s > 1 ? `<button type="button" class="al-sell" data-sell="${p.n}">Vender</button>` : ""}${[[n.c, 0], [n.s, 1]].filter(([q]) => q > 1).map(([, s]) => `<button type="button" class="al-sell" data-qs="${p.n}" data-sh="${s}">${s ? "★ " : ""}Venta rápida</button>`).join("")}</div>`;
   }).join("");
   $("alEmpty").hidden = out.length > 0;
 }

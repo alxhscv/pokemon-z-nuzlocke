@@ -131,7 +131,8 @@
 .cg-kj{position:absolute;inset:0;display:grid;place-items:center;font:900 clamp(7rem,38vmin,30rem)/1 "Yu Mincho","Hiragino Mincho ProN",serif;white-space:nowrap;color:transparent;-webkit-text-stroke:.5vmin #ffc83a;text-shadow:0 0 6vmin #ffb400;opacity:0;animation:cgKj 1.1s cubic-bezier(.2,1.3,.4,1) forwards;pointer-events:none}
 .cg-kj-t2,.cg-kj-t3{font-size:clamp(5rem,28vmin,22rem)}.cg-kj-t4{-webkit-text-stroke-color:#ff4fd8;text-shadow:0 0 6vmin #b04fff,0 0 2vmin #fff;font-size:clamp(4rem,22vmin,18rem)}
 .cg-kj-s{-webkit-text-stroke-color:#fff;background:linear-gradient(90deg,#ff4f4f,#ffb400,#fff04f,#4fff7a,#4fc8ff,#b04fff,#ff4fd8);-webkit-background-clip:text;background-clip:text;font-size:clamp(5rem,26vmin,20rem)}
-.cg-kj.fade{transition:opacity 1s;animation:none;opacity:.22;filter:blur(2px)}
+.cg-kj.fade{animation:cgKjF 1s forwards}
+@keyframes cgKjF{from{opacity:.5;filter:none}to{opacity:.22;filter:blur(2px)}}
 @keyframes cgKj{0%{opacity:0;transform:scale(2.6);filter:blur(14px)}60%{opacity:.95;transform:scale(.96);filter:blur(0)}100%{opacity:.5;transform:scale(1)}}
 .cg-bands{position:absolute;left:50%;top:50%;width:200vmax;height:200vmax;margin:-100vmax;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--c) 45%,transparent) 0 4deg,transparent 4deg 14deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 40%);mask:radial-gradient(circle,#000 0,transparent 40%);animation:cgBand 9s linear infinite reverse,cgFadeIn .6s}
 @keyframes cgBand{to{transform:rotate(360deg)}}
@@ -139,6 +140,18 @@
 .cg-sweep{position:absolute;inset:-20% -50%;background:linear-gradient(105deg,transparent 35%,rgba(255,79,79,.5) 42%,rgba(255,200,58,.6) 47%,rgba(255,255,255,.9) 50%,rgba(79,255,122,.5) 53%,rgba(79,200,255,.5) 58%,transparent 65%);mix-blend-mode:screen;transform:translateX(-60%);animation:cgSweep 1.3s ease-in-out forwards}
 @keyframes cgSweep{to{transform:translateX(60%)}}
 .cg-shyw{top:auto;bottom:12%;font-size:clamp(2.4rem,11vw,6rem);filter:drop-shadow(0 0 18px #fff) drop-shadow(0 0 30px #ffb400)}
+/* SHINY: cielo dorado/arcoíris, destellos, barrido holográfico en la carta */
+.cg-stage.cg-shiny{background:#1a1030}
+.cg-stage.cg-shiny .cg-bg{opacity:1}
+.cg-shiny .cg-bg::before{content:"";position:absolute;left:50%;top:50%;width:170vmax;height:170vmax;margin:-85vmax;background:conic-gradient(#ffdf70,#ff9dd8,#7de8ff,#9dff6a,#ffdf70,#ff9dd8,#7de8ff,#9dff6a,#ffdf70);opacity:.5;-webkit-mask:radial-gradient(circle,#000 0,transparent 60%);mask:radial-gradient(circle,#000 0,transparent 60%);animation:cgSky 12s linear infinite,cgFadeIn 1s}
+@keyframes cgSky{to{transform:rotate(360deg)}}
+.cg-shock.cg-mini{width:12vmin;height:12vmin;margin:-6vmin}
+.cg-glint{position:absolute;width:12vmin;height:12vmin;margin:-6vmin;pointer-events:none;opacity:0;background:radial-gradient(circle,#fff 0,transparent 14%),linear-gradient(#0000 46%,#fff 50%,#0000 54%),linear-gradient(90deg,#0000 46%,#fff 50%,#0000 54%);filter:drop-shadow(0 0 6px #fff);animation:cgGlint .8s ease-out forwards}
+@keyframes cgGlint{0%{opacity:0;transform:scale(0) rotate(0)}40%{opacity:1;transform:scale(var(--s)) rotate(45deg)}100%{opacity:0;transform:scale(0) rotate(90deg)}}
+.cg-sh::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(105deg,transparent 30%,rgba(255,79,79,.45) 40%,rgba(255,224,90,.55) 46%,rgba(255,255,255,.85) 50%,rgba(79,255,122,.45) 54%,rgba(79,200,255,.5) 60%,transparent 70%);mix-blend-mode:screen;transform:translateX(-130%);animation:cgHoloS 2.6s ease-in-out .3s infinite}
+@keyframes cgHoloS{45%,100%{transform:translateX(130%)}}
+.cg-cell.cg-shn{animation:cgShnC 1s ease-out}
+@keyframes cgShnC{0%{filter:brightness(3)}100%{filter:none}}
 /* sello de garantía */
 .cg-stamp{position:absolute;right:8%;bottom:16%;z-index:7;display:grid;place-items:center;padding:.4em .8em;border:.6vmin solid #e0242b;outline:.3vmin solid #e0242b;outline-offset:.5vmin;border-radius:.6vmin;color:#e0242b;background:rgba(255,240,230,.92);font:900 clamp(1.8rem,9vmin,4.5rem)/1.1 "Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.08em;transform:rotate(-8deg);animation:cgStamp .45s cubic-bezier(.3,1.6,.5,1) both;text-shadow:none}
 .cg-stamp small{font:800 .22em var(--sans,sans-serif);letter-spacing:.3em}
@@ -161,7 +174,8 @@
   .cg-aura.on{animation-duration:.4s!important}
   .cg-card{transition:none}
   .cg-cam .cg-bg,.cg-beat .cg-vig,.cg-card::after,.cg-bands,.cg-sweep,.cg-kj,.cg-ink,.cg-stamp,.cg-shock,.cg-capsule{animation:none!important}
-  .cg-kj{opacity:.4}.cg-ink,.cg-sweep,.cg-shock,.cg-capsule{display:none}
+  .cg-kj{opacity:.4}.cg-ink,.cg-sweep,.cg-shock,.cg-capsule,.cg-glint{display:none}
+  .cg-shiny .cg-bg::before,.cg-sh::before,.cg-cell.cg-shn{animation:none!important}.cg-sh::before{display:none}
   .cg-drum,.cg-orb,.cg-cell.fall .cg-cp,.cg-cell.op .cg-cp,.cg-cell.op .cg-fc{animation:none!important}
   .cg-cell.fall .cg-cp{opacity:1}.cg-cell.op .cg-cp{opacity:0}.cg-cell.op .cg-fc{opacity:1}
 }

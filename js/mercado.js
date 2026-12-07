@@ -1,11 +1,13 @@
 import { $, S, byId, sprite, dexNo, esc, toast } from "./core.js";
 import { ask } from "./dex.js";
-import { marketList, marketCancel, marketBuy, MARKET_MAX_PRICE, MARKET_MAX_LISTINGS } from "./api.js";
+import { marketList, marketCancel, marketBuy, MARKET_MAX_PRICE, MARKET_MAX_LISTINGS, marketQuicksell } from "./api.js";
+import { QUICKSELL } from "./config.js";
+import { tierOf } from "./casino-gacha-logic.js";
 import { renderAlbum } from "./album.js";
 
 const SB = "https://assets.fakedex.es/fakedex/z/sprites/Battlers/";
 const f = { sub: "buy", q: "", shiny: false, sort: "new" };
-let dirty = true, byN = null, busy = false;
+let byN = null, busy = false;
 const pk = (n) => { if (!byN) byN = new Map([...byId.values()].map((p) => [p.n, p])); return byN.get(n); };
 export const own = (v) => (typeof v === "number" ? { c: v, s: 0 } : v || { c: 0, s: 0 });
 const nf = (x) => Number(x).toLocaleString("es");
@@ -20,20 +22,24 @@ export function cardImg(p, shiny, px = 72) {
     : `<img src="${l}" alt="" width="${px}" height="${px}" loading="lazy">`;
 }
 
+// precio por copia en venta rápida (Legendario+ = tier 3 o 4, derivado de TIERS/tierOf; el servidor aplica la misma tabla)
+export const quickPrice = (n, shiny) => { const L = tierOf(pk(n)?.id ?? n) >= 3, Q = QUICKSELL; return shiny ? (L ? Q.shinyLegend : Q.shiny) : (L ? Q.legend : Q.normal); };
 const myListings = () => (S.market || []).filter((m) => m.seller_id === uid());
 const rep = () => [...(S.album || new Map())].map(([n, v]) => [n, own(v)]).filter(([, v]) => v.c >= 2 || v.s >= 2).sort((a, b) => a[0] - b[0]);
 
 export function renderMercado() {
   const root = $("mercadoRoot");
   if (!root) return;
-  if (!$("panel-mercado").classList.contains("active")) { dirty = true; return; }
-  dirty = false;
+  if (!$("panel-mercado").classList.contains("active")) return;
   const mine = myListings(), coins = S.wallets?.[uid()] ?? 0;
   root.innerHTML = `<div class="mk-head"><div class="mk-purse"><span class="mk-lantern" aria-hidden="true">市</span><div><small>Tus fichas</small><b>${COIN}${nf(coins)}</b></div></div>
     <div class="mk-tabs" role="group" aria-label="Secciones del Mercado">${[["buy", "Comprar"], ["sell", "Vender"], ["mine", `Mis anuncios (${mine.length})`]].map(([k, l]) => `<button type="button" data-sub="${k}" aria-pressed="${f.sub === k}">${l}</button>`).join("")}</div></div>
     ${S.isAdmin ? `<p class="mk-note">Modo exhibición: el admin ve el mercado pero no puede comprar ni vender.</p>` : ""}
     <div id="mkBody"></div><p class="visually-hidden" id="mkLive" aria-live="polite"></p>`;
   root.onclick = (e) => {
+    const qa = e.target.closest("[data-qsall]"), qs = e.target.closest("[data-qs]");
+    if (qa) return quickSellAll();
+    if (qs) return quickSell(+qs.dataset.qs, qs.dataset.sh === "1");
     const s = e.target.closest("[data-sub]"), b = e.target.closest("[data-buy]"), c = e.target.closest("[data-cancel]"), v = e.target.closest("[data-sell]");
     if (s) { f.sub = s.dataset.sub; renderMercado(); }
     else if (b) buy(+b.dataset.buy);
@@ -61,11 +67,12 @@ function body() {
     $("mkSh").onchange = (e) => { f.shiny = e.target.checked; body(); };
     $("mkSort").onchange = (e) => { f.sort = e.target.value; body(); };
   } else if (f.sub === "sell") {
-    const r = rep(), n = myListings().length;
-    el.innerHTML = `<p class="muted">Solo se venden repetidos: siempre te quedas con una copia. Anuncios activos: <b>${n} / ${MARKET_MAX_LISTINGS}</b>.</p><div class="mk-grid">${r.map(([k, v]) => {
+    const r = rep(), n = myListings().length, bulk = r.reduce((a, [, v]) => a + (v.c - 1 >= 1 ? 1 : 0), 0);
+    el.innerHTML = `${bulk ? `<p><button type="button" class="btn ghost" data-qsall="1"${admin ? " disabled" : ""}>Vender todos los repetidos normales</button> <small class="muted">Los shiny nunca entran aquí.</small></p>` : ""}<p class="muted">Solo se venden repetidos: siempre te quedas con una copia. Anuncios activos: <b>${n} / ${MARKET_MAX_LISTINGS}</b>.</p><div class="mk-grid">${r.map(([k, v]) => {
       const p = pk(k); if (!p) return "";
       return [[0, v.c], [1, v.s]].filter(([, q]) => q >= 2).map(([sh, q]) => `<div class="mk-card${sh ? " sh" : ""}">${sh ? `<i class="mk-star" aria-label="Shiny">★</i>` : ""}<span class="mk-no">Nº ${dexNo(p.id)}</span>${cardImg(p, sh)}<span class="mk-name">${esc(p.es)}</span><small class="mk-by">${sh ? "★ " : ""}×${q} copias</small>
-        <button type="button" class="btn primary" data-sell="${k}" data-sh="${sh}"${admin ? " disabled" : ""}>Vender</button></div>`).join("");
+        <button type="button" class="btn primary" data-sell="${k}" data-sh="${sh}"${admin ? " disabled" : ""}>Vender</button>
+        <button type="button" class="btn ghost" data-qs="${k}" data-sh="${sh}"${admin ? " disabled" : ""}>Venta rápida (${nf((q - 1) * quickPrice(k, sh))})</button></div>`).join("");
     }).join("")}</div>${r.length ? "" : `<p class="mk-empty">No tienes cromos repetidos. Gira el Gacha para conseguir copias de sobra.</p>`}`;
   } else {
     const mine = myListings();
@@ -89,7 +96,7 @@ async function buy(id) {
   try {
     const r = await marketBuy(id);
     S.wallets[uid()] = r.coins;
-    const v = own(S.album.get(r.n)); S.album.set(r.n, r.shiny ? { c: v.c, s: v.s + 1 } : { c: v.c + 1, s: v.s });
+    const al = (S.album ||= new Map()), v = own(al.get(r.n)); al.set(r.n, r.shiny ? { c: v.c, s: v.s + 1 } : { c: v.c + 1, s: v.s });
     S.market = S.market.filter((x) => x.id !== id);
     toast(`${p.es}${r.shiny ? " ★" : ""} añadido a tu álbum${r.isNew ? " (¡nuevo!)" : ""}`, false, true);
     done(); say(`Compra hecha: ${p.es}`);
@@ -97,11 +104,44 @@ async function buy(id) {
   busy = false;
 }
 
+// venta rápida: vende las copias sobrantes (deja 1) al sistema; el servidor admite 1..99 por llamada
+async function runQuick(items) {
+  busy = true; S.pulling = true; let gained = 0, sold = 0;
+  try {
+    for (const [n, sh] of items) {
+      let left = (sh ? own(S.album?.get(n)).s : own(S.album?.get(n)).c) - 1;
+      while (left > 0) {
+        const r = await marketQuicksell(n, sh, Math.min(left, 99)), al = (S.album ||= new Map()), v = own(al.get(n));
+        (S.wallets ||= {})[uid()] = r.coins; gained += r.gained; sold += r.sold; left -= r.sold;
+        al.set(n, sh ? { c: v.c, s: v.s - r.sold } : { c: v.c - r.sold, s: v.s });
+      }
+    }
+  } catch (e) { toast(e.message || "No se pudo vender", true); }
+  busy = false; S.pulling = false; document.dispatchEvent(new Event("gacha-done"));   // data.js recarga álbum y fichas
+  if (sold) { toast(`Vendidas ${sold} ${sold === 1 ? "copia" : "copias"}: +${nf(gained)} fichas`, false, true); say(`Venta rápida: ${sold} copias, ${gained} fichas`); }
+  done();
+}
+export async function quickSell(n, shiny = false) {
+  const p = pk(n), q = (shiny ? own(S.album?.get(n)).s : own(S.album?.get(n)).c) - 1;
+  if (S.isAdmin || busy || !p || q < 1) return;
+  if (!(await ask(`¿Vender ${q} ${q === 1 ? "copia" : "copias"} de ${p.es}${shiny ? " ★ shiny" : ""} por ${nf(q * quickPrice(n, shiny))} fichas? Te quedas con 1.`, "Vender"))) return;
+  if (!busy) await runQuick([[n, shiny]]);
+}
+async function quickSellAll() {
+  if (S.isAdmin || busy) return;
+  const l = rep().filter(([, v]) => v.c >= 2), copies = l.reduce((a, [, v]) => a + v.c - 1, 0), total = l.reduce((a, [k, v]) => a + (v.c - 1) * quickPrice(k, false), 0);
+  if (!copies) return;
+  if (!(await ask(`¿Vender ${copies} copias repetidas normales de ${l.length} cromos por ${nf(total)} fichas? Te quedas con 1 de cada y los shiny no se tocan.`, "Vender todo"))) return;
+  if (!busy) await runQuick(l.map(([k]) => [k, false]));
+}
+
 async function cancel(id) {
   if (busy) return;
   busy = true;
   try {
     await marketCancel(id);
+    const m = S.market.find((x) => x.id === id);
+    if (m) { const al = (S.album ||= new Map()), v = own(al.get(m.n)); al.set(m.n, m.shiny ? { c: v.c, s: v.s + 1 } : { c: v.c + 1, s: v.s }); }
     S.market = S.market.filter((x) => x.id !== id);
     toast("Anuncio cancelado", false, true); done(); say("Anuncio cancelado");
   } catch (e) { toast(e.message || "No se pudo cancelar", true); }
@@ -127,6 +167,7 @@ export function openSell(n, shiny = false) {
     busy = true; $("mkSellOk").disabled = true;
     try {
       const r = await marketList(n, sh, price);
+      const al = (S.album ||= new Map()), cur = own(al.get(n)); al.set(n, sh ? { c: cur.c, s: Math.max(0, cur.s - 1) } : { c: Math.max(0, cur.c - 1), s: cur.s });
       (S.market ||= []).push({ id: r.id, seller_id: uid(), n, shiny: sh, price, created_at: new Date().toISOString() });
       d.close(); toast(`${p.es} puesto a la venta por ${nf(price)} fichas`, false, true); done(); say("Anuncio publicado");
     } catch (e) { err.textContent = e.message || "No se pudo publicar"; }
