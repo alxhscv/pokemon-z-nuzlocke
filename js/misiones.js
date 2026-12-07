@@ -1,6 +1,8 @@
-import { $, S, confetti, db, esc, itemTag, toast } from "./core.js";
+import { MEDALS } from "./config.js";
+import { $, S, confetti, db, esc, hasMedal, itemTag, medalImg, toast } from "./core.js";
+import { reload } from "./data.js";
 import { ask } from "./dex.js";
-import { openBoss, wireBoss } from "./jefes.js";
+import { medalOf, openBoss, wireBoss } from "./jefes.js";
 
 // ===================== misiones =====================
 // La recompensa vive en otra tabla (mission_rewards) con RLS: el servidor solo la entrega al completar la misión.
@@ -40,17 +42,18 @@ export function renderMissions() {
     const reward = rw
       ? `<span class="mrw open">${rw.reward_item ? itemTag(rw.reward_item) : ""}${esc(rw.reward_text)}</span>`
       : `<span class="mrw locked">${LOCK}Premio oculto hasta que te lo acepten</span>`;
-    const boss = bosses.get(m.title);
+    const boss = bosses.get(m.title), mn = medalOf(m.title);
+    const medal = mn ? `<span class="mrw medalrw" title="Al aceptarla recibes la Medalla ${mn}"><img src="${medalImg(MEDALS[mn - 1])}" alt="" width="20" height="20" onerror="this.style.visibility='hidden'">Medalla ${mn}</span>` : "";
     const ico = boss ? `<img src="${esc(boss.img)}" alt="" width="64" height="64" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'mfallback'}))">` : `<span class="mfallback"></span>`;
     const action = S.isAdmin ? `<button type="button" class="btn ghost" data-edit="${esc(m.id)}">Editar</button>`
       : done ? `<span class="done-tag">Completada</span>`
       : s === "pending" ? `<span class="wait-tag">Pendiente</span>`
       : `<button type="button" class="btn primary" data-done="${esc(m.id)}" data-retry="${s === "rejected" ? 1 : 0}">${s === "rejected" ? "Reintentar" : "Aceptar"}</button>`;
     const desc = (m.description || "").split(". Equipo:")[0];   // el equipo se ve en «Detalles»
-    return `<article class="mrow${done ? " done" : ""}">
+    return `<article class="mrow${done ? " done" : ""}${mn ? " gym" : ""}">
       <span class="mico">${ico}</span>
       <div class="mtxt"><h3>${esc(m.title)}</h3>${desc ? `<p class="muted">${esc(desc)}</p>` : ""}
-        <p class="mmeta">${reward}<span class="muted">${n} jugador${n === 1 ? "" : "es"} la ${n === 1 ? "completó" : "completaron"}</span>${s === "rejected" && !S.isAdmin ? `<span class="no-tag">Rechazada</span>` : ""}</p></div>
+        <p class="mmeta">${reward}${medal}<span class="muted">${n} jugador${n === 1 ? "" : "es"} la ${n === 1 ? "completó" : "completaron"}</span>${s === "rejected" && !S.isAdmin ? `<span class="no-tag">Rechazada</span>` : ""}</p></div>
       <div class="mbtns">${boss ? `<button type="button" class="btn" data-boss="${esc(m.title)}">Detalles</button>` : ""}${action}</div>
     </article>`;
   }).join("") || `<div class="empty-state">${itemTag("tm-normal")}<span>${S.isAdmin ? "Aún no hay misiones. Crea la primera." : "No hay misiones por ahora."}</span></div>`;
@@ -66,13 +69,23 @@ export async function completeMission(id, retry = false) {
   await loadMissions();
   toast("Petición enviada. Espera a que el admin la revise.", false, true);
 }
+// medalla del Regente derrotado, en la partida actual del jugador (el admin puede editar `players`, ver supabase/admin.sql); si ya la tenía no hace nada
+async function grantMedal(m, uid) {
+  const n = medalOf(m?.title), pl = n && S.players.find((p) => p.user_id === uid);
+  if (!pl || hasMedal(pl.badges, n)) return null;
+  const { error } = await db.from("players").update({ badges: (pl.badges || 0) | (1 << (n - 1)) }).eq("id", pl.id);
+  if (error) { toast("Misión aceptada, pero no se pudo dar la medalla: " + error.message, true); return null; }
+  return n;
+}
 export async function decideMission(mid, uid, approve) {
   const m = missions.find((x) => x.id === mid);
   if (!approve && !(await ask(`¿Rechazar la petición de «${m?.title || "esta misión"}»? El jugador podrá volver a pedirla.`, "Rechazar"))) return;
   const { error } = await db.rpc("admin_decide_mission", { mid, uid, approve });
   if (error) return toast(error.message, true);
+  const n = approve ? await grantMedal(m, uid) : null;   // los Regentes dan además su medalla
   await loadMissions();
-  toast(approve ? "Petición aceptada. Monedas entregadas." : "Petición rechazada.", false, approve);
+  toast(approve ? `Petición aceptada. Monedas entregadas.${n ? ` Medalla ${n} entregada.` : ""}` : "Petición rechazada.", false, approve);
+  if (n) { confetti(); reload(); }
 }
 export function openMission(m = null) {
   missionId = m?.id || null;

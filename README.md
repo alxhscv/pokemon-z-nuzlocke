@@ -22,7 +22,7 @@ una **tabla de rutas × jugadores** que muestra **qué capturó cada uno en cada
    - **🗺️ Rutas** — matriz rutas × jugadores agrupada por zonas (plegables), con estado por casilla (**pendiente / sin encuentro / fallido / capturado**, clic en tu casilla para cambiarlo), progreso por jugador y del grupo, marca de tu siguiente ruta y filtros (pendientes, fallidas, solo mías).
    - **🎒 Seguimiento** — tus Pokémon en Equipo / Caja / Cementerio, con botones para moverlos.
    - **👥 Payos** — todas las cuentas (avatar, medallas visuales, equipo); clic en una abre su perfil.
-   - **Pokédex** — los 1018 Pokémon de Z con buscador (nombre/nº) y filtro por tipo. Cada ficha trae stats base con barras, habilidades (y oculta), evolución clicable, datos (altura, peso, captura, EXP, género…) y movimientos por nivel, MT/MO, huevo y tutor. El botón **«Puede aprender»** busca un movimiento y dice SÍ (y por qué vía), QUIZÁ (solo lo aprende una preevolución) o NO. Datos de Fakedex en `data/dex.json`. El sprite de la ficha **se anima solo al abrirla** (salvo con «reducir movimiento»; pulsarlo lo para o lo reanuda) (Fakedex sirve una tira de frames y se desplaza con CSS `steps`) y el botón **Shiny** de la cabecera pone shiny la cuadrícula (se recuerda en `localStorage`) y el de dentro de la ficha solo cambia el sprite grande de la ficha, y se mantiene al navegar por evoluciones o con ‹ › hasta cerrarla. Animación y shiny se cargan en directo de `assets.fakedex.es`; si fallan, se queda el sprite local. La evolución usa columnas de ancho fijo para que los sprites queden alineados.
+   - **Pokédex** — los 1018 Pokémon de Z con buscador (nombre/nº) y filtro por tipo. Cada ficha trae stats base con barras, habilidades (y oculta), evolución clicable, datos (altura, peso, captura, EXP, género…) y movimientos por nivel, MT/MO, huevo y tutor. El botón **«Puede aprender»** busca un movimiento y dice SÍ (y por qué vía), QUIZÁ (solo lo aprende una preevolución) o NO. Datos de Fakedex en `data/dex.json`. El sprite de la ficha **se anima solo al abrirla** (salvo con «reducir movimiento»; pulsarlo lo para o lo reanuda) (Fakedex sirve una tira de frames y se desplaza con CSS `steps`) y el botón **Shiny** de la cabecera pone shiny la cuadrícula (se recuerda en `localStorage`) y el de dentro de la ficha solo cambia el sprite grande de la ficha, y se mantiene al navegar por evoluciones o con ‹ › hasta cerrarla. Animación y shiny se cargan en directo de `assets.fakedex.es`; si fallan, se queda el sprite local. La evolución usa columnas de ancho fijo para que los sprites queden alineados. El botón **Calculadora de daño** (`js/calc.js`) calcula el rango de daño de un movimiento que aprende el atacante contra un defensor (naturaleza neutra, 31 IV, EVs 0 o 252; sin objetos, habilidades ni clima).
    - **📖 Guía** — la Guía Oficial de Pokémon Z entera (560 págs.) en texto: historia por pueblos y bastiones, rutas, entrenadores, objetos, MTs, Nidos Alfa, legendarios, Megapiedras, Fakemon y dónde encontrar cada Pokémon. Con buscador. Solo texto: las imágenes del PDF no están.
    - **📋 Misiones** — las crea el admin; el jugador **pide** la recompensa y queda «Pendiente de revisión»; el **admin la acepta o la rechaza** desde «Peticiones pendientes» (anti-trampas). Al aceptar se ingresan las monedas en su cartera del gacha y se revela el premio (guardado en otra tabla con RLS: el servidor no lo entrega antes). Si la rechaza, el jugador puede volver a pedirla.
    - **🟢 Conectados** — **fichaje manual** (botón Fichar entrada/salida, también en la barra superior): solo cuentas horas y sales online si has fichado. Arriba **tu fichaje** (en otro color, con «entrada a las HH:MM» y cronómetro en vivo; el botón pasa a «Fichar salida»); debajo los **conectados ahora** con su tiempo y las **últimas conexiones** de los demás (hace cuánto y cuánto duró). En Payos cada cuenta lleva un punto verde/gris.
@@ -57,6 +57,7 @@ pestañas pasan a una **barra inferior fija** y los modales a **hoja inferior** 
 - **Supabase:** MCP conectado a Claude Code. Base de datos al día: 12 tablas con RLS, 81 misiones con sus recompensas (`missions_bosses.sql` ya aplicado) y `is_member` solo para usuarios con sesión. Las funciones `admin_*` comprueban `is_admin()`.
 - **Pendiente (a mano):** activar la protección contra contraseñas filtradas en Supabase → Authentication → Passwords (la API no deja). Opcional: unificar políticas RLS duplicadas en `mission_completions`, `mission_rewards`, `missions` y `route_status` (solo rendimiento).
 - **Sin probar en navegador** (solo `node --check`): las barras de misiones, «Detalles», la ficha de movimiento, la Guía, el selector Pokédex y la pestaña Pokédex (solo probada su lógica con un DOM falso en node). Probar en local (`python -m http.server 8000`, Ctrl+F5 por la caché de `data/jefes.json`) y avisar de lo que falle.
+- **Seguimiento:** sobre las columnas, una tarjeta de **cobertura del equipo** (tipos a los que el equipo es débil en conjunto y tipos que no golpea súper eficaz; solo por tipos, `js/tipos.js`). Al registrar o editar un Pokémon hay casilla **Shiny** (✨ en su tarjeta; columna `entries.shiny`). En el detalle de cada jefe, cada Pokémon rival muestra **¿Cómo voy?** con los 2 mejores de tu equipo por tipos.
 - **Ideas aparcadas:** marcar en la Pokédex los ya capturados; imágenes del PDF de la guía (solo se importó el texto); la guía y Fakedex difieren en nombres de Regentes (versiones distintas del juego).
 
 ## Jefes: Detalles e iconos
@@ -75,6 +76,7 @@ Aviso: la guía (PDF) y Fakedex difieren en nombres de Regentes (guía: Clavelin
 
 ```
 Inicio/               # splash.jpeg + splash.wav de la intro
+img/logo.png          # logo de PayoLocke Z: barra superior, pantalla de acceso y favicon
 index.html            # una página (incluye la intro/telón inline) (login · app con 11 pestañas: rutas/seguimiento/payos/conectados/misiones/cementerio/ranking/gacha/guía/perfil)
 css/styles.css        # estilos (tokens CSS, tema oscuro por defecto + claro, estética Pokédex)
 css/casino*.css       # estilos del Casino (armazón, gacha, blackjack)
@@ -88,6 +90,8 @@ js/data.js            # reload(), realtime (recarga única con antirrebote de 30
 js/casino.js · casino-wallet.js · casino-audio.js · casino-gacha.js · casino-bj.js · casino-bj-rules.js   # Casino: armazón, saldo local, sonido, gacha, blackjack y sus reglas puras (`selfTest()`)
 js/combates.js   # lista «Combates importantes» (desplegable bajo la tabla de Rutas; datos fijos de Fakedex)
 js/jefes.js        # ventana «Detalles» de un jefe: combates con equipo completo (sprite, tipos, nivel, objeto, habilidad, naturaleza, movimientos); lee data/jefes.json
+js/tipos.js      # tabla de tipos, cobertura de equipo y fórmula de daño (autotest: node js/tipos.js)
+js/calc.js       # calculadora de daño (diálogo de la Pokédex)
 js/pokedex.js    # pestaña «Pokédex»: carga data/dex.json y movimientos (lazy), cuadrícula con filtros, ficha (stats, evolución, movimientos) y «Puede aprender»
 js/guia.js        # pestaña «Guía»: carga data/guia.json (lazy), índice por secciones, buscador sin acentos y sprite junto a cada línea que empieza por un Pokémon
 js/dex.js         # selector «Pokédex» (cuadrícula 1→1018 con sprites, buscador por nombre/número) y `ask()`, la confirmación con estética propia (sustituye a confirm())
@@ -98,6 +102,7 @@ supabase/schema.sql   # tablas + RLS + realtime + run única (seguro de re-ejecu
 supabase/gacha_ranking.sql # frase de perfil, monedas, gacha y batallas (tablas + RPC; seguro de re-ejecutar)
 supabase/intro.sql    # tabla app_settings: interruptor de la intro (lectura pública, escribe el admin)
 supabase/banners.sql  # columna profiles.banner (temas de banner de perfil; seguro de re-ejecutar)
+supabase/shiny.sql    # columna entries.shiny (Pokémon shiny propios; seguro de re-ejecutar)
 supabase/routes.sql   # estados de ruta (sin encuentro / fallido) por jugador (seguro de re-ejecutar)
 supabase/missions_bosses.sql # GENERADO por build_jefes.py: 81 misiones «Derrota a…», una por combate y en orden de aparición; 10 monedas cada una
 supabase/missions_approval.sql # aprobación del admin: estado pending/approved/rejected, `reward_coins`, RPC `admin_decide_mission` (ingresa las monedas)
@@ -320,6 +325,7 @@ python scripts/build_pokemon_json.py scripts/species_names.csv scripts/species.c
 ## Combates importantes de Pokémon Z
 
 Fuente: [Fakedex · Entrenadores](https://www.fakedex.es/z/trainers) (el orden sigue el del sitio, que va más o menos por avance de la historia). Los **12 Regentes** son los líderes de gimnasio (las 12 medallas). Cada Regente tiene combate de revancha (`r`) con equipo mayor.
+La misión «Derrota a X · Regente N» (la primera, no la revancha) va **bordeada de dorado**, muestra su medalla y, al aceptarla el admin, **da la Medalla N** al jugador en su partida actual (`js/misiones.js → grantMedal`, bit N-1 de `players.badges`; el admin puede editar `players` por RLS, no hace falta SQL nuevo). `medalOf()` en `js/jefes.js` saca N del título. Aviso: la guía da los nombres reales de las medallas 1-10 (Liza, Espectro, Bobina, Pastel, Tifón, Espina, Pineal, Hoguera, Joya, Iceberg) y no coinciden con `MEDALS` de `config.js`; por eso la misión solo dice «Medalla N» con su icono.
 
 | Tipo | Combates |
 |---|---|

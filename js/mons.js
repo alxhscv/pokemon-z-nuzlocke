@@ -1,6 +1,7 @@
 import { MEDALS } from "./config.js";
 import { $, S, SVG, byId, dexNo, db, emptyState, esc, hasMedal, medalImg, sprite, toast } from "./core.js";
 import { openDialog } from "./dialog.js";
+import { blind, cover } from "./tipos.js";
 
 // Cementerio global: todos los muertos de todos, con dueño, nivel y "último suspiro"
 export function renderGraveyard() {
@@ -43,6 +44,23 @@ export function renderMyColumns() {
     $("list-" + st).innerHTML = html;
   }
   wireMons($("myColumns"));
+  renderCover(mine.filter((e) => e.status === "team"));
+}
+
+// Cobertura del equipo: a qué tipos es débil en conjunto y qué tipos no golpea súper eficaz (solo cuenta sus tipos, no sus movimientos)
+function renderCover(team) {
+  const box = $("teamCover"), tp = team.map((e) => byId.get(e.pokemon_id)?.t).filter(Boolean);
+  box.classList.toggle("hidden", !tp.length);
+  if (!tp.length) return;
+  const chip = (t, extra = "") => `<span class="tchip t-${t}">${TIPO[t] || t}${extra}</span>`;
+  const weak = cover(tp).map((c) => ({ ...c, net: c.weak - c.resist - c.immune })).filter((c) => c.net > 0).sort((a, b) => b.net - a.net || b.weak - a.weak);
+  const bl = blind(tp);
+  box.innerHTML = `<h3>Cobertura del equipo</h3>
+    <p>${weak.length ? `<b>Flaco contra</b> (débiles − resistentes):` : `<b>Sin puntos débiles en común.</b>`}</p>
+    ${weak.length ? `<div class="cv">${weak.map((c) => chip(c.t, `<small>${c.weak}/${tp.length}${c.net >= 2 ? " ⚠" : ""}</small>`)).join("")}</div>` : ""}
+    <p>${bl.length ? `<b>No golpeas súper eficaz a</b> (con tus tipos):` : `<b>Tus tipos golpean súper eficaz a todo.</b>`}</p>
+    ${bl.length ? `<div class="cv">${bl.map((t) => chip(t)).join("")}</div>` : ""}
+    <p class="muted">Orientativo: cuenta los tipos de cada Pokémon, no sus movimientos ni habilidades. Con ${tp.length} en el equipo.</p>`;
 }
 export function wireMons(root) {
   root.querySelectorAll(".movebtn").forEach((b) =>
@@ -69,7 +87,7 @@ export function monInner(e) {
   // «PS» decorativa: la barra refleja el nivel (verde / amarillo / rojo según lo llena que esté)
   const ps = lv ? `<span class="ps"><b>Nv. ${lv}</b><span class="psbar ${lv > 50 ? "hi" : lv > 20 ? "mid" : "lo"}" aria-hidden="true"><i style="width:${lv}%"></i></span></span>` : "";
   const types = (p?.t || []).map((t) => `<span class="tchip t-${esc(t)}">${TIPO[t] || esc(t)}</span>`).join("");   // p.t = tipos (si pokemon.json los trae)
-  return `<span class="sprite"><span class="dexn">Nº ${dexNo(e.pokemon_id)}</span><img src="${sprite(e.pokemon_id)}" alt="${esc(name)}" width="48" height="48" loading="lazy" onerror="this.style.visibility='hidden'"></span>
+  return `<span class="sprite"><span class="dexn">Nº ${dexNo(e.pokemon_id)}</span>${e.shiny ? `<span class="shiny-mark" title="Shiny" aria-label="Shiny">✨</span>` : ""}<img src="${sprite(e.pokemon_id)}" alt="${esc(name)}" width="48" height="48" loading="lazy" onerror="this.style.visibility='hidden'"></span>
     <span class="info">
       <span class="nick">${esc(name)}</span>
       ${types ? `<span class="tchips">${types}</span>` : ""}

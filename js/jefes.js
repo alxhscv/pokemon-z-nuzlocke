@@ -1,7 +1,10 @@
-import { $, byId, esc, sprite } from "./core.js";
+import { $, S, byId, esc, sprite } from "./core.js";
+import { best, fmt, mult } from "./tipos.js";
 import { TIPO } from "./mons.js";
 
 let MOV = null;   // data/movimientos.json: movimiento (nombre interno) → {n, t, c, p, a, pp, pr, e, k, d}
+// Los 12 Regentes son los líderes de gimnasio: ganar su primer combate da la medalla N (las revanchas no). Título: «Derrota a X · Regente N»
+export const medalOf = (title) => +(/ · Regente (\d+)$/.exec(title || "")?.[1] || 0) || null;
 export const movs = async () => (MOV ??= await fetch("data/movimientos.json").then((r) => r.json()).catch(() => ({})));
 const mv = (k) => MOV?.[k] || { n: k.replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase()), t: "normal", c: "?", d: "" };
 
@@ -9,14 +12,27 @@ const mv = (k) => MOV?.[k] || { n: k.replace(/_/g, " ").toLowerCase().replace(/^
 export async function openBoss(b) {
   if (!b) return;
   await movs();
-  $("bossHead").innerHTML = `<img src="${esc(b.img)}" alt="" width="72" height="72" onerror="this.style.visibility='hidden'"><div><h3 id="bossTitle">${esc(b.n)}</h3><p class="muted">${esc(b.r)}</p></div>`;
+  const medal = medalOf(b.k);
+  $("bossHead").innerHTML = `<img${medal ? ` class="gold"` : ""} src="${esc(b.img)}" alt="" width="72" height="72" onerror="this.style.visibility='hidden'"><div><h3 id="bossTitle">${esc(b.n)}</h3><p class="muted">${esc(b.r)}${medal ? ` · da la Medalla ${medal}` : ""}</p></div>`;
+  const team = S.entries.filter((e) => e.user_id === S.user?.id && e.status === "team").map((e) => ({ e, p: byId.get(e.pokemon_id) })).filter((x) => x.p?.t);
+  // ¿Cómo voy?: de tu equipo, quién golpea mejor al Pokémon del jefe y quién menos sufre sus movimientos (por tipos; sin habilidades ni stats)
+  const fit = (m, bt) => {
+    if (!team.length) return "";
+    const att = [...new Set((m.mv || []).map((k) => mv(k)).filter((x) => x.c !== "Estado" && x.t).map((x) => x.t))];
+    const rows = team.map(({ e, p }) => {
+      const off = best(p.t, bt), thr = att.length ? Math.max(...att.map((t) => mult(t, p.t))) : best(bt, p.t);
+      return { e, p, off, thr, score: off / Math.max(thr, 0.25) };
+    }).sort((a, b) => b.score - a.score).slice(0, 2);
+    const pick = (r) => `<span class="pick"><img src="${sprite(r.e.pokemon_id)}" alt="" width="32" height="32" onerror="this.style.visibility='hidden'">${esc(r.e.nickname || r.p.es)}: ataca ${fmt(r.off)} · recibe ${fmt(r.thr)}</span>`;
+    return `<p class="bfit"><b>¿Cómo voy?</b>${rows[0].score < 1 ? `<span class="none">Nadie de tu equipo destaca. Lo mejor:</span> ` : ""}${rows.map(pick).join("")}</p>`;
+  };
   const mon = (m) => {
     const p = byId.get(m.id);
     const types = (p?.t || []).map((t) => `<span class="tchip t-${esc(t)}">${TIPO[t] || esc(t)}</span>`).join("");
     const rows = [["Objeto", m.it], ["Habilidad", m.ab], ["Naturaleza", m.na]].filter(([, v]) => v).map(([k, v]) => `<li><small>${k}</small><b>${esc(v)}</b></li>`).join("");
     return `<li class="bmon"><img src="${sprite(m.id)}" alt="" width="64" height="64" loading="lazy" onerror="this.style.visibility='hidden'">
       <div><h4>${esc(p?.es || "???")} <span class="blv">Nv. ${m.lv}</span></h4><span class="tchips">${types}</span>
-      <ul class="bstats">${rows}</ul>${m.mv?.length ? `<p class="bmoves">${m.mv.map((x) => `<button type="button" class="mvb t-${esc(mv(x).t)}" data-mv="${esc(x)}">${esc(mv(x).n)}</button>`).join("")}</p>` : ""}</div></li>`;
+      <ul class="bstats">${rows}</ul>${fit(m, p?.t || [])}${m.mv?.length ? `<p class="bmoves">${m.mv.map((x) => `<button type="button" class="mvb t-${esc(mv(x).t)}" data-mv="${esc(x)}">${esc(mv(x).n)}</button>`).join("")}</p>` : ""}</div></li>`;
   };
   $("bossNote").hidden = true;
   $("bossTeam").innerHTML = b.fights.map((f) => `<li class="bfight">${f.l ? `<h4>${esc(f.l)}</h4>` : ""}${f.it?.length ? `<p class="muted">Curas: ${f.it.map(esc).join(", ")}</p>` : ""}<ul class="boss-team">${f.team.map(mon).join("")}</ul></li>`).join("");

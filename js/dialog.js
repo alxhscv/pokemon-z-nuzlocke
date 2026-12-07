@@ -15,6 +15,7 @@ export function openDialog(entry = null, presetRoute = null, owner = null) {
   currentLoc = entry?.location || presetRoute || null;   // zona: de la ruta clicada o la que ya tenía
   $("fLevel").value = entry?.level || "";
   $("fNotes").value = entry?.notes || "";
+  $("fShiny").checked = !!entry?.shiny;
   $("deleteBtn").classList.toggle("hidden", !entry);
   updatePreview();
   $("entryDialog").showModal();
@@ -36,6 +37,7 @@ export async function saveEntry() {
     location: currentLoc,
     level: parseInt($("fLevel").value) || null,
     notes: $("fNotes").value.trim() || null,
+    shiny: $("fShiny").checked,
     updated_at: new Date().toISOString(),
   };
   const id = $("fId").value;

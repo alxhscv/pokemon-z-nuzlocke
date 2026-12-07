@@ -8,6 +8,7 @@ import { saveProfile, updateAvatarPreview } from "./perfil.js";
 import { wireMissions } from "./misiones.js";
 import "./combates.js";
 import { wireDex } from "./dex.js";
+import { wireCalc } from "./calc.js";
 
 let POKE = [];
 
@@ -19,6 +20,7 @@ async function init() {
   POKE = await fetch("data/pokemon.json").then((r) => r.json()).catch(() => []);
   for (const p of POKE) { byId.set(p.id, p); byName.set(p.es.toLowerCase(), p.id); byName.set(p.en.toLowerCase(), p.id); }
   wireDex();
+  wireCalc();
   wireEvents();
   db.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") resetToAuth(); });
   const { data } = await db.auth.getSession();

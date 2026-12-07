@@ -1242,3 +1242,64 @@ input[type=search]::-webkit-search-cancel-button,input::-ms-reveal,input::-ms-cl
 .pk-moves td{padding:3px 8px;border-bottom:1px solid var(--line)}
 .pk-moves .mlv{font-family:var(--retro);color:var(--dex);white-space:nowrap}
 @media (max-width:700px){.pk-cols{grid-template-columns:1fr}#pkDialog{width:100vw;max-width:100vw;max-height:94svh}.pk-actions{margin-left:0;width:100%}.pk-spr{width:96px;height:96px}.evarrow{flex-basis:88px;width:88px}.evn{flex-basis:76px;width:76px}}
+
+/* Regentes (líderes de gimnasio): su combate da medalla → borde dorado suave */
+:root{--gold:#D9A520}
+.mrow.gym{border-color:var(--gold);box-shadow:var(--sh-1),0 0 0 1px color-mix(in srgb,var(--gold) 55%,transparent),0 0 12px color-mix(in srgb,var(--gold) 30%,transparent)}
+.mrow.gym .mico,.boss-head img.gold{border-color:var(--gold)}
+.mrow.gym.done{border-color:var(--gold)}
+.mrw.medalrw{color:color-mix(in srgb,var(--gold) 70%,var(--txt))}
+.mrw.medalrw img{image-rendering:pixelated}
+
+/* Shiny propio, cobertura de equipo, preparar jefe y calculadora de daño */
+.checkrow{display:flex;align-items:center;gap:8px;flex-direction:row}
+.checkrow input{width:auto}
+.sprite{position:relative}
+.shiny-mark{position:absolute;right:-4px;top:-4px;font-size:.9rem;line-height:1;filter:drop-shadow(0 0 2px var(--gold))}
+.cover{border:2px solid var(--edge);border-radius:var(--r-sm);padding:10px 12px;margin-bottom:14px;background:var(--surface)}
+.cover h3{margin:0 0 6px;font-size:var(--fs-md)}
+.cover .cv{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.cover .cv .tchip small{opacity:.85;margin-left:4px}
+.cover p{margin:4px 0}
+.cover .bad{color:var(--red)}
+.bfit{margin:6px 0 0;padding:6px 8px;border:2px dashed var(--edge);border-radius:var(--r-sm);font-size:var(--fs-sm)}
+.bfit b{display:block;margin-bottom:2px}
+.bfit .pick{display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0}
+.bfit .pick img{width:32px;height:32px}
+.bfit .none{color:var(--muted)}
+.calcdlg .cres{border:2px solid var(--edge);border-radius:var(--r-sm);padding:10px;background:var(--surface)}
+.calcdlg .cres b{font-size:var(--fs-lg)}
+.calcdlg .cbar{height:10px;border:2px solid #1b1b1b;border-radius:6px;background:var(--surface2);overflow:hidden;margin:6px 0}
+.calcdlg .cbar i{display:block;height:100%;background:var(--red)}
+
+/* Modales que se adaptan: más aire, sin barra horizontal y a dos columnas cuando hay sitio */
+dialog{overflow-x:hidden;max-height:calc(100dvh - 24px)}
+.calcdlg{padding:22px;display:grid;gap:12px}
+.calcdlg h3{margin:0}
+.calcdlg h4{margin:0;font-family:var(--display);font-size:var(--fs-sm);color:var(--title);text-transform:uppercase;border-bottom:2px solid var(--shell);padding-bottom:3px}
+.calcdlg .cgrid{display:grid;gap:16px}
+.calcdlg .cside{display:grid;gap:2px;align-content:start;min-width:0}
+.calcdlg .cside label{margin-top:10px}
+.calcdlg .crow{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:10px}
+.calcdlg menu{margin-top:4px}
+@media (min-width:641px){
+  dialog{width:min(94vw,560px);max-width:560px}
+  #calcDialog{width:min(94vw,760px);max-width:760px}
+  #calcDialog .cgrid{grid-template-columns:1fr 1fr}
+  #entryDialog{width:min(94vw,600px);max-width:600px}
+  #entryForm{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;padding:26px}
+  #entryForm>*{grid-column:1/-1;min-width:0}
+  #entryForm>label:has(#fNickname),#entryForm>label:has(#fLevel){grid-column:auto}
+  #entryForm>menu{margin-top:18px}
+}
+
+/* modales sin margen interior: ruta (celldlg) y misión */
+.celldlg{padding:26px;min-width:0;display:grid;gap:4px}
+.cellopts{gap:12px;margin-top:16px}
+.cellopts .btn{min-height:48px}
+.celldlg menu{margin-top:14px}
+#missionForm{padding:26px}
+#missionForm h3{margin:0 0 6px}
+
+/* logo: imagen (img/logo.png) en lugar del SVG antiguo */
+.brand .logo,.auth-logo .logo-big{object-fit:cover;border-radius:12px;border:2px solid #1b1b1b;background:#fff}
