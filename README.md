@@ -56,7 +56,7 @@ pestañas pasan a una **barra inferior fija** y los modales a **hoja inferior** 
 - **Hecho y subido:** Pokédex de Z (1018, sprites en `img/pokemon/`), selector Pokédex, pestaña Guía, misiones con aprobación del admin, 82 misiones de jefes (una por combate) con «Detalles» y movimientos coloreados con ficha.
 - **Supabase:** MCP conectado a Claude Code. Base de datos al día: 12 tablas con RLS, 82 misiones con sus recompensas (`missions_bosses.sql` ya aplicado) y `is_member` solo para usuarios con sesión. Las funciones `admin_*` comprueban `is_admin()`.
 - **Pendiente (a mano):** activar la protección contra contraseñas filtradas en Supabase → Authentication → Passwords (la API no deja). Opcional: unificar políticas RLS duplicadas en `mission_completions`, `mission_rewards`, `missions` y `route_status` (solo rendimiento).
-- **Sin probar en navegador** (solo `node --check`): las barras de misiones, «Detalles», la ficha de movimiento, la Guía, el selector Pokédex y la pestaña Pokédex (solo probada su lógica con un DOM falso en node). Probar en local (`python -m http.server 8000`, Ctrl+F5 por la caché de `data/jefes.json`) y avisar de lo que falle.
+- **Sin probar en navegador** (solo `node --check`): los chips de objeto/habilidad/naturaleza con su ventana de información, las barras de misiones, «Detalles», la ficha de movimiento, la Guía, el selector Pokédex y la pestaña Pokédex (solo probada su lógica con un DOM falso en node). Probar en local (`python -m http.server 8000`, Ctrl+F5 por la caché de `data/jefes.json`) y avisar de lo que falle.
 - **Seguimiento:** sobre las columnas, una tarjeta de **cobertura del equipo** (tipos a los que el equipo es débil en conjunto y tipos que no golpea súper eficaz; solo por tipos, `js/tipos.js`). Al registrar o editar un Pokémon hay casilla **Shiny** (✨ en su tarjeta; columna `entries.shiny`) y campos opcionales de **objeto** (lista de `data/info.json`), **habilidad** (sugiere las de la especie) y **naturaleza** (25), que salen como chips en la tarjeta (el objeto con su **icono** de Fakedex) (`entries.item/ability/nature`). **Pulsando** un objeto, habilidad o naturaleza (en tu tarjeta o en el detalle de un jefe) se abre una ventana con su descripción (`js/info.js`; datos en `data/info.json`, generado por `scripts/build_objetos.py`; las naturalezas dicen qué estadística suben y bajan). En el detalle de cada jefe, cada Pokémon rival muestra objeto, habilidad y naturaleza (si el juego no los fija: «Ninguno» / «Al azar») y **¿Cómo voy?** con los 2 mejores de tu equipo por tipos.
 - **Ideas aparcadas:** marcar en la Pokédex los ya capturados; imágenes del PDF de la guía (solo se importó el texto); la guía y Fakedex difieren en nombres de Regentes (versiones distintas del juego).
 
@@ -90,6 +90,7 @@ js/shell.js           # pestañas, tema claro/oscuro, menú, skeletons
 js/auth.js            # login/registro, entrada a la run
 js/data.js            # reload(), realtime (recarga única con antirrebote de 300 ms) y render()
 js/casino.js · casino-wallet.js · casino-audio.js · casino-gacha.js · casino-bj.js · casino-bj-rules.js   # Casino: armazón, saldo local, sonido, gacha, blackjack y sus reglas puras (`selfTest()`)
+js/info.js         # ventana de información (objeto con icono, habilidad, naturaleza) al pulsar un chip; lee data/info.json
 js/jefes.js        # ventana «Detalles» de un jefe: combates con equipo completo (sprite, tipos, nivel, objeto, habilidad, naturaleza, movimientos); lee data/jefes.json
 js/tipos.js      # tabla de tipos, cobertura de equipo y fórmula de daño (autotest: node js/tipos.js)
 js/calc.js       # calculadora de daño (diálogo de la Pokédex)
@@ -98,6 +99,7 @@ js/pokedex.js    # pestaña «Pokédex»: carga data/dex.json y movimientos (laz
 js/guia.js        # pestaña «Guía»: carga data/guia.json (lazy), índice por secciones, buscador sin acentos y sprite junto a cada línea que empieza por un Pokémon
 js/dex.js         # selector «Pokédex» (cuadrícula 1→1018 con sprites, buscador por nombre/número) y `ask()`, la confirmación con estética propia (sustituye a confirm())
 js/rutas.js · mons.js · payos.js · perfil.js · misiones.js · presence.js · dialog.js · ranking.js · gacha.js   # una pestaña/diálogo cada uno
+data/info.json        # objetos {nombre: [id de icono, descripción]} y habilidades {nombre: descripción} (generado por build_objetos.py)
 data/pokemon.json     # 1018 Pokémon de Z {id, es, en, t}
 .claude/agents/       # subagentes: pz-interfaz, pz-logica, pz-contenido (escriben) y pz-revisor (solo lectura, informe corto)
 supabase/schema.sql   # tablas + RLS + realtime + run única (seguro de re-ejecutar: no borra datos; incluye checks e índices)
@@ -183,6 +185,8 @@ Autenticación gestionada por Supabase Auth (`auth.users`). Esquema propio en `p
 | `level` | int | nivel |
 | `status` | text | `team` · `box` · `dead` |
 | `notes` | text | notas (opcional) |
+| `shiny` | bool | Pokémon shiny (`supabase/shiny.sql`) |
+| `item` / `ability` / `nature` | text | objeto, habilidad y naturaleza (opcionales; `supabase/equipo_extra.sql`) |
 | `created_at` / `updated_at` | timestamptz | |
 
 **Relaciones:** `profiles 1—N players N—1 runs`; cada `entry` pertenece a la run, a un `player` y a un
@@ -219,6 +223,7 @@ Solo usuarios **autenticados**; el rol `anon` no tiene acceso.
    7. [`supabase/missions.sql`](supabase/missions.sql) — misiones.
    (después de `missions.sql`) [`supabase/missions_approval.sql`](supabase/missions_approval.sql) — peticiones que aprueba el admin y monedas por misión.
    (opcional, tras el anterior) [`supabase/missions_bosses.sql`](supabase/missions_bosses.sql) — crea 82 misiones de jefes de Z, **una por combate y en el orden del PDF de combates importantes** (Crisanto aparece 6 veces → 6 misiones; cada Regente tiene la suya y la de su revancha). Borra antes las «Derrota a…» que nadie ha completado y no duplica al re-ejecutar. Se regenera con `python scripts/build_jefes.py`.
+   (opcional) [`supabase/shiny.sql`](supabase/shiny.sql) y [`supabase/equipo_extra.sql`](supabase/equipo_extra.sql) — columnas `shiny` y `item/ability/nature` de `entries` (sin ellas no se puede guardar un Pokémon).
    8. [`supabase/intro.sql`](supabase/intro.sql) — interruptor de la intro (tabla `app_settings`).
 
    La web **asume que todos están aplicados**: ya no avisa si falta alguno (fallaría con el error de Supabase).
