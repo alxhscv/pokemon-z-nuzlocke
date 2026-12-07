@@ -86,11 +86,11 @@
 
 /* ──────────────────────── 2) BASE ──────────────────────────── */
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;font-size:clamp(16px,.78vw,24px)}   /* pantallas 2K/4K: todo lo que va en rem crece (1920→16px, 2560→20px, 3840→24px) */
 body{overflow-x:clip}   /* nada empuja la página en horizontal */
 body{
   margin:0;min-height:100vh;min-height:100svh;
-  font-family:var(--sans);font-size:16px;line-height:1.5;
+  font-family:var(--sans);font-size:1rem;line-height:1.5;
   background:var(--bg);color:var(--txt);
   padding-bottom:env(safe-area-inset-bottom);
   -webkit-font-smoothing:antialiased;
@@ -115,7 +115,7 @@ h4{font-size:var(--fs-md);font-weight:600}
   background:var(--shell);color:var(--shell-ink);border-bottom:3px solid var(--shell-d);
   position:sticky;top:0;z-index:30;box-shadow:0 3px 0 rgba(0,0,0,.35);margin-bottom:6px;
 }
-.wrap{max-width:1760px;margin:0 auto;padding:clamp(16px,3vw,24px) clamp(14px,3vw,40px) 80px}   /* ancho fluido: en pantallas grandes el contenido aprovecha el espacio en vez de quedarse en una columna central */
+.wrap{max-width:110rem;margin:0 auto;padding:clamp(16px,3vw,24px) clamp(14px,3vw,40px) 80px}   /* ancho fluido: en pantallas grandes el contenido aprovecha el espacio en vez de quedarse en una columna central */
 .panel{display:none;margin-top:22px}
 .panel.active{display:block;animation:panel-in .28s var(--ease)}
 @media (prefers-reduced-motion:reduce){.panel.active{animation:none}}

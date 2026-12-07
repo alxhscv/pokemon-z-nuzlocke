@@ -328,6 +328,7 @@ python scripts/build_pokemon_json.py scripts/species_names.csv scripts/species.c
 - Modal de payo en móvil: ocupa todo el ancho como el resto de hojas inferiores.
 - Aviso (toast) en móvil ya no queda tapado por la barra de pestañas.
 - **Autoajuste en navegadores antiguos:** toda altura con `svh`/`dvh` lleva antes una versión con `vh` (si el navegador no entiende `svh`, antes se perdía la altura máxima de modales y tablas y se salían de la pantalla); `body{overflow-x:clip}` y `text-size-adjust` estándar.
+- **Pantallas 2K/4K:** `html{font-size:clamp(16px,.78vw,24px)}` (1920 px → 16, 2560 px → 20, 3840 px → 24) y `body` y `.wrap` en `rem`: antes la web salía pequeña en monitores grandes; ahora todo lo que va en `rem` escala.
 - `Enter` en el campo usuario envía el login; el chip de usuario de Seguimiento lleva al Perfil.
 - Cuadrícula de la Caja (nunca se veía) simplificada a fondo liso.
 
