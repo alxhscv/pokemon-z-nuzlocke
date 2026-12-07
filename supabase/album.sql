@@ -61,18 +61,36 @@ end $$;
 create or replace function public._do_pull(uid uuid)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
-  -- Legendario+ (numeros de Z); derivado de TIERS en js/casino-gacha-logic.js: si cambia hay que regenerarlo
-  leg constant int[] := array[144,145,146,150,151,243,244,245,249,250,251,377,378,379,380,381,382,383,384,385,386,480,481,482,483,484,485,486,487,488,489,490,491,492,493,494,638,639,640,641,642,643,644,645,646,647,648,649,716,717,718,719,720,721,785,786,787,788,789,790,791,792,801,802,807,808,809,888,889,890,893,898,1017];
+  -- Numeros de Z por tier; generado por scripts/gen-tiers-sql.mjs desde TIERS (js/casino-gacha-logic.js). Comun = todo lo demas.
+  t_rar constant int[] := array[4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76,80,84,88,92,96,100,104,108,112,116,120,124,128,132,136,140,148,152,156,164,168,172,176,180,184,188,192,200,204,208,212,216,220,224,228,232,236,240,252,256,264,268,272,276,280,284,288,292,296,300,304,308,312,316,320,324,328,332,336,340,344,348,352,356,360,364,368,372,388,396,400,404,408,412,416,420,424,428,432,436,440,444,452,456,460,464,472,476,496,504,508,512,516,520,524,528,532,536,540,544,548,552,556,560,564,568,572,576,580,584,588,592,596,600,604,608,612,616,620,624,628,632,636,656,660,664,668,672,676,680,684,688,692,696,700,704,708,712,728,732,736,740,744,748,752,756,760,764,768,772,776,780,796,800,804,816,820,824,828,832,836,840,844,848,852,856,860,864,868,872,876,880,884,892,896,900,903,906,908,915,919,924,928,930,933,935,936,940,945,946,950,958,964,969,978,983,986,991,993,996,1002,1008,1012,1016];
+  t_epi constant int[] := array[3,6,9,130,131,143,149,154,157,160,196,197,248,254,257,260,373,376,389,392,395,445,448,468,497,500,503,635,652,655,658,706,724,727,730,784,812,815,818,887,911,914,917,952];
+  t_leg constant int[] := array[144,145,146,150,243,244,245,249,250,377,378,379,380,381,382,383,384,480,481,482,483,484,485,486,487,488,638,639,640,641,642,643,644,645,646,716,717,718,785,786,787,788,789,790,791,792,888,889,890,898];
+  t_mit constant int[] := array[151,251,385,386,489,490,491,492,493,494,647,648,649,719,720,721,801,802,807,808,809,893,1017];
+  t_com int[];
+  -- Pesos por tirada (%): Comun 60, Raro 25, Epico 10, Legendario 4, Mitico 1; deben coincidir con TIER_ODDS de js/config.js
+  w_mit constant numeric := 1;   -- Mitico: r < 1
+  w_leg constant numeric := 5;   -- Legendario: r < 5
+  w_epi constant numeric := 15;  -- Epico: r < 15
+  w_rar constant numeric := 40;  -- Raro: r < 40; si no, Comun
+  pity_leg constant numeric := 80;   -- garantia: % Legendario (resto Mitico); debe coincidir con PITY_SPLIT de js/config.js
   pity_max constant int := 30;      -- debe coincidir con PITY de js/config.js
-  shiny_odds constant int := 100;   -- 1 entre N; debe coincidir con SHINY_ODDS de js/config.js
-  p int; k int; forced boolean; sh boolean; fresh boolean; np int;
+  shiny_odds constant int := 64;   -- 1 entre N; debe coincidir con SHINY_ODDS de js/config.js
+  p int; k int; r numeric; pool int[]; is_leg boolean; forced boolean; sh boolean; fresh boolean; np int;
 begin
   insert into gacha_pity(user_id) values (uid) on conflict do nothing;
   select pity into p from gacha_pity where user_id = uid for update;
-  k := floor(random() * 1018)::int + 1;
-  forced := (p >= pity_max) and not (k = any(leg));  -- tras pity_max tiradas sin Legendario+ (p = pity_max), la siguiente es Legendario+ garantizado
-  if forced then k := leg[1 + floor(random() * array_length(leg, 1))::int]; end if;
-  np := case when k = any(leg) then 0 else p + 1 end;
+  r := random() * 100;
+  pool := case when r < w_mit then t_mit when r < w_leg then t_leg when r < w_epi then t_epi when r < w_rar then t_rar else null end;
+  if pool is null then
+    select array_agg(g) into t_com from generate_series(1, 1018) g
+     where g <> all(t_rar) and g <> all(t_epi) and g <> all(t_leg) and g <> all(t_mit);
+    pool := t_com;
+  end if;
+  is_leg := (pool = t_leg or pool = t_mit);
+  forced := (p >= pity_max) and not is_leg;   -- tras pity_max tiradas sin Legendario+, la siguiente lo es
+  if forced then pool := case when random() * 100 < pity_leg then t_leg else t_mit end; is_leg := true; end if;
+  k := pool[1 + floor(random() * array_length(pool, 1))::int];
+  np := case when is_leg then 0 else p + 1 end;
   update gacha_pity set pity = np where user_id = uid;
   sh := random() < 1.0 / shiny_odds;
   fresh := _album_add(uid, k, sh);

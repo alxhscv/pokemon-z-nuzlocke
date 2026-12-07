@@ -92,7 +92,9 @@ export const BANNERS = [
 
 export const ALBUM_COST10 = 100;   // 10 tiradas (supabase/album.sql)
 export const PITY = 30;   // tiradas hasta legendario asegurado (igual que supabase/album.sql)
-export const SHINY_ODDS = 100;   // probabilidad shiny: 1 entre N (igual que supabase/album.sql)
+export const SHINY_ODDS = 64;   // probabilidad shiny: 1 entre N (igual que supabase/album.sql)
+export const TIER_ODDS = [60, 25, 10, 4, 1];   // % por tirada de Comun, Raro, Epico, Legendario, Mitico (indice = tier); suma 100; debe coincidir con _do_pull de supabase/album.sql
+export const PITY_SPLIT = [80, 20];   // garantia: % Legendario / % Mitico; debe coincidir con _do_pull de supabase/album.sql
 export const MARKET_MAX_PRICE = 100000;
 export const MARKET_MAX_LISTINGS = 20;
 export const QUICKSELL = { normal: 2, legend: 5, shiny: 30, shinyLegend: 60 };   // fichas por copia en venta rapida; debe coincidir con market_quicksell de supabase/album.sql

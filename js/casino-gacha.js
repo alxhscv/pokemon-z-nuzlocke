@@ -1,7 +1,7 @@
-// Gacha de cromos del Álbum: cada tirada gasta Fichas (servidor) y da un cromo; la rareza es solo cosmética.
+// Gacha de cromos del Álbum: cada tirada gasta Fichas (servidor) y da un cromo; la rareza condiciona la probabilidad (TIER_ODDS).
 // Animaciones por rareza en un overlay con un único canvas 2D (se conserva); máquina gachapon en SVG/CSS.
 import { S, monByN, sprite, esc, toast } from "./core.js";
-import { QUICKSELL } from "./config.js";
+import { QUICKSELL, TIER_ODDS, PITY_SPLIT } from "./config.js";
 import { ALBUM_COST, ALBUM_COST10, PITY, SHINY_ODDS, pullAlbum, pullAlbum10, adminGiveCoins, refillFichas /* TEMPORAL: quitar el refill */ } from "./api.js";
 import { tone, noise, bell, shinyFanfare, isMuted, setMuted } from "./casino-audio.js";
 import { TIERS, tierOf } from "./casino-gacha-logic.js";
@@ -348,14 +348,14 @@ const PETALS = Array.from({ length: 9 }, (_, i) => `<i style="--x:${(i * 11 + 4)
 // ---------- probabilidades (cuotas calculadas con TIERS/tierOf sobre los TOTAL cromos) ----------
 function oddsHTML() {
   const cnt = TIERS.map(() => 0); for (let n = 1; n <= TOTAL; n++) cnt[tierOf(monByN(n)?.id ?? n)]++;
-  const leg = cnt[3] + cnt[4], pc = (k) => (k / TOTAL * 100).toFixed(2).replace(".", ",") + " %", Q = QUICKSELL;
+  const f = (x) => x.toFixed(x < 1 ? 3 : 2).replace(".", ",") + " %", Q = QUICKSELL;
   return `<h3 id="jgOddsT">Probabilidades</h3>
-  <ul class="jg-ol"><li><b>Cada cromo:</b> 1 entre ${TOTAL} por tirada (${pc(1)}). Todos tienen la misma probabilidad; la rareza es solo estética.</li>
+  <ul class="jg-ol"><li><b>Rareza:</b> primero se sortea la rareza y luego un cromo de ese grupo; los más raros salen menos y cada cromo concreto tiene su propia probabilidad (tabla).</li>
   <li><b>Shiny:</b> 1 de cada ${SHINY_ODDS} (${(100 / SHINY_ODDS).toFixed(2).replace(".", ",")} %), independiente del cromo.</li>
   <li><b>Garantía 保証:</b> tras ${PITY} tiradas seguidas sin Legendario o Mítico, la siguiente lo es seguro.</li>
-  <li><b>Legendario o Mítico:</b> aprox. ${pc(leg)} por tirada (${leg} de ${TOTAL}), sin contar la garantía.</li>
+  <li><b>Al activarse la garantía:</b> ${PITY_SPLIT[0]} % Legendario y ${PITY_SPLIT[1]} % Mítico.</li>
   <li><b>Coste:</b> x1 = ${ALBUM_COST} fichas · x10 = ${ALBUM_COST10} fichas.</li></ul>
-  <table class="jg-ot"><caption>Cuota por rareza</caption><thead><tr><th scope="col">Rareza</th><th scope="col">Cromos</th><th scope="col">Probabilidad</th></tr></thead><tbody>${TIERS.map((t, i) => `<tr style="--c:${t.color}"><th scope="row">${esc(t.name)}</th><td>${cnt[i]} / ${TOTAL}</td><td>${pc(cnt[i])}</td></tr>`).join("")}</tbody></table>
+  <table class="jg-ot"><caption>Cuota por rareza</caption><thead><tr><th scope="col">Rareza</th><th scope="col">Por tirada</th><th scope="col">Cromos</th><th scope="col">Cada uno</th></tr></thead><tbody>${TIERS.map((t, i) => `<tr style="--c:${t.color}"><th scope="row">${esc(t.name)}</th><td>${f(TIER_ODDS[i])}</td><td>${cnt[i]}</td><td>${cnt[i] ? f(TIER_ODDS[i] / cnt[i]) : "-"}</td></tr>`).join("")}</tbody></table>
   <h4>Venta rápida (por copia repetida)</h4>
   <ul class="jg-ol"><li>Normal: ${Q.normal} fichas · Legendario/Mítico: ${Q.legend}</li><li>Shiny: ${Q.shiny} fichas · Shiny Legendario/Mítico: ${Q.shinyLegend}</li></ul>
   <button type="button" class="btn primary jg-odds-x">Cerrar</button>`;
@@ -401,7 +401,7 @@ export function mountGacha(root) {
     <ul class="jg-rules"><li><b>Shiny:</b> cualquier cromo puede salir shiny (1 de cada ${SHINY_ODDS}); se ve con su color alternativo y una estrella ★.</li>
     <li><b>Garantía 保証:</b> tras ${PITY} tiradas seguidas sin Legendario/Mítico, la siguiente es garantizada.</li>
     <li><b>Repetidos:</b> salen con «×N». Los que te sobren puedes venderlos en el Mercado. <button type="button" class="jg-link jg-mk">Ir al Mercado</button></li></ul></section>
-  <section class="jg-sec"><h3><span lang="ja">希少度</span> Rareza</h3><p class="jg-note">La rareza es solo estética (todos los cromos tienen la misma probabilidad) y se ve en el color de la cápsula antes de abrirla.</p>
+  <section class="jg-sec"><h3><span lang="ja">希少度</span> Rareza</h3><p class="jg-note">La rareza afecta a la probabilidad (más rara, menos frecuente; ver el botón «?») y se ve en el color de la cápsula antes de abrirla.</p>
     <ul class="jg-rar">${TIERS.map((t, i) => `<li style="--c:${t.color}"><span class="jg-k" lang="ja">${KANJI[i]}</span><b>${esc(t.name)}</b></li>`).join("")}</ul></section>
   </div>`;
   const $ = (s) => root.querySelector(s), mach = $(".jg-mach"), spin = $(".jg-spin"), spin10 = $(".jg-spin10"), capEl = $(".jg-cap");

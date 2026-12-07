@@ -5,17 +5,18 @@
 .cg-skip:focus-visible,.cg-close:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
 /* ---- overlay ---- */
-.cg-ov{position:fixed;inset:0;z-index:1000;color:#fff}
-.cg-stage{position:absolute;inset:0;overflow:hidden;background:rgba(8,8,18,.94);transition:background .3s}
+.cg-ov{position:fixed;inset:0;z-index:1000;color:#fff;overflow:hidden}
+.cg-stage{position:absolute;inset:-16px;overflow:hidden;background:rgba(8,8,18,.94);transition:background .3s}
 .cg-stage.cg-black{background:#000}
 .cg-stage.cg-black .cg-bg{opacity:0}
 .cg-bg,.cg-aura,.cg-fxl,.cg-slot,.cg-cv{position:absolute;inset:0}
+.cg-bg{inset:-40px}/* el blur no deja borde transparente */
 .cg-cv{width:100%;height:100%;pointer-events:none;z-index:2}
-.cg-aura{z-index:1;opacity:0;background:radial-gradient(circle at 50% 50%,var(--ac) 0,transparent 55%);transition:--ac .5s}
+.cg-aura{z-index:1;opacity:0;background:radial-gradient(circle closest-side at 50% 50%,var(--ac) 0,transparent 100%);transition:--ac .5s}
 .cg-aura.on{animation:cgCharge 1s ease-in forwards}
 @keyframes cgCharge{0%{opacity:0;transform:scale(.2)}30%{opacity:.6}100%{opacity:1;transform:scale(1.25)}}
 .cg-fxl{z-index:3;pointer-events:none}
-.cg-slot{z-index:4;display:grid;place-items:center;padding:var(--sp-4)}
+.cg-slot{inset:16px;z-index:4;display:grid;place-items:center;padding:var(--sp-4)}
 .cg-skip,.cg-close{position:absolute;z-index:10;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:10px 22px;border-radius:var(--r-pill);border:2px solid #fff;background:rgba(0,0,0,.6);color:#fff;font-weight:800;cursor:pointer}
 .cg-close{background:var(--red)}
 .cg-skip kbd{opacity:.7;font-size:.8em;margin-left:4px}
@@ -33,7 +34,7 @@
 @keyframes cgCrack{to{transform:rotate(var(--a)) scaleX(1)}}
 .cg-beam{position:absolute;left:50%;top:0;bottom:0;width:14vmin;margin-left:-7vmin;background:linear-gradient(90deg,transparent,#fff6c8,transparent);box-shadow:0 0 60px #ffc83a;animation:cgBeam 1.2s ease-out forwards;transform-origin:50% 50%}
 @keyframes cgBeam{0%{transform:scaleX(0);opacity:1}30%{transform:scaleX(1)}100%{transform:scaleX(2.5);opacity:0}}
-.cg-rays{position:absolute;left:50%;top:50%;width:200vmax;height:200vmax;margin:-100vmax;background:repeating-conic-gradient(rgba(255,200,58,.35) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 35%);mask:radial-gradient(circle,#000 0,transparent 35%);animation:cgSpin 6s linear infinite,cgFadeIn .5s}
+.cg-rays{position:absolute;left:50%;top:50%;width:130vmax;height:130vmax;margin:-65vmax;background:repeating-conic-gradient(rgba(255,200,58,.35) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle closest-side,#000 0,transparent 75%);mask:radial-gradient(circle closest-side,#000 0,transparent 75%);animation:cgSpin 6s linear infinite,cgFadeIn .5s}
 @keyframes cgSpin{to{transform:rotate(360deg)}}
 @keyframes cgFadeIn{from{opacity:0}}
 .cg-hole{position:absolute;left:50%;top:50%;width:24vmin;height:24vmin;margin:-12vmin;border-radius:50%;background:radial-gradient(circle,#fff 0,#fff 20%,#b04fff 45%,transparent 70%);animation:cgHole 2.4s ease-in forwards}
@@ -134,7 +135,7 @@
 .cg-kj.fade{animation:cgKjF 1s forwards}
 @keyframes cgKjF{from{opacity:.5;filter:none}to{opacity:.22;filter:blur(2px)}}
 @keyframes cgKj{0%{opacity:0;transform:scale(2.6);filter:blur(14px)}60%{opacity:.95;transform:scale(.96);filter:blur(0)}100%{opacity:.5;transform:scale(1)}}
-.cg-bands{position:absolute;left:50%;top:50%;width:200vmax;height:200vmax;margin:-100vmax;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--c) 45%,transparent) 0 4deg,transparent 4deg 14deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 40%);mask:radial-gradient(circle,#000 0,transparent 40%);animation:cgBand 9s linear infinite reverse,cgFadeIn .6s}
+.cg-bands{position:absolute;left:50%;top:50%;width:130vmax;height:130vmax;margin:-65vmax;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--c) 45%,transparent) 0 4deg,transparent 4deg 14deg);-webkit-mask:radial-gradient(circle closest-side,#000 0,transparent 86%);mask:radial-gradient(circle closest-side,#000 0,transparent 86%);animation:cgBand 9s linear infinite reverse,cgFadeIn .6s}
 @keyframes cgBand{to{transform:rotate(360deg)}}
 /* shiny: barrido arcoíris y texto */
 .cg-sweep{position:absolute;inset:-20% -50%;background:linear-gradient(105deg,transparent 35%,rgba(255,79,79,.5) 42%,rgba(255,200,58,.6) 47%,rgba(255,255,255,.9) 50%,rgba(79,255,122,.5) 53%,rgba(79,200,255,.5) 58%,transparent 65%);mix-blend-mode:screen;transform:translateX(-60%);animation:cgSweep 1.3s ease-in-out forwards}
@@ -143,7 +144,7 @@
 /* SHINY: cielo dorado/arcoíris, destellos, barrido holográfico en la carta */
 .cg-stage.cg-shiny{background:#1a1030}
 .cg-stage.cg-shiny .cg-bg{opacity:1}
-.cg-shiny .cg-bg::before{content:"";position:absolute;left:50%;top:50%;width:170vmax;height:170vmax;margin:-85vmax;background:conic-gradient(#ffdf70,#ff9dd8,#7de8ff,#9dff6a,#ffdf70,#ff9dd8,#7de8ff,#9dff6a,#ffdf70);opacity:.5;-webkit-mask:radial-gradient(circle,#000 0,transparent 60%);mask:radial-gradient(circle,#000 0,transparent 60%);animation:cgSky 12s linear infinite,cgFadeIn 1s}
+.cg-shiny .cg-bg::before{content:"";position:absolute;left:50%;top:50%;width:170vmax;height:170vmax;margin:-85vmax;background:conic-gradient(#ffdf70,#ff9dd8,#7de8ff,#9dff6a,#ffdf70,#ff9dd8,#7de8ff,#9dff6a,#ffdf70);opacity:.5;-webkit-mask:radial-gradient(circle closest-side,#000 0,transparent 85%);mask:radial-gradient(circle closest-side,#000 0,transparent 85%);animation:cgSky 12s linear infinite,cgFadeIn 1s}
 @keyframes cgSky{to{transform:rotate(360deg)}}
 .cg-shock.cg-mini{width:12vmin;height:12vmin;margin:-6vmin}
 .cg-glint{position:absolute;width:12vmin;height:12vmin;margin:-6vmin;pointer-events:none;opacity:0;background:radial-gradient(circle,#fff 0,transparent 14%),linear-gradient(#0000 46%,#fff 50%,#0000 54%),linear-gradient(90deg,#0000 46%,#fff 50%,#0000 54%);filter:drop-shadow(0 0 6px #fff);animation:cgGlint .8s ease-out forwards}
