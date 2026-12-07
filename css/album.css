@@ -1,0 +1,45 @@
+/* Álbum de cromos */
+.al-sum{display:flex;align-items:center;gap:12px;margin:8px 0 12px;font-weight:800}
+.al-bar{flex:1;height:14px;border:2px solid var(--edge);border-radius:8px;background:var(--surface2);overflow:hidden}
+.al-bar i{display:block;height:100%;background:var(--hl)}
+.al-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.al-filters input{flex:1 1 160px;min-width:0}
+.al-seg,.al-tiers{display:flex;flex-wrap:wrap;gap:6px}
+.al-seg button,.al-tiers button{appearance:none;font:inherit;font-size:var(--fs-sm);cursor:pointer;min-height:36px;padding:2px 12px;border:2px solid var(--edge);border-radius:var(--r);background:var(--surface);color:var(--text)}
+.al-seg button[aria-pressed="true"]{background:var(--hl);color:#1b1b1b;border-color:#1b1b1b}
+.al-tiers button{border-color:var(--tc);opacity:.7}
+.al-tiers button[aria-pressed="true"]{opacity:1;background:var(--tc);color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.6)}
+.al-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.al-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:132px;padding:22px 6px 8px;border:3px solid var(--edge);border-radius:10px 10px 10px 22px;background:var(--surface);
+  content-visibility:auto;contain-intrinsic-size:110px 132px;overflow:hidden}
+.al-card.got{border-color:var(--tc);box-shadow:inset 0 0 0 2px var(--surface),0 0 0 1px var(--tc)}
+.al-card.miss{background:repeating-linear-gradient(45deg,#1a1d26 0 8px,#20242f 8px 16px);border-style:dashed;color:#6b7280}
+.al-q{font-family:var(--display);font-size:2.6rem;line-height:1}
+.al-no{position:absolute;top:4px;left:7px;font-size:.68rem;font-weight:800;opacity:.75}
+.al-n{position:absolute;top:3px;right:5px;font-style:normal;font-size:.7rem;font-weight:900;padding:0 6px;border-radius:9px;background:var(--tc);color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.6)}
+.al-card img{width:72px;height:72px;object-fit:contain;image-rendering:pixelated}
+.al-name{font-size:var(--fs-sm);font-weight:700;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.al-card.holo::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:overlay;opacity:.5;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.7) 45%,rgba(120,200,255,.5) 52%,rgba(255,120,220,.5) 58%,transparent 70%);background-size:250% 100%;animation:al-holo 4s linear infinite}
+@keyframes al-holo{from{background-position:150% 0}to{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){.al-card.holo::after{animation:none;background-position:50% 0}}
+@media (max-width:640px){.al-grid{grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}.al-card{min-height:112px;contain-intrinsic-size:86px 112px}.al-card img{width:56px;height:56px}.al-q{font-size:2rem}}
+
+/* Tabla de tipos */
+.types-btn{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;justify-content:center;font-weight:900;font-size:1.1rem}
+.tiposdlg{padding:16px;display:grid;gap:8px}
+#tiposDialog{width:min(96vw,860px);max-width:860px}
+.tipos-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tipos-head h3{margin:0}
+.tipos-scroll{overflow:auto;max-height:68vh;max-height:68svh;border:2px solid var(--edge);border-radius:var(--r-sm)}
+.tipos-tbl{border-collapse:separate;border-spacing:0;font-size:.78rem;text-align:center}
+.tipos-tbl th,.tipos-tbl td{width:32px;min-width:32px;height:30px;padding:0;border:1px solid var(--line)}
+.tipos-tbl th{background:var(--tc,var(--edge));color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.7);position:sticky;z-index:2;font-weight:800;text-transform:capitalize}
+.tipos-tbl thead th{top:0}
+.tipos-tbl tbody th{left:0;min-width:78px;padding:0 6px;text-align:left}
+.tipos-tbl thead td{position:sticky;top:0;left:0;z-index:3;background:var(--surface)}
+.tipos-tbl .x2,.tipos-leg .x2{background:#2e9e4f;color:#fff;font-weight:900}
+.tipos-tbl .xh,.tipos-leg .xh{background:#e07a7a;color:#fff;font-weight:900}
+.tipos-tbl .x0,.tipos-leg .x0{background:#222;color:#fff;font-weight:900}
+.tipos-leg{margin:0;font-size:var(--fs-sm)}
+.tipos-leg i{display:inline-block;width:22px;text-align:center;font-style:normal;border-radius:4px;margin:0 4px 0 10px}

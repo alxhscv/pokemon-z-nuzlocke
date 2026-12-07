@@ -5,26 +5,26 @@ import { refreshPayo, renderMedalsEdit, renderPayos } from "./payos.js";
 import { renderConectados } from "./presence.js";
 import { renderBannerGrid } from "./perfil.js";
 import { renderRanking } from "./ranking.js";
-import { renderGacha } from "./gacha.js";
+import { renderAlbum } from "./album.js";
+import { refreshGacha } from "./casino-gacha.js";
 
 let channel = null, rsChannel = null, pfChannel = null, rtTimer = null;
 
 // ===================== datos + render =====================
 export async function reload() {
   if (!S.user || !S.run) return;
-  const [plr, { data: en }, { data: rs }, bt, wl, pu, mine] = await Promise.all([
+  const [plr, { data: en }, { data: rs }, bt, wl, alb] = await Promise.all([
     db.from("players").select("id, user_id, badges, profiles(display_name, color, avatar, banner, motto)").eq("run_id", S.run.id).order("created_at"),
     db.from("entries").select().eq("run_id", S.run.id).order("created_at"),
     db.from("route_status").select("user_id,route,status"),
     db.from("battles").select().order("created_at", { ascending: false }).limit(100),
     db.from("wallets").select("user_id,coins"),
-    db.from("gacha_pulls").select().order("created_at", { ascending: false }).limit(15),   // «Últimas tiradas de todos»
-    S.isAdmin ? { data: [] } : db.from("gacha_pulls").select().eq("user_id", S.user.id).order("created_at", { ascending: false }),   // «Mi colección»: todas las mías
+    S.isAdmin ? { data: [] } : db.from("album").select("n,cnt").eq("user_id", S.user.id),
   ]);
   if (!S.user || !S.run) return;   // se cerró sesión mientras cargaba
   const pl = plr.data;
   S.players = pl || []; S.entries = en || []; S.routeStatus = rs || [];
-  S.battles = bt.data || []; S.pulls = pu.data || []; S.myPulls = mine.data || [];
+  S.battles = bt.data || []; if (!alb.error) S.album = new Map((alb.data || []).map((r) => [r.n, r.cnt]));   // si falla la consulta se conserva el álbum anterior
   S.wallets = Object.fromEntries((wl.data || []).map((w) => [w.user_id, w.coins]));
   S.myPlayer = S.players.find((p) => p.user_id === S.user.id) || S.myPlayer;
   const mp = S.players.find((p) => p.user_id === S.user.id);
@@ -44,7 +44,7 @@ export function subscribe() {
   rsChannel = db.channel("route-status").on("postgres_changes", { event: "*", schema: "public", table: "route_status" }, onRealtime)
     .on("postgres_changes", { event: "*", schema: "public", table: "battles" }, onRealtime)
     .on("postgres_changes", { event: "*", schema: "public", table: "wallets" }, onRealtime)
-    .on("postgres_changes", { event: "*", schema: "public", table: "gacha_pulls" }, onRealtime)
+    .on("postgres_changes", { event: "*", schema: "public", table: "album" }, onRealtime)
     .subscribe();
 }
 
@@ -70,7 +70,8 @@ export function render() {
   renderBannerGrid();
   refreshPayo();
   renderRanking();
-  renderGacha();
+  renderAlbum();
+  refreshGacha();
 }
 
 export function unsubscribeAll() { clearTimeout(rtTimer); channel?.unsubscribe(); rsChannel?.unsubscribe(); pfChannel?.unsubscribe(); }

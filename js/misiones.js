@@ -84,7 +84,7 @@ export async function decideMission(mid, uid, approve) {
   if (error) return toast(error.message, true);
   const n = approve ? await grantMedal(m, uid) : null;   // los Regentes dan además su medalla
   await loadMissions();
-  toast(approve ? `Petición aceptada. Monedas entregadas.${n ? ` Medalla ${n} entregada.` : ""}` : "Petición rechazada.", false, approve);
+  toast(approve ? `Petición aceptada. Fichas entregadas.${n ? ` Medalla ${n} entregada.` : ""}` : "Petición rechazada.", false, approve);
   if (n) { confetti(); reload(); }
 }
 export function openMission(m = null) {

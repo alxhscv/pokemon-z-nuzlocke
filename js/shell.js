@@ -1,11 +1,13 @@
 import { fillProfile } from "./perfil.js";
 import { loadMissions } from "./misiones.js";
 import { renderRanking } from "./ranking.js";
-import { renderGacha } from "./gacha.js";
+import { mountGacha, refreshGacha } from "./casino-gacha.js";
+import { renderAlbum } from "./album.js";
 import { initCasino } from "./casino.js";
 import { loadDex } from "./pokedex.js";
 import { $, toast } from "./core.js";
 
+let gachaMounted = false;
 // pestañas
 export function selectTab(name) {
   document.querySelectorAll(".tab").forEach((b) => {
@@ -19,7 +21,9 @@ export function selectTab(name) {
   if (name === "ranking") renderRanking();
   if (name === "arena") { const f = $("arenaFrame"); if (!f.src) f.src = f.dataset.src; } // carga perezosa
   if (name === "dex") loadDex();
-  if (name === "gacha") { initCasino(); renderGacha(); }
+  if (name === "casino") initCasino();
+  if (name === "gacha") { if (!gachaMounted) { gachaMounted = true; mountGacha($("gachaRoot")); } refreshGacha(); }
+  if (name === "album") renderAlbum();
 }
 
 // tema claro/oscuro (botón + prefers-color-scheme por defecto)

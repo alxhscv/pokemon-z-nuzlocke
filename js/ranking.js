@@ -34,7 +34,7 @@ export function renderRanking() {
   const opts = S.players.map((p) => `<option value="${esc(p.user_id)}">${esc(p.profiles?.display_name || "???")}</option>`).join("");
   const form = S.isAdmin ? `<form class="card admin-form" id="rkForm">
     <h3>Registrar batalla</h3>
-    <p class="muted">El ganador recibe +50 monedas y el perdedor +20.</p>
+    <p class="muted">El ganador recibe +50 fichas y el perdedor +20.</p>
     <div class="form-row">
       <label>Ganador<select id="rkWin" required>${opts}</select></label>
       <label>Perdedor<select id="rkLose" required>${opts}</select></label>

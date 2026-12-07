@@ -1,32 +1,8 @@
-/* Gacha del Casino. Colores de rareza fijos (--c por elemento); el resto usa los tokens del tema. */
+/* Overlay de revelado del Gacha (colores de rareza fijos por --c). El panel del gacha vive en gacha-jp.css */
 @property --ac{syntax:"<color>";inherits:true;initial-value:#3b9cff}
 @property --ga{syntax:"<angle>";inherits:false;initial-value:0deg}
-
-.cg{display:grid;gap:var(--sp-3)}
-.cg-info{margin:0;color:var(--txt);line-height:1.6}
-.cg-chip{display:inline-block;padding:1px 8px;border-radius:var(--r-pill);border:1px solid var(--c);color:var(--txt);font-weight:700;font-size:.85em;white-space:nowrap}
-.cg-pity{display:flex;align-items:center;gap:var(--sp-3);font-weight:700}
-.cg-bar{flex:1;max-width:320px;height:10px;border-radius:var(--r-pill);background:var(--line);overflow:hidden}
-.cg-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--red));transition:width .4s}
-.cg-act{display:flex;gap:var(--sp-3);flex-wrap:wrap}
-.cg-pull{font-weight:800;min-width:150px}
-.cg-pull small{opacity:.85;margin-left:6px}.cg-pull small::before{content:"";display:inline-block;width:.8em;height:.8em;margin-right:5px;border-radius:50%;background:var(--gold);border:2px solid #1b1b1b;vertical-align:-1px}
-.cg-pull:disabled{opacity:.5;cursor:not-allowed}
-.cg-msg{margin:0;min-height:1.2em;color:var(--red);font-weight:700}
 .cg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.cg-h{margin:var(--sp-2) 0 0}
-.cg-cnt{font-weight:400;opacity:.7;font-size:.8em}
-.cg-hist,.cg-inv,.cg-filters{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
-.cg-h-i{width:48px;height:48px;border-radius:var(--r-lg);border:2px solid var(--c);background:var(--surface);display:grid;place-items:center}
-.cg-h-i img{width:40px;height:40px;image-rendering:pixelated}
-.cg-empty{opacity:.7}
-.cg-f{padding:5px 14px;border:2px solid var(--c);border-radius:var(--r-pill);background:var(--surface);color:var(--txt);font-weight:700;cursor:pointer}
-.cg-f.on{background:var(--c);color:#111}
-.cg-it{position:relative;width:92px;padding:4px;text-align:center;border:2px solid var(--c);border-radius:var(--r-lg);background:var(--surface);font-size:.75rem}
-.cg-it img{width:64px;height:64px;image-rendering:pixelated}
-.cg-it span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cg-it em{position:absolute;top:2px;right:4px;font-style:normal;font-weight:800;font-size:.7rem}
-.cg-pull:focus-visible,.cg-f:focus-visible,.cg-skip:focus-visible,.cg-close:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.cg-skip:focus-visible,.cg-close:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
 /* ---- overlay ---- */
 .cg-ov{position:fixed;inset:0;z-index:1000;color:#fff}
@@ -91,29 +67,12 @@
 .cg-t4{border:4px solid transparent;background:linear-gradient(#1b1030,#14101f) padding-box,conic-gradient(from var(--ga),#f44,#fb0,#ff4,#4f7,#4cf,#b4f,#f4d,#f44) border-box;animation:cgRb 3s linear infinite;box-shadow:0 0 40px rgba(255,79,216,.7)}
 @keyframes cgRb{to{--ga:360deg}}
 
-/* x10 */
-.cg-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--sp-2);width:min(940px,96vw);max-height:calc(100dvh - 110px);overflow:auto;padding:4px}
-.cg-flip{perspective:800px;aspect-ratio:3/4.2}
-.cg-in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .55s}
-.cg-flip.on .cg-in{transform:rotateY(180deg)}
-.cg-back,.cg-front{position:absolute;inset:0;backface-visibility:hidden}
-.cg-back{display:grid;place-items:center;border-radius:var(--r-lg);border:3px solid #fff3;background:repeating-linear-gradient(45deg,#26264a 0 8px,#1b1b36 8px 16px);font-size:2rem;font-weight:900;color:#fff8}
-.cg-front{transform:rotateY(180deg)}
-.cg-front .cg-card{width:100%;height:100%;aspect-ratio:auto}
-.cg-hot .cg-back{animation:cgHot .4s ease-in-out infinite alternate;border-color:var(--c)}
-@keyframes cgHot{to{box-shadow:0 0 30px var(--c);transform:scale(1.06)}}
-@media (max-width:600px){
-  .cg-grid{gap:4px}
-  .cg-grid .cg-card b{font-size:.55rem;padding:0 2px}.cg-grid .cg-card i,.cg-grid .cg-badge{display:none}
-  .cg-grid .cg-card{border-width:2px}
-  .cg-pull{flex:1}
-}
+.cg-badge+.jg-hanko{top:8px;right:8px;left:auto}
 
 /* movimiento reducido: sin shake, flashes ni animaciones largas */
 @media (prefers-reduced-motion:reduce){
-  .cg-sh1,.cg-sh2,.cg-glitch,.cg-flash,.cg-t3,.cg-t4,.cg-rays,.cg-w4,.cg-hot .cg-back{animation:none!important}
+  .cg-sh1,.cg-sh2,.cg-glitch,.cg-flash,.cg-t3,.cg-t4,.cg-rays,.cg-w4{animation:none!important}
   .cg-pop,.cg-p0{animation:none}
   .cg-aura.on{animation-duration:.4s!important}
-  .cg-in{transition:none}
   .cg-card{transition:none}
 }

@@ -1,15 +1,20 @@
 import { S, db } from "./core.js";
-import { GACHA_COST } from "./config.js";
-export { GACHA_COST };
+import { ALBUM_COST } from "./config.js";
+export { ALBUM_COST };
 export { computeRanking } from "./ranking-calc.js";
 
 // las funciones lanzan Error si fallan; no recargan: lo decide la vista
 const rpc = async (fn, args) => { const { data, error } = await db.rpc(fn, args); if (error) throw new Error(error.message); return data; };
 
-export async function pullGacha(n) {
-  const { data, error } = await rpc("gacha_pull", { n });
-  if (error) throw new Error(/insuficientes/.test(error.message) ? "Monedas insuficientes" : error.message);
-  return data;
+export async function pullAlbum() {
+  const { data, error } = await db.rpc("album_pull");
+  if (error) {
+    const m = `${error.code || ""} ${error.message || ""}`;
+    if (/insuficientes/.test(m)) throw new Error("Fichas insuficientes");
+    if (/PGRST202|Could not find the function/.test(m)) throw new Error("Falta ejecutar supabase/album.sql en Supabase");
+    throw new Error(error.message);
+  }
+  return { n: data.n, isNew: data.is_new, coins: data.coins };
 }
 export const adminGiveCoins = (uid, amount) => rpc("admin_give_coins", { uid, amount });
 export const adminRecordBattle = (winnerUid, loserUid, note) => rpc("admin_record_battle", { winner: winnerUid, loser: loserUid, note: note || null });

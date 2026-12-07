@@ -18,18 +18,20 @@ una **tabla de rutas × jugadores** que muestra **qué capturó cada uno en cada
    luego lo mueves entre ⚔️ Equipo / 📦 Caja / ⚰️ Cementerio con los botones de su tarjeta (está en un
    único estado). La **zona de captura** no se escribe: se pone sola al registrar desde una celda de
    ruta. Llevas tus **medallas** (12, marcadas una a una). En tu **perfil** eliges nombre y un **avatar**.
-4. La app está en **11 pestañas**:
+4. La app está en **13 pestañas** (rutas, seguimiento, payos, conectados, misiones, cementerio, ranking, casino, gacha, álbum, dex, arena, perfil). En la cabecera, a la izquierda de «Fichar», el botón **«?»** abre la **tabla de tipos 18×18** (`js/tipochart.js`, usa `js/tipos.js`):
    - **🗺️ Rutas** — matriz rutas × jugadores agrupada por zonas (plegables), con estado por casilla (**pendiente / sin encuentro / fallido / capturado**, clic en tu casilla para cambiarlo), progreso por jugador y del grupo, marca de tu siguiente ruta y filtros (pendientes, fallidas, solo mías).
    - **🎒 Seguimiento** — tus Pokémon en Equipo / Caja / Cementerio, con botones para moverlos.
    - **👥 Payos** — todas las cuentas (avatar, medallas visuales, equipo); clic en una abre su perfil.
    - **Pokédex** — los 1018 Pokémon de Z con buscador (nombre/nº) y filtro por tipo. Cada ficha trae stats base con barras, habilidades (y oculta), evolución clicable, datos (altura, peso, captura, EXP, género…) y movimientos por nivel, MT/MO, huevo y tutor. El botón **«Puede aprender»** busca un movimiento y dice SÍ (y por qué vía), QUIZÁ (solo lo aprende una preevolución) o NO. Datos de Fakedex en `data/dex.json`. El sprite de la ficha **se anima solo al abrirla** (salvo con «reducir movimiento»; pulsarlo lo para o lo reanuda) (Fakedex sirve una tira de frames y se desplaza con CSS `steps`) y el botón **Shiny** de la cabecera pone shiny la cuadrícula (se recuerda en `localStorage`) y el de dentro de la ficha solo cambia el sprite grande de la ficha, y se mantiene al navegar por evoluciones o con ‹ › hasta cerrarla. Animación y shiny se cargan en directo de `assets.fakedex.es`; si fallan, se queda el sprite local. La evolución usa columnas de ancho fijo para que los sprites queden alineados. El botón **Calculadora de daño** (`js/calc.js`) calcula el rango de daño de un movimiento que aprende el atacante contra un defensor (naturaleza neutra, 31 IV, EVs 0 o 252; sin objetos, habilidades ni clima).
    - **⚔️ Arena** (icono: Cinta Elección) — [Pokémon Z Showdown](https://pokemonz-showdown.pages.dev/) incrustado en una ventana (iframe, carga al abrir la pestaña) para combatir; enlace para abrirlo aparte.
-   - **📋 Misiones** — las crea el admin; el jugador **pide** la recompensa y queda «Pendiente de revisión»; el **admin la acepta o la rechaza** desde «Peticiones pendientes» (anti-trampas). Al aceptar se ingresan las monedas en su cartera del gacha y se revela el premio (guardado en otra tabla con RLS: el servidor no lo entrega antes). Si la rechaza, el jugador puede volver a pedirla.
+   - **📋 Misiones** — las crea el admin; el jugador **pide** la recompensa y queda «Pendiente de revisión»; el **admin la acepta o la rechaza** desde «Peticiones pendientes» (anti-trampas). Al aceptar se ingresan las **fichas** que el admin definió para esa misión en su cartera (`wallets.coins`) y se revela el premio (guardado en otra tabla con RLS: el servidor no lo entrega antes). Si la rechaza, el jugador puede volver a pedirla.
    - **🟢 Conectados** — **fichaje manual** (botón Fichar entrada/salida, también en la barra superior): solo cuentas horas y sales online si has fichado. Arriba **tu fichaje** (en otro color, con «entrada a las HH:MM» y cronómetro en vivo; el botón pasa a «Fichar salida»); debajo los **conectados ahora** con su tiempo y las **últimas conexiones** de los demás (hace cuánto y cuánto duró). En Payos cada cuenta lleva un punto verde/gris.
    - **⚰️ Cementerio** — muro global con **todos** los caídos (de todos): apodo, de quién era, nivel de
      muerte y su «último suspiro» (nota). Los tuyos se editan desde su lápida.
-   - **🏆 Ranking** — todos los usuarios con victorias, derrotas y % de victorias, y el registro de las **últimas batallas** (entre nosotros). **Solo el admin** registra o borra batallas: el ganador recibe +50 monedas y el perdedor +20.
-   - **🎰 Casino** (antes Gacha) — tres vistas con **monedas ficticias locales** (1000 iniciales, en `localStorage`, botón Reiniciar y Recarga gratis con saldo 0; no tocan Supabase): **Gacha** (5 rarezas Común 60 % · Raro 25 % · Épico 10 % · Legendario 4 % · Mítico 1 %, x1 100 / x10 900 con Raro+ garantizado, pity de 50, colección con filtro y animaciones por rareza con sonido sintetizado y «Saltar»), **Blackjack** (6 barajas, 3:2, plantar en 17, doblar, dividir hasta 3 manos, seguro; atajos H/S/D/P) y **Gacha clásico** (el de antes: 100 monedas reales de Supabase, ranking de tiradas y tiradas gratis de prueba).
+   - **🏆 Ranking** — todos los usuarios con victorias, derrotas y % de victorias, y el registro de las **últimas batallas** (entre nosotros). **Solo el admin** registra o borra batallas: el ganador recibe +50 fichas y el perdedor +20.
+   - **🎰 Casino** — solo **Blackjack**, con **monedas ficticias locales** (1000 iniciales, en `localStorage`, botón Reiniciar y Recarga gratis con saldo 0; no tocan Supabase): 6 barajas, 3:2, plantar en 17, doblar, dividir hasta 3 manos, seguro; atajos H/S/D/P. El Gacha clásico (monedas reales de Supabase) **ya no existe**.
+   - **🎁 Gacha** — máquina de gachapon con diseño japonés (hero laca roja, seigaiha, sakura, torii, máquina SVG con manivela, sellos hanko; `js/casino-gacha.js`, `css/gacha-jp.css`). Se tira **de uno en uno por 10 «Fichas»** (`ALBUM_COST` en `js/config.js`) y da **un cromo** (RPC `album_pull()`). Animaciones por rareza (Común, Raro, Épico, Legendario, Mítico; solo cosmética: `TIERS` y `tierOf` en `js/casino-gacha-logic.js`). Las **Fichas** son una moneda distinta de las del Casino: es `wallets.coins` del servidor; se ganan con las misiones (el admin las define por misión y se ingresan al aceptarla) y con los combates del Ranking (+50 ganador, +20 perdedor). El admin puede dar fichas desde esta pestaña.
+   - **📖 Álbum** — los 1018 Pokémon de Z como cromos con «?» hasta que salen en el Gacha; progreso N/1018, filtros por estado y rareza y buscador (`js/album.js`, `css/album.css`). Datos en la tabla `album` (`user_id`, `n` = número de Z 1..1018, `cnt`), creada por `supabase/album.sql`.
    - **🧑 Perfil** — eliges tu **banner** (46 temas: tipos, Kalos, Mega, Zygarde, shiny…; el admin puede cambiar el de cualquiera), escribes tu propia **frase** (máx. 40; se ve sobre tu banner en Payos), editas tu nombre y avatar y tus **medallas** (fichas con la imagen oficial; se activa cada una por separado, sin arrastrar las anteriores), todo en una **sola columna centrada**. El **color es fijo (rojo)** para todos. El **avatar** puede ser un Pokémon o una **URL de imagen** (Google, etc.).
 
    Todo se actualiza solo (Supabase Realtime). **Solo editas lo tuyo**.
@@ -79,9 +81,11 @@ Inicio/               # splash.jpeg + splash.wav de la intro
 img/logo.png          # logo original de PayoLocke Z (398×399, 189 KB; no se carga en la web)
 img/logo-128.png      # copia de 128×128 para la barra superior y la pantalla de acceso
 img/favicon-64.png    # copia de 64×64 para el favicon (generadas con Pillow; no es dependencia del proyecto)
-index.html            # una página (incluye la intro/telón inline) (login · app con 11 pestañas: rutas/seguimiento/payos/conectados/misiones/cementerio/ranking/gacha/arena/perfil)
+index.html            # una página (incluye la intro/telón inline) (login · app con 13 pestañas: rutas/seguimiento/payos/conectados/misiones/cementerio/ranking/casino/gacha/album/dex/arena/perfil)
 css/styles.css        # estilos (tokens CSS, tema oscuro por defecto + claro, estética Pokédex)
-css/casino*.css       # estilos del Casino (armazón, gacha, blackjack)
+css/casino*.css       # estilos del Casino (armazón, blackjack)
+css/gacha-jp.css      # estilos de la pestaña Gacha (diseño japonés)
+css/album.css         # estilos de la pestaña Álbum
 css/themes.css        # 9 skins además del Clásico (`[data-skin][data-theme]`: solo colores y carcasa; 8 oscuros y Galar claro)
 js/config.js          # URL + anon key + ROUTE_ZONES/ROUTES (zonas y filas de Rutas) + MEDALS + BANNERS (temas de banner)
 js/app.js             # arranque: carga datos y conecta eventos
@@ -89,31 +93,35 @@ js/core.js            # estado compartido (S), cliente Supabase, helpers (esc, t
 js/shell.js           # pestañas, tema claro/oscuro, menú, skeletons
 js/auth.js            # login/registro, entrada a la run
 js/data.js            # reload(), realtime (recarga única con antirrebote de 300 ms) y render()
-js/casino.js · casino-wallet.js · casino-audio.js · casino-gacha.js · casino-bj.js · casino-bj-rules.js   # Casino: armazón, saldo local, sonido, gacha, blackjack y sus reglas puras (`selfTest()`)
+js/casino.js · casino-wallet.js · casino-audio.js · casino-bj.js · casino-bj-rules.js   # Casino (solo Blackjack): armazón, saldo local, sonido, blackjack y sus reglas puras (`selfTest()`)
+js/casino-gacha.js    # pestaña Gacha: gachapon japonés, tirada de 1 cromo por 10 fichas
+js/album.js           # pestaña Álbum: 1018 cromos, progreso, filtros y buscador
+js/tipochart.js       # tabla de tipos 18×18 (botón «?» de la cabecera; usa tipos.js)
 js/info.js         # ventana de información (objeto con icono, habilidad, naturaleza) al pulsar un chip; lee data/info.json
 js/jefes.js        # ventana «Detalles» de un jefe: combates con equipo completo (sprite, tipos, nivel, objeto, habilidad, naturaleza, movimientos); lee data/jefes.json
 js/tipos.js      # tabla de tipos, cobertura de equipo y fórmula de daño (autotest: node js/tipos.js)
 js/calc.js       # calculadora de daño (diálogo de la Pokédex)
-js/casino-gacha-logic.js # configuración y lógica pura del gacha (probabilidades, pity, x10), sin DOM; la prueba es `node scripts/test-gacha.mjs`
+js/casino-gacha-logic.js # `TIERS` y `tierOf` (rarezas cosméticas de las animaciones del Gacha), sin DOM; la prueba es `node scripts/test-gacha.mjs`
 js/pokedex.js    # pestaña «Pokédex»: carga data/dex.json y movimientos (lazy), cuadrícula con filtros, ficha (stats, evolución, movimientos) y «Puede aprender»
 js/dex.js         # selector «Pokédex» (cuadrícula 1→1018 con sprites, buscador por nombre/número) y `ask()`, la confirmación con estética propia (sustituye a confirm())
-js/rutas.js · mons.js · payos.js · perfil.js · misiones.js · presence.js · dialog.js · ranking.js · gacha.js   # una pestaña/diálogo cada uno
+js/rutas.js · mons.js · payos.js · perfil.js · misiones.js · presence.js · dialog.js · ranking.js   # una pestaña/diálogo cada uno
 data/info.json        # objetos {nombre: [id de icono, descripción]} y habilidades {nombre: descripción} (generado por build_objetos.py)
 data/pokemon.json     # 1018 Pokémon de Z {id, es, en, t}
 .claude/agents/       # subagentes: pz-interfaz, pz-logica, pz-contenido (escriben) y pz-revisor (solo lectura, informe corto)
 supabase/schema.sql   # tablas + RLS + realtime + run única (seguro de re-ejecutar: no borra datos; incluye checks e índices)
-supabase/gacha_ranking.sql # frase de perfil, monedas, gacha y batallas (tablas + RPC; seguro de re-ejecutar)
+supabase/gacha_ranking.sql # frase de perfil, `wallets` (fichas), batallas, `admin_give_coins` y ranking (seguro de re-ejecutar); el Gacha clásico (`gacha_pulls`, `gacha_pull`) ya no se usa
+supabase/album.sql    # tabla `album` (user_id, n, cnt) y RPC `album_pull()` (10 fichas, cromo aleatorio uniforme); ejecutar tras gacha_ranking.sql y missions_approval.sql
 supabase/intro.sql    # tabla app_settings: interruptor de la intro (lectura pública, escribe el admin)
 supabase/banners.sql  # columna profiles.banner (temas de banner de perfil; seguro de re-ejecutar)
 supabase/shiny.sql    # columna entries.shiny (Pokémon shiny propios; seguro de re-ejecutar)
 supabase/equipo_extra.sql  # columnas entries.item/ability/nature (objeto, habilidad y naturaleza propios)
 supabase/routes.sql   # estados de ruta (sin encuentro / fallido) por jugador (seguro de re-ejecutar)
 supabase/missions_bosses.sql # GENERADO por build_jefes.py: 80 misiones «Derrota a…», una por combate y en el orden del PDF; 10 monedas cada una; reordena sin borrar
-supabase/missions_approval.sql # aprobación del admin: estado pending/approved/rejected, `reward_coins`, RPC `admin_decide_mission` (ingresa las monedas)
+supabase/missions_approval.sql # aprobación del admin: estado pending/approved/rejected, `reward_coins`, RPC `admin_decide_mission` (ingresa las fichas)
 supabase/missions.sql # misiones: 3 tablas + RLS (la recompensa solo es legible al completar; seguro de re-ejecutar)
 supabase/presence.sql # fichaje: tabla `sessions` + funciones clock_ping/clock_out/presence_summary (seguro de re-ejecutar)
 supabase/admin.sql    # permisos de la cuenta admin + función para borrar usuarios (seguro de re-ejecutar)
-scripts/test-ranking.mjs · test-bj-rules.mjs · test-gacha.mjs  # tests sin dependencias: `node scripts/<archivo>.mjs` (imprimen `ok`)
+scripts/test-ranking.mjs · test-bj-rules.mjs · test-gacha.mjs  # tests sin dependencias: `node scripts/<archivo>.mjs` (imprimen `ok`); test-gacha prueba `tierOf`
 scripts/build_objetos.py      # genera data/info.json (objetos con icono y descripción, habilidades con descripción) desde Fakedex
 scripts/build_jefes.py        # genera data/jefes.json, data/movimientos.json e img/jefes/ desde Fakedex (un solo HTML con todo el juego incrustado; usa curl y Pillow)
 scripts/build_dex.py          # genera data/dex.json (stats, habilidades, evoluciones, movimientos por nivel/MT/huevo/tutor de las 1018 especies) desde fakedex.es/z/pokemon/bulbasaur, que incrusta todo el juego y `tmMoves`. Necesita curl y data/movimientos.json
@@ -216,10 +224,11 @@ Solo usuarios **autenticados**; el rol `anon` no tiene acceso.
    2. [`supabase/admin.sql`](supabase/admin.sql) — permisos del admin (tras crear la cuenta `admin`).
    3. [`supabase/routes.sql`](supabase/routes.sql) — estados de ruta.
    4. [`supabase/banners.sql`](supabase/banners.sql) — banners de perfil.
-   5. [`supabase/gacha_ranking.sql`](supabase/gacha_ranking.sql) — frase, monedas, Ranking y Gacha clásico.
+   5. [`supabase/gacha_ranking.sql`](supabase/gacha_ranking.sql) — frase, fichas (`wallets`), Ranking y batallas (el Gacha clásico ya no se usa).
    6. [`supabase/presence.sql`](supabase/presence.sql) — fichaje.
    7. [`supabase/missions.sql`](supabase/missions.sql) — misiones.
-   (después de `missions.sql`) [`supabase/missions_approval.sql`](supabase/missions_approval.sql) — peticiones que aprueba el admin y monedas por misión.
+   (después de `missions.sql`) [`supabase/missions_approval.sql`](supabase/missions_approval.sql) — peticiones que aprueba el admin y fichas por misión.
+   (después de `gacha_ranking.sql` y `missions_approval.sql`) [`supabase/album.sql`](supabase/album.sql) — tabla `album` y RPC `album_pull()` del Gacha/Álbum. **Sin él, el Gacha da error.**
    (opcional, tras el anterior) [`supabase/missions_bosses.sql`](supabase/missions_bosses.sql) — crea 80 misiones de jefes de Z, **una por combate y en el orden del PDF de combates importantes** (Crisanto aparece 6 veces → 6 misiones; cada Regente tiene la suya y la de su revancha). Borra antes las «Derrota a…» que nadie ha completado y no duplica al re-ejecutar. Se regenera con `python scripts/build_jefes.py`.
    (opcional) [`supabase/shiny.sql`](supabase/shiny.sql) y [`supabase/equipo_extra.sql`](supabase/equipo_extra.sql) — columnas `shiny` y `item/ability/nature` de `entries` (sin ellas no se puede guardar un Pokémon).
    8. [`supabase/intro.sql`](supabase/intro.sql) — interruptor de la intro (tabla `app_settings`).
@@ -296,6 +305,7 @@ python scripts/build_pokemon_json.py scripts/species_names.csv scripts/species.c
 
 ## Registro de arreglos
 
+- **Gacha y Álbum nuevos, Casino solo Blackjack, tabla de tipos:** se elimina el Gacha clásico (`js/gacha.js`; `gacha_pulls`/`gacha_pull` sin uso). Nueva pestaña **Gacha** (gachapon japonés, 10 Fichas por cromo) y pestaña **Álbum** (1018 cromos; `supabase/album.sql`, hay que ejecutarlo a mano). Las «Fichas» (`wallets.coins`) se ganan con misiones y combates del Ranking. Botón «?» de la cabecera con la tabla de tipos 18×18. 13 pestañas.
 - **Ancho de página fluido:** `.wrap` llega a 1760 px y las pestañas ya no se quedan en una columna central estrecha. Misiones va **una por línea a todo el ancho**; en pantallas anchas cada fila se reparte en título y nivel · premio, medalla y jugadores · botones, y en móvil se apila. Perfil usa toda la fila, y Ranking (1100 px), Casino (1200 px) y Conectados se alinean a la izquierda como el resto. Los diálogos siguen centrados con su ancho propio.
 - **Temas de la web:** en «Tu perfil», el botón **Tema de la web** abre un menú con una **maqueta de cada tema** (barra, pestañas, tarjeta, botón y barras, pintadas con el CSS del propio tema) para ver cómo queda antes de elegir; al pulsar una tarjeta se aplica al momento y se puede seguir probando. Hay 10 diseños, pensados como una carcasa de Pokédex: un neutro de fondo, un color de marca y un acento, con color vivo solo en botones, bordes y acentos. **Clásico Pokéball** (por defecto, alterna claro/oscuro con el botón) y, con modo fijo, **8 oscuros**: **Kanto** (gris carcasa + rojo Pokéball), **Johto** (marrón + oro viejo), **Hoenn** (azul océano), **Sinnoh** (pizarra + azul hielo), **Teselia** (grafito + naranja apagado), **Kalos** (azul tinta + rosa suave), **Alola** (verde azulado + coral) y **Paldea** (berenjena + morado y naranja); y uno **claro**, **Galar** (blanco + azul acero). Todos cumplen contraste AA (texto ≥ 4,5:1 sobre `--bg` y `--surface`; botón primario con texto blanco ≥ 4,5:1; las cabeceras de columna también). Se guarda en este navegador (`localStorage`). La lista vive en `js/config.js → SKINS` (id, nombre y modo), los colores en `css/themes.css` (selectores `[data-skin][data-theme]`, así sirven también para las maquetas; Clásico en los tokens de `css/styles.css`) y el script de arranque de `index.html` solo recuerda los ids que aparecen en su expresión regular: **al añadir un tema nuevo hay que sumarlo en los tres sitios**. Cada tema fija además `--lens`, `--lens-d`, `--blue` y `--grave` (cabeceras de Caja y Cementerio). Un id guardado que ya no exista vuelve al Clásico.
 - **Perfil compacto** (tarjeta estrecha; medallas y banners a la derecha), **frase personalizable** en lugar del título fijo del banner, **Ranking** de batallas y **Gacha** con monedas (`supabase/gacha_ranking.sql`, hay que aplicarlo a mano en Supabase). Las escrituras de monedas/batallas/tiradas solo van por RPC (no hay inserts directos).- **Perfil centrado:** formulario, medallas y banner apilados en una sola columna centrada (680 px máx.).

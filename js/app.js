@@ -8,6 +8,7 @@ import { saveProfile, updateAvatarPreview } from "./perfil.js";
 import { wireMissions } from "./misiones.js";
 import { wireDex } from "./dex.js";
 import { wireCalc } from "./calc.js";
+import { wireTipos } from "./tipochart.js";
 import { loadInfo, wireInfo } from "./info.js";
 
 let POKE = [];
@@ -52,6 +53,7 @@ function wireEvents() {
   $("cellClose").onclick = () => $("cellDialog").close();
   document.querySelectorAll("#cellDialog [data-act]").forEach((b) => (b.onclick = () => cellAction(b.dataset.act)));
   $("themeToggle").onclick = toggleTheme;
+  wireTipos();
   applyThemeIcon();
   const tabs = [...document.querySelectorAll(".tab")];
   tabs.forEach((b, i) => {

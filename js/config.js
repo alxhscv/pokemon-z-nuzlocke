@@ -90,7 +90,7 @@ export const BANNERS = [
   { id: "charizardx", name: "Charizard X", title: "Llama Azul", c1: "#102A5C", c2: "#2E7BFF", pk: 10034, pat: "flames" },
 ];
 
-export const GACHA_COST = 100;   // monedas por tirada (el servidor aplica el mismo precio)
+export const ALBUM_COST = 10;   // fichas por tirada (el servidor aplica el mismo precio, supabase/album.sql)
 
 // Temas de la web (Perfil). El CSS de cada uno vive en css/themes.css (html[data-skin]); "clasico" = sin skin y con botón claro/oscuro.
 // mode = modo fijo del skin. La previsualización de Perfil pinta cada tarjeta con el CSS del propio skin.

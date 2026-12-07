@@ -1,39 +1,13 @@
-// Gacha del Casino: moneda ficticia (casino-wallet), animaciones por rareza en un overlay con un único canvas 2D.
-import { byId, sprite, esc } from "./core.js";
-import { getBalance, onBalance, spend } from "./casino-wallet.js";
-import { tone, noise } from "./casino-audio.js";
-import { GACHA_CFG, TIERS, N, LEG, rollTier, pull, pickId as pick } from "./casino-gacha-logic.js";
-export { GACHA_CFG, rollTier, pull };
-export const pickId = (tier, rng) => pick(tier, rng, byId.size ? [...byId.keys()].map(Number) : null);
+// Gacha de cromos del Álbum: cada tirada gasta Fichas (servidor) y da un cromo; la rareza es solo cosmética.
+// Animaciones por rareza en un overlay con un único canvas 2D (se conserva); máquina gachapon en SVG/CSS.
+import { S, monByN, sprite, esc, toast } from "./core.js";
+import { ALBUM_COST, pullAlbum, adminGiveCoins } from "./api.js";
+import { tone, noise, isMuted, setMuted } from "./casino-audio.js";
+import { TIERS, tierOf } from "./casino-gacha-logic.js";
 
-const KEY = "casinoGacha", BLUE = "#3b9cff", GOLD = "#ffc83a";
-
-// Autocomprobación: ejecutar selfTest() en consola; devuelve true si todo cumple
-export function selfTest() {
-  let bad = 0; const ok = (c, m) => { console.assert(c, m); if (!c) bad++; };
-  let s = 12345; const rng = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-  const cnt = Array(N).fill(0), M = 40000; for (let i = 0; i < M; i++) cnt[rollTier(rng)]++;
-  TIERS.forEach((t, i) => ok(Math.abs(cnt[i] / M * 100 - t.p) < 1.2, `prob tier ${i}: ${cnt[i] / M * 100}`));
-  const a = pull(GACHA_CFG.pity + 1, 0, () => 0);
-  ok(a.tiers.slice(0, GACHA_CFG.pity).every((t) => t === 0) && a.tiers[GACHA_CFG.pity] >= LEG && a.pity === 0, "pity garantiza Legendario+");
-  ok(pull(10, 0, () => 0).tiers.some((t) => t >= 1), "x10 garantiza Raro+");
-  ok(pull(1, 0, () => 0).tiers[0] === 0 && pull(1, 7, () => 0).pity === 8, "pity cuenta fallos");
-  ok(rollTier(() => 0.999999) === N - 1 && rollTier(() => 0, 2) === 2, "bordes de rollTier");
-  ok(TIERS.every((_, i) => TIERS[i].p > 0) && TIERS.reduce((x, t) => x + t.p, 0) === 100, "suma 100%");
-  return bad === 0;
-}
-
-// ---------- estado persistido ----------
-function load() {
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY));
-    if (s && typeof s === "object") return { pity: Math.max(0, +s.pity || 0), hist: Array.isArray(s.hist) ? s.hist : [], inv: s.inv && typeof s.inv === "object" ? s.inv : {} };
-  } catch (e) {}
-  return { pity: 0, hist: [], inv: {} };
-}
-const save = (st) => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
-const nameOf = (id) => byId.get(id)?.es || `#${id}`;
-const valid = (r) => r && TIERS[r.tier] && Number.isFinite(+r.id);
+const BLUE = "#3b9cff", GOLD = "#ffc83a", LEG = 3, TOTAL = 1018;
+const nameOf = (r) => r.name || `#${r.n}`;
+const dexNo = (n) => String(n).padStart(3, "0");
 
 // ---------- sonido ----------
 const BASE = [523, 659, 784, 988, 1175];
@@ -46,7 +20,6 @@ function sfxImpact(t) {
   if (t >= 2) { tone({ f: f * 1.25, dur: .5, vol: .12, at: .06 }); tone({ f: f * 1.5, dur: .6, vol: .12, at: .12 }); }
   if (t >= LEG) { tone({ f: 90, to: 40, dur: .7, vol: .35 }); noise({ dur: .6, hz: 250, vol: .4 }); [0, 1, 2, 3].forEach((i) => tone({ f: f * (1 + i * .25), dur: .4, type: "square", vol: .06, at: .3 + i * .1 })); }
 }
-const sfxFlip = (t) => { noise({ dur: .08, hz: 2500, vol: .12 }); tone({ f: BASE[t] * (t ? 1 : .6), dur: .2, vol: .1, at: .04 }); };
 
 // ---------- motor de partículas (un solo canvas, se destruye al terminar) ----------
 function makeFx(stage, reduced) {
@@ -88,10 +61,12 @@ function makeFx(stage, reduced) {
   return fx;
 }
 
+
 // ---------- tarjetas ----------
-function cardHTML(r, flipped = true) {
+function cardHTML(r) {
   const T = TIERS[r.tier];
-  return `<div class="cg-card cg-t${r.tier}" style="--c:${T.color}"><span class="cg-badge">${esc(T.name)}</span><img src="${esc(sprite(r.id))}" alt="" loading="lazy"><b>${esc(nameOf(r.id))}</b><i>#${r.id}</i><span class="cg-glare"></span></div>`;
+  const seal = r.isNew ? `<span class="jg-hanko" title="Cromo nuevo">NUEVO</span>` : `<span class="jg-hanko jg-rep" title="Repetido">×${r.count}</span>`;
+  return `<div class="cg-card cg-t${r.tier}" style="--c:${T.color}"><span class="cg-badge">${esc(T.name)}</span>${seal}<img src="${esc(sprite(r.id))}" alt="" loading="lazy"><b>${esc(nameOf(r))}</b><i>Nº ${dexNo(r.n)}</i><span class="cg-glare"></span></div>`;
 }
 // inclinación 3D siguiendo el ratón (+ brillo) para las tarjetas holográficas
 function tilt(card) {
@@ -175,19 +150,19 @@ const REVEAL = [
 ];
 
 // ---------- overlay ----------
-// Reproduce la tirada; resuelve al cerrar. Los resultados ya están guardados, saltar solo acorta la animación.
-async function play(results, opener) {
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches, multi = results.length > 1;
+// Reproduce la tirada; resuelve al cerrar. El resultado ya está guardado en el servidor: saltar solo acorta la animación.
+async function play(r, opener) {
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ov = el("cg-ov");
-  ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", multi ? "Resultado de 10 tiradas" : "Resultado de la tirada");
+  ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Resultado de la tirada");
   ov.innerHTML = `<div class="cg-stage"><div class="cg-bg"></div><div class="cg-aura"></div><div class="cg-fxl"></div><div class="cg-slot"></div></div><div class="cg-sr" aria-live="polite"></div><button type="button" class="cg-skip" aria-label="Saltar animación">Saltar animación <kbd>Esc</kbd></button><button type="button" class="cg-close" aria-label="Cerrar resultado" hidden>Cerrar</button>`;
   document.body.append(ov);
   const stage = ov.querySelector(".cg-stage"), btnSkip = ov.querySelector(".cg-skip"), btnClose = ov.querySelector(".cg-close");
   const st = { ov, stage, aura: ov.querySelector(".cg-aura"), fxl: ov.querySelector(".cg-fxl"), slot: ov.querySelector(".cg-slot"), reduced, dead: false, cardShown: false };
   st.fx = makeFx(stage, reduced);
-  let skip; const skipP = new Promise((r) => (skip = r)), prev = document.activeElement;
+  let skip; const skipP = new Promise((res) => (skip = res)), prev = document.activeElement;
   let finished = false, close;
-  const closeP = new Promise((r) => (close = r));
+  const closeP = new Promise((res) => (close = res));
   const onKey = (e) => {
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); finished ? close() : (st.dead = true, skip()); }
     else if (e.key === "Tab") { e.preventDefault(); (finished ? btnClose : btnSkip).focus(); }
@@ -197,96 +172,130 @@ async function play(results, opener) {
   btnSkip.focus();
 
   const cx = () => st.fx.size().W / 2, cy = () => st.fx.size().H / 2;
-  const seq = multi ? gridSeq(st, results) : (async () => {
-    const r = results[0]; 
-    await charge(st, r, cx(), cy()); await REVEAL[r.tier](st, r, cx(), cy()); showCard(st, r);
-  })();
+  const seq = (async () => { await charge(st, r, cx(), cy()); await REVEAL[r.tier](st, r, cx(), cy()); showCard(st, r); })();
   await Promise.race([seq, skipP]);
   // fin (normal o saltado): limpiar efectos y mostrar el resultado final
   st.dead = true; st.fx.clear(); st.fxl.innerHTML = ""; st.aura.classList.remove("on"); st.stage.className = "cg-stage";
-  if (multi) { st.slot.innerHTML = gridHTML(results, true); st.slot.querySelectorAll(".cg-card").forEach((c) => +c.className.match(/cg-t(\d)/)[1] >= 2 && tilt(c)); }
-  else showCard(st, results[0]);
-  const best = results.reduce((a, b) => (b.tier > a.tier ? b : a));
-  ov.querySelector(".cg-sr").textContent = multi ? `Resultado: mejor premio ${nameOf(best.id)}, ${TIERS[best.tier].name}.` : `Obtuviste ${nameOf(best.id)}, ${TIERS[best.tier].name}.`;
+  showCard(st, r);
+  ov.querySelector(".cg-sr").textContent = `Obtuviste ${nameOf(r)}, número ${r.n}, ${TIERS[r.tier].name}. ${r.isNew ? "Cromo nuevo." : `Repetido, ya tienes ${r.count}.`}`;
   finished = true; btnSkip.hidden = true; btnClose.hidden = false; btnClose.focus();
   await closeP;
   document.removeEventListener("keydown", onKey, true); st.fx.destroy(); ov.remove();
   if (prev && prev.focus && document.contains(prev)) prev.focus(); else opener?.focus();
 }
 
-const gridHTML = (rs, on) => `<div class="cg-grid">${rs.map((r) => `<div class="cg-flip${on ? " on" : ""}"><div class="cg-in"><div class="cg-back" aria-hidden="true">?</div><div class="cg-front">${cardHTML(r)}</div></div></div>`).join("")}</div>`;
+// ---------- máquina gachapon (SVG) ----------
+const CAPS = ["#e63946", "#f4a261", "#ffd23f", "#2a9d8f", "#3b9cff", "#b05cff", "#ff6fb5", "#7bd88f", "#f4f1de"];
+const capSvg = (x, y, c, i) => `<g class="jg-bc" style="--i:${i}" transform="translate(${x} ${y})"><g class="jg-bci"><path d="M-14 0A14 14 0 0 1 14 0Z" fill="${c}"/><path d="M-14 0A14 14 0 0 0 14 0Z" fill="#f6efe0"/><path d="M-14 0H14" stroke="#0003" stroke-width="1.5"/><path d="M-9-6A10 10 0 0 1 0-11" stroke="#fff9" stroke-width="2.5" fill="none" stroke-linecap="round"/></g></g>`;
+const POS = [[78, 118], [108, 108], [140, 116], [166, 128], [64, 144], [94, 142], [126, 140], [154, 150], [110, 166], [80, 168], [140, 170], [172, 160]];
+const MACHINE = `<svg class="jg-svg" viewBox="0 0 240 340" role="img" aria-label="Máquina de gachapon">
+<defs><linearGradient id="jgLac" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d1410"/><stop offset=".45" stop-color="#d2352b"/><stop offset="1" stop-color="#6a100d"/></linearGradient>
+<radialGradient id="jgGl" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".5" stop-color="#cfe9ff" stop-opacity=".12"/><stop offset="1" stop-color="#9ec9ff" stop-opacity=".2"/></radialGradient>
+<clipPath id="jgDome"><circle cx="120" cy="124" r="82"/></clipPath></defs>
+<rect x="38" y="298" width="164" height="14" rx="4" fill="#1b0d0d"/>
+<path d="M62 206h116l12 92H50z" fill="url(#jgLac)" stroke="#2b0907" stroke-width="3"/>
+<rect x="52" y="196" width="136" height="16" rx="4" fill="#e8b84a" stroke="#6b4a10" stroke-width="2"/>
+<g clip-path="url(#jgDome)"><circle cx="120" cy="124" r="82" fill="#150c14"/><g class="jg-caps">${POS.map(([x, y], i) => capSvg(x, y, CAPS[i % CAPS.length], i)).join("")}</g></g>
+<circle cx="120" cy="124" r="82" fill="url(#jgGl)" stroke="#e8b84a" stroke-width="5"/>
+<path d="M82 78A58 58 0 0 1 130 62" stroke="#fff" stroke-opacity=".7" stroke-width="5" fill="none" stroke-linecap="round"/>
+<rect x="104" y="30" width="32" height="16" rx="4" fill="#e8b84a" stroke="#6b4a10" stroke-width="2"/><circle cx="120" cy="26" r="7" fill="#d2352b" stroke="#2b0907" stroke-width="2"/>
+<g class="jg-plate"><rect x="78" y="222" width="84" height="40" rx="6" fill="#12090b" stroke="#e8b84a" stroke-width="2.5"/>
+<text x="120" y="238" text-anchor="middle" class="jg-t1">10 FICHAS</text><rect x="106" y="244" width="28" height="5" rx="2.5" fill="#000" stroke="#e8b84a"/><text x="120" y="258" text-anchor="middle" class="jg-t2">入れる</text></g>
+<g class="jg-crank" transform="translate(120 280)"><circle r="17" fill="#e8b84a" stroke="#6b4a10" stroke-width="3"/><g class="jg-crank-spin"><rect x="-4" y="-27" width="8" height="27" rx="4" fill="#f3e6c8" stroke="#6b4a10" stroke-width="2"/><circle cy="-29" r="8" fill="#d2352b" stroke="#2b0907" stroke-width="2"/></g><circle r="5" fill="#6b4a10"/></g>
+<path d="M70 308h100l-8 28H78z" fill="#12090b" stroke="#e8b84a" stroke-width="2.5"/><path d="M82 314h76l-5 18H87z" fill="#000"/>
+</svg>`;
 
-// x10: cartas boca abajo que se voltean una a una; las Épico+ lanzan una mini-animación antes
-async function gridSeq(st, rs) {
-  st.slot.innerHTML = gridHTML(rs, false);
-  const cells = [...st.slot.querySelectorAll(".cg-flip")];
-  for (let i = 0; i < rs.length; i++) {
-    const r = rs[i], c = cells[i];
-    if (r.tier >= 2 && !st.reduced) {
-      const b = c.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, T = TIERS[r.tier];
-      c.style.setProperty("--c", T.color); c.classList.add("cg-hot"); sfxRiser(r.tier, 700);
-      for (let k = 0; k < 8; k++) { st.fx.add(5, () => { const a = rand(0, 6.283); return { x: x + Math.cos(a) * 90, y: y + Math.sin(a) * 90, vx: -Math.cos(a) * 160, vy: -Math.sin(a) * 160, life: .5, c: T.color, size: 2 }; }); await wait(st, 85); }
-      if (r.tier >= LEG) shake(st, 1);
-      st.fx.burst(x, y, r.tier >= LEG ? 120 : 60, [T.color, "#fff"], 360, 1); flash(st, T.color); c.classList.remove("cg-hot");
-    }
-    c.classList.add("on"); sfxFlip(r.tier);
-    await wait(st, st.reduced ? 90 : 380);
-  }
-}
+const TORII = `<svg class="jg-torii" viewBox="0 0 120 100" aria-hidden="true" fill="currentColor"><path d="M4 14C30 24 90 24 116 14l-4 12C86 34 34 34 8 26z"/><rect x="16" y="32" width="88" height="8"/><rect x="26" y="26" width="9" height="74"/><rect x="85" y="26" width="9" height="74"/><rect x="54" y="26" width="12" height="14"/></svg>`;
+const KANJI = ["普通", "珍しい", "叙事", "伝説", "神話"];
+const PETALS = Array.from({ length: 9 }, (_, i) => `<i style="--x:${(i * 11 + 4) % 100}%;--d:${9 + (i * 5) % 7}s;--w:${-i * 1.7}s;--s:${.7 + (i % 3) * .25}"></i>`).join("");
 
 // ---------- panel ----------
+let ui = null;  // { render } una vez montado
+export const refreshGacha = () => ui?.render();
+
 export function mountGacha(root) {
-  const state = load(), cfg = GACHA_CFG;
-  let filter = -1, busy = false;
-  root.innerHTML = `<div class="cg">
-    <p class="cg-info">Cada tirada cuesta <b>${cfg.cost1}</b> monedas (x10: <b>${cfg.cost10}</b>, con al menos un Raro o superior garantizado). Probabilidades: ${TIERS.map((t) => `<span class="cg-chip" style="--c:${t.color}">${esc(t.name)} ${t.p}%</span>`).join(" ")}. Pity: si pasan ${cfg.pity} tiradas sin Legendario o superior, la siguiente lo garantiza.</p>
-    <div class="cg-pity"><span>Pity <b class="cg-pn"></b>/${cfg.pity}</span><div class="cg-bar" aria-hidden="true"><i></i></div></div>
-    <div class="cg-act">
-      <button type="button" class="btn cg-pull" data-n="1" aria-label="Tirar una vez por ${cfg.cost1} monedas">Tirar x1 <small>${cfg.cost1}</small></button>
-      <button type="button" class="btn cg-pull cg-x10" data-n="10" aria-label="Tirar diez veces por ${cfg.cost10} monedas">Tirar x10 <small>${cfg.cost10}</small></button>
+  const admin = !!S.isAdmin, recent = []; let busy = false;
+  const ADM = admin ? `<section class="jg-admin" aria-label="Administrar fichas"><h3>Dar fichas <span>(admin)</span></h3>
+    <form class="jg-form"><label>Jugador<select class="jg-u">${S.players.map((p) => `<option value="${esc(p.user_id)}">${esc(p.profiles?.display_name || "???")}</option>`).join("")}</select></label>
+    <label>Cantidad<input class="jg-a" type="number" step="1" required placeholder="Ej. 50"></label><button type="submit" class="btn primary">Dar fichas</button></form></section>` : "";
+  root.innerHTML = `<div class="jg">
+  <header class="jg-hero"><div class="jg-sea" aria-hidden="true"></div><div class="jg-asa" aria-hidden="true"></div><div class="jg-petals" aria-hidden="true">${PETALS}</div>
+    ${TORII}
+    <div class="jg-vert" aria-hidden="true">ポケモンＺ・カプセル</div>
+    <div class="jg-title"><span class="jg-kana" lang="ja">ガチャ</span><span class="jg-lat">GACHA</span><p>Gira la manivela y consigue cromos para tu Álbum</p></div>
+    <span class="jg-hanko jg-h1" aria-hidden="true">運</span>
+    <div class="jg-cartela">
+      <div class="jg-mach" aria-hidden="false">${MACHINE}<div class="jg-cap" hidden><i class="jg-ch"></i><i class="jg-cb"></i><b class="jg-spark"></b></div></div>
+      <div class="jg-ctl">
+        <div class="jg-purse"><span class="jg-yen" aria-hidden="true">円</span><div><small>Tus fichas</small><b class="jg-coins">0</b></div>
+          <button type="button" class="jg-snd" aria-pressed="false">Sonido</button></div>
+        <button type="button" class="jg-spin"><span class="jg-sk" lang="ja">回す</span><span class="jg-sl">GIRAR · <span class="jg-cost">${ALBUM_COST}</span> fichas</span></button>
+        <p class="jg-why" role="status"></p>
+        <button type="button" class="jg-link jg-go" hidden>Ir a Misiones para ganar fichas</button>
+        <div class="jg-prog"><div class="jg-pt"><span>Álbum</span><b class="jg-pn"></b></div><div class="jg-bar" role="progressbar" aria-label="Cromos del álbum" aria-valuemin="0" aria-valuemax="${TOTAL}"><i></i></div>
+          <button type="button" class="jg-link jg-alb">Ver álbum</button></div>
+      </div>
     </div>
-    <p class="cg-msg" role="status"></p>
-    <div class="cg-sr" aria-live="polite"></div>
-    <h3 class="cg-h">Últimas tiradas</h3><div class="cg-hist"></div>
-    <h3 class="cg-h">Colección <span class="cg-cnt"></span></h3>
-    <div class="cg-filters" role="group" aria-label="Filtrar colección por rareza"></div>
-    <div class="cg-inv"></div></div>`;
-  const $ = (s) => root.querySelector(s), btns = [...root.querySelectorAll(".cg-pull")];
+  </header>
+  <div class="cg-sr jg-sr" aria-live="polite"></div>
+  ${ADM}
+  <section class="jg-sec"><h3><span lang="ja">最近</span> Últimos cromos de esta sesión</h3><div class="jg-strip"></div></section>
+  <section class="jg-sec"><h3><span lang="ja">希少度</span> Rareza</h3><p class="jg-note">La rareza es solo estética: todos los cromos tienen la misma probabilidad.</p>
+    <ul class="jg-rar">${TIERS.map((t, i) => `<li style="--c:${t.color}"><span class="jg-k" lang="ja">${KANJI[i]}</span><b>${esc(t.name)}</b></li>`).join("")}</ul></section>
+  </div>`;
+  const $ = (s) => root.querySelector(s), mach = $(".jg-mach"), spin = $(".jg-spin"), capEl = $(".jg-cap");
+  const nav = (tab) => document.querySelector(`[data-tab="${tab}"]`)?.click();
+  $(".jg-go").onclick = () => nav("misiones"); $(".jg-alb").onclick = () => nav("album");
+  const snd = $(".jg-snd"), sndUp = () => { snd.textContent = isMuted() ? "Sonido: no" : "Sonido: sí"; snd.setAttribute("aria-pressed", String(isMuted())); };
+  snd.onclick = () => { setMuted(!isMuted()); sndUp(); }; sndUp();
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, reduced() ? Math.min(ms, 120) : ms));
 
   function render() {
-    const { pity, hist, inv } = state;
-    $(".cg-pn").textContent = pity; $(".cg-bar i").style.width = Math.min(100, pity / cfg.pity * 100) + "%";
-    $(".cg-hist").innerHTML = hist.filter(valid).slice(0, cfg.histMax).map((r) => `<span class="cg-h-i" style="--c:${TIERS[r.tier].color}" title="${esc(nameOf(r.id))} · ${esc(TIERS[r.tier].name)}"><img src="${esc(sprite(r.id))}" alt="${esc(nameOf(r.id))}" loading="lazy"></span>`).join("") || `<span class="cg-empty">Aún no has tirado.</span>`;
-    const items = Object.entries(inv).map(([id, v]) => ({ id: +id, n: v?.n || 0, tier: v?.tier })).filter((x) => TIERS[x.tier] && x.n > 0);
-    $(".cg-cnt").textContent = `(${items.length} distintos)`;
-    $(".cg-filters").innerHTML = [-1, ...TIERS.keys()].map((t) => `<button type="button" class="cg-f${t === filter ? " on" : ""}" data-t="${t}" aria-pressed="${t === filter}" style="--c:${t < 0 ? "var(--txt)" : TIERS[t].color}">${t < 0 ? "Todos" : esc(TIERS[t].name)}</button>`).join("");
-    const list = items.filter((x) => filter < 0 || x.tier === filter).sort((a, b) => b.tier - a.tier || a.id - b.id);
-    $(".cg-inv").innerHTML = list.map((x) => `<div class="cg-it" style="--c:${TIERS[x.tier].color}" title="${esc(TIERS[x.tier].name)}"><img src="${esc(sprite(x.id))}" alt="" loading="lazy"><span>${esc(nameOf(x.id))}</span>${x.n > 1 ? `<em>x${x.n}</em>` : ""}</div>`).join("") || `<span class="cg-empty">Nada en esta rareza todavía.</span>`;
+    const coins = S.wallets?.[S.user?.id] ?? 0, have = [...(S.album || [])].filter(([, q]) => q > 0).length, miss = ALBUM_COST - coins;
+    $(".jg-coins").textContent = coins;
+    $(".jg-pn").textContent = `${have} / ${TOTAL} cromos`;
+    $(".jg-bar i").style.width = Math.min(100, have / TOTAL * 100) + "%"; $(".jg-bar").setAttribute("aria-valuenow", have);
+    spin.disabled = busy || admin || miss > 0;
+    spin.setAttribute("aria-busy", String(busy));
+    $(".jg-why").textContent = admin ? "Modo exhibición: el admin no puede tirar." : miss > 0 ? `Te faltan ${miss} ${miss === 1 ? "ficha" : "fichas"} — consíguelas haciendo misiones` : "";
+    $(".jg-go").hidden = admin || miss <= 0;
+    mach.classList.toggle("idle", admin);
+    $(".jg-strip").innerHTML = recent.map((r) => `<span class="jg-ch-i" style="--c:${TIERS[r.tier].color}" title="${esc(nameOf(r))} · Nº ${dexNo(r.n)}"><img src="${esc(sprite(r.id))}" alt="${esc(nameOf(r))}" loading="lazy"><em>${dexNo(r.n)}</em></span>`).join("") || `<span class="jg-empty">Aún no has tirado. ¡Gira la manivela!</span>`;
   }
-  function refreshBtns() {
-    const bal = getBalance();
-    btns.forEach((b) => { const cost = b.dataset.n === "1" ? cfg.cost1 : cfg.cost10; b.disabled = busy || bal < cost; });
-    $(".cg-msg").textContent = bal < cfg.cost1 ? "Saldo insuficiente: recarga o reinicia tus monedas arriba." : bal < cfg.cost10 ? `Te faltan monedas para el x10 (${cfg.cost10}).` : "";
+  ui = { render };
+
+  // secuencia: manivela + cápsulas agitadas, caída por el tobogán, apertura con destello y paso al overlay
+  async function go() {
+    if (busy || admin) return;
+    busy = true; render();
+    mach.classList.add("spinning");
+    const clicks = setInterval(() => tone({ f: 300 + Math.random() * 200, dur: .05, type: "square", vol: .05 }), 160);
+    let res, err;
+    try { [res] = await Promise.all([pullAlbum(), sleep(1700)]); } catch (e) { err = e; }
+    clearInterval(clicks); mach.classList.remove("spinning");
+    if (err || !res) { busy = false; render(); toast(err?.message || "No se pudo tirar", true); return; }
+    try {
+    const mon = monByN(res.n) || {}, id = mon.id ?? res.n, prevQ = S.album?.get(res.n) || 0;
+    S.album?.set(res.n, prevQ + 1); S.wallets[S.user.id] = res.coins;
+    const r = { n: res.n, id, name: mon.es, tier: tierOf(id), isNew: !!res.isNew, count: prevQ + 1 };
+    recent.unshift(r); recent.length = Math.min(recent.length, 6);
+    capEl.style.setProperty("--cc", CAPS[res.n % CAPS.length]); capEl.hidden = false; capEl.className = "jg-cap drop";
+    tone({ f: 500, to: 160, dur: .35, vol: .12 }); await sleep(950);
+    capEl.classList.add("open"); noise({ dur: .15, hz: 3000, vol: .15 }); tone({ f: 880, dur: .3, vol: .12 }); await sleep(650);
+    capEl.hidden = true; capEl.className = "jg-cap";
+    await play(r, spin);
+      $(".jg-sr").textContent = `Última tirada: ${nameOf(r)}, número ${r.n}. ${r.isNew ? "Nuevo." : "Repetido."}`;
+    } finally { busy = false; render(); }
   }
-  root.addEventListener("click", (e) => {
-    const f = e.target.closest(".cg-f"); if (f) { filter = +f.dataset.t; render(); }
-  });
-  btns.forEach((b) => (b.onclick = async () => {
-    const n = +b.dataset.n, cost = n === 1 ? cfg.cost1 : cfg.cost10;
-    if (busy || !spend(cost)) { refreshBtns(); return; }
-    busy = true; refreshBtns();
-    const { tiers, pity } = pull(n, state.pity);
-    const results = tiers.map((tier) => ({ tier, id: pickId(tier) }));
-    // se guarda ya: así saltar o cerrar la pestaña a mitad no pierde la tirada
-    state.pity = pity;
-    state.hist = [...results].reverse().concat(state.hist).slice(0, cfg.histMax);
-    results.forEach((r) => { const v = state.inv[r.id] || { n: 0, tier: r.tier }; v.n++; state.inv[r.id] = v; });
-    save(state);
-    await play(results, b);
-    busy = false; render(); refreshBtns();
-    const best = results.reduce((a, c) => (c.tier > a.tier ? c : a));
-    $(".cg-sr").textContent = `Última tirada: ${nameOf(best.id)}, ${TIERS[best.tier].name}.`;
-  }));
-  onBalance(refreshBtns);
-  render(); refreshBtns();
+  spin.onclick = go;
+  const f = $(".jg-form");
+  if (f) f.onsubmit = async (e) => {
+    e.preventDefault();
+    const amt = parseInt($(".jg-a").value, 10);
+    if (!amt) return toast("Esa cantidad no vale. Escribe un número.", true);
+    try { await adminGiveCoins($(".jg-u").value, amt); $(".jg-a").value = ""; toast("¡Fichas entregadas!", false, true); }
+    catch (err) { toast(err.message || "No se pudo", true); }
+  };
+  render();
 }
