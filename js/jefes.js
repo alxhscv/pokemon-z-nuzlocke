@@ -2,12 +2,13 @@ import { $, byId, esc, sprite } from "./core.js";
 import { TIPO } from "./mons.js";
 
 let MOV = null;   // data/movimientos.json: movimiento (nombre interno) → {n, t, c, p, a, pp, pr, e, k, d}
+export const movs = async () => (MOV ??= await fetch("data/movimientos.json").then((r) => r.json()).catch(() => ({})));
 const mv = (k) => MOV?.[k] || { n: k.replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase()), t: "normal", c: "?", d: "" };
 
 // Detalles de un jefe: su equipo completo (nivel, objeto, habilidad, naturaleza, movimientos). Datos: data/jefes.json
 export async function openBoss(b) {
   if (!b) return;
-  MOV ??= await fetch("data/movimientos.json").then((r) => r.json()).catch(() => ({}));
+  await movs();
   $("bossHead").innerHTML = `<img src="${esc(b.img)}" alt="" width="72" height="72" onerror="this.style.visibility='hidden'"><div><h3 id="bossTitle">${esc(b.n)}</h3><p class="muted">${esc(b.r)}</p></div>`;
   const mon = (m) => {
     const p = byId.get(m.id);

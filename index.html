@@ -192,6 +192,10 @@
           <img class="ticon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/amulet-coin.png" alt="" width="30" height="30" onerror="this.style.visibility='hidden'">
           <span>Casino</span>
         </button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="dex">
+          <img class="ticon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/rare-candy.png" alt="" width="30" height="30" onerror="this.style.visibility='hidden'">
+          <span>Pokédex</span>
+        </button>
         <button class="tab" role="tab" aria-selected="false" data-tab="guia">
           <img class="ticon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/exp-share.png" alt="" width="30" height="30" onerror="this.style.visibility='hidden'">
           <span>Guía</span>
@@ -296,6 +300,15 @@
         <section id="casGacha" class="cas-view"></section>
         <section id="casBj" class="cas-view" hidden></section>
         <section id="casClassic" class="cas-view" hidden><div id="gachaBody"></div></section>
+      </div>
+
+      <!-- Pokédex -->
+      <div class="panel" id="panel-dex" role="tabpanel" aria-label="Pokédex" tabindex="0">
+        <header class="panel-head"><h2>Pokédex</h2><p class="muted">Los 1018 Pokémon de Z: stats, habilidades, evolución y movimientos. Pulsa uno para abrir su ficha y comprobar qué movimientos puede aprender.</p><span class="dex-count" id="pdCount" aria-live="polite"></span><button type="button" class="btn shinybtn" id="pdShiny" aria-pressed="false" title="Ver los sprites shiny"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.2L20 10l-5.8 1.8L12 18l-2.2-6.2L4 10l5.8-1.8zM19 15l1 2.5 2.5 1-2.5 1L19 22l-1-2.5-2.5-1 2.5-1z"/></svg><span>Shiny</span></button></header>
+        <input id="pdQ" type="search" placeholder="Nombre o número…" autocomplete="off" aria-label="Buscar en la Pokédex" />
+        <div class="pd-types" id="pdTypes" aria-label="Filtrar por tipo"></div>
+        <div class="dex-grid pd-grid" id="pdGrid"></div>
+        <p class="dex-empty" id="pdEmpty" hidden>Ningún Pokémon coincide.</p>
       </div>
 
       <!-- Perfil -->
@@ -405,6 +418,8 @@
       <ul class="boss-team" id="bossTeam"></ul>
     </div>
   </dialog>
+
+  <dialog id="pkDialog" closedby="any" aria-labelledby="pkName"><div class="pkdlg" id="pkBody"></div></dialog>
 
   <dialog id="moveDialog" closedby="any" aria-label="Movimiento">
     <div class="movedlg"><div id="moveBody"></div><menu><button type="button" class="btn ghost" id="moveClose">Cerrar</button></menu></div>
