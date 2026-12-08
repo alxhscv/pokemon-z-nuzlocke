@@ -4,139 +4,347 @@
   "color": "#2f6fe0",
   "emoji": "👔",
   "role": "defensa",
-  "quote": "¡Protesto! ...o eso intento."
+  "quote": "¡Protesto! ...o eso intento.",
+  "sp": {
+   "k": 0,
+   "h": "#1c1c24",
+   "s": 1,
+   "o": "suit",
+   "c": "#2f5fb0",
+   "a": "#c8263a"
+  }
  },
  "maya": {
   "name": "Maya",
   "color": "#7a4bc4",
   "emoji": "🍙",
   "role": "publico",
-  "quote": "¡Nick, tengo hambre!"
+  "quote": "¡Nick, tengo hambre!",
+  "sp": {
+   "k": 0,
+   "h": "#2a1a30",
+   "s": 3,
+   "o": "dress",
+   "c": "#6a4bb0",
+   "a": "#f5c64a"
+  }
  },
  "edgeworth": {
   "name": "Edgeworth",
   "color": "#b8264a",
   "emoji": "🍷",
   "role": "fiscal",
-  "quote": "Voy a destruir tu defensa."
+  "quote": "Voy a destruir tu defensa.",
+  "sp": {
+   "k": 0,
+   "h": "#d8d8e0",
+   "s": 5,
+   "o": "suit",
+   "c": "#b02a55",
+   "a": "#fff",
+   "x": [
+    "jabot"
+   ]
+  }
  },
  "mia": {
   "name": "Mia",
   "color": "#5a4bb0",
   "emoji": "🔮",
   "role": "defensa",
-  "quote": "Un abogado nunca se rinde."
+  "quote": "Un abogado nunca se rinde.",
+  "sp": {
+   "k": 0,
+   "h": "#3a2a4a",
+   "s": 2,
+   "o": "dress",
+   "c": "#5a4bb0",
+   "a": "#fff"
+  }
  },
  "franziska": {
   "name": "Franziska",
   "color": "#c0306a",
   "emoji": "🪢",
   "role": "fiscal",
-  "quote": "¡Tonto, tonto, tonto!"
+  "quote": "¡Tonto, tonto, tonto!",
+  "sp": {
+   "k": 0,
+   "h": "#c9c9d8",
+   "s": 5,
+   "o": "coat",
+   "c": "#8a2a5a",
+   "a": "#f5c64a",
+   "x": [
+    "bow"
+   ]
+  }
  },
  "larry": {
   "name": "Larry",
   "color": "#d99a2b",
   "emoji": "🤡",
   "role": "testigo",
-  "quote": "¡Yo no fui, colega!"
+  "quote": "¡Yo no fui, colega!",
+  "sp": {
+   "k": 1,
+   "h": "#d99a2b",
+   "s": 1,
+   "o": "tee",
+   "c": "#d98a2b",
+   "a": "#fff",
+   "x": [
+    "bandana"
+   ]
+  }
  },
  "godot": {
   "name": "Godot",
   "color": "#2a2a3e",
   "emoji": "☕",
   "role": "fiscal",
-  "quote": "El café de la verdad..."
+  "quote": "El café de la verdad...",
+  "sp": {
+   "k": 1,
+   "h": "#3a2a1a",
+   "s": 6,
+   "o": "coat",
+   "c": "#2a2a3e",
+   "a": "#c8263a",
+   "x": [
+    "visor"
+   ]
+  }
  },
  "judge": {
   "name": "El Juez",
   "color": "#555566",
   "emoji": "🔨",
   "role": "juez",
-  "quote": "Este tribunal declara..."
+  "quote": "Este tribunal declara...",
+  "sp": {
+   "k": 0,
+   "h": "#f0f0f0",
+   "s": 4,
+   "o": "robe",
+   "c": "#1b1a2e",
+   "a": "#f5c64a",
+   "x": [
+    "beard"
+   ]
+  }
  },
  "pearl": {
   "name": "Perla",
   "color": "#c78bf0",
   "emoji": "🌸",
   "role": "publico",
-  "quote": "¡Señor Nick, qué emoción!"
+  "quote": "¡Señor Nick, qué emoción!",
+  "sp": {
+   "k": 0,
+   "h": "#5a3a22",
+   "s": 7,
+   "o": "dress",
+   "c": "#c78bf0",
+   "a": "#fff",
+   "x": [
+    "bow"
+   ]
+  }
  },
  "gumshoe": {
   "name": "Gumshoe",
   "color": "#8a6a3a",
   "emoji": "🕵️",
   "role": "testigo",
-  "quote": "¡Pues, colega!"
+  "quote": "¡Pues, colega!",
+  "sp": {
+   "k": 1,
+   "h": "#6a4a2a",
+   "s": 0,
+   "o": "coat",
+   "c": "#8a6a3a",
+   "a": "#d8c8a0",
+   "x": [
+    "fedora"
+   ]
+  }
  },
  "athena": {
   "name": "Athena",
   "color": "#8a5bd6",
   "emoji": "🎧",
   "role": "defensa",
-  "quote": "¡Analizo tus emociones!"
+  "quote": "¡Analizo tus emociones!",
+  "sp": {
+   "k": 0,
+   "h": "#7a3a1a",
+   "s": 9,
+   "o": "suit",
+   "c": "#8a5bd6",
+   "a": "#fff",
+   "x": [
+    "phones"
+   ]
+  }
  },
  "apollo": {
   "name": "Apollo",
   "color": "#d8433b",
   "emoji": "🧤",
   "role": "defensa",
-  "quote": "¡Mira bien mis ojos!"
+  "quote": "¡Mira bien mis ojos!",
+  "sp": {
+   "k": 1,
+   "h": "#6a3a1a",
+   "s": 1,
+   "o": "suit",
+   "c": "#d8433b",
+   "a": "#f5c64a"
+  }
  },
  "trucy": {
   "name": "Trucy",
   "color": "#e05fb0",
   "emoji": "🎩",
   "role": "testigo",
-  "quote": "¡Magia, señoras y señores!"
+  "quote": "¡Magia, señoras y señores!",
+  "sp": {
+   "k": 0,
+   "h": "#7a3a1a",
+   "s": 2,
+   "o": "dress",
+   "c": "#e05fb0",
+   "a": "#7a2a9a",
+   "x": [
+    "tophat"
+   ]
+  }
  },
  "klavier": {
   "name": "Klavier",
   "color": "#9aa3b5",
   "emoji": "🎸",
   "role": "fiscal",
-  "quote": "¡Te voy a dejar sin aliento, Herr Forehead!"
+  "quote": "¡Te voy a dejar sin aliento, Herr Forehead!",
+  "sp": {
+   "k": 0,
+   "h": "#e8d89a",
+   "s": 2,
+   "o": "suit",
+   "c": "#9aa3b5",
+   "a": "#c8263a",
+   "x": [
+    "shades"
+   ]
+  }
  },
  "vonkarma": {
   "name": "Von Karma",
   "color": "#7a1f2e",
   "emoji": "🍷",
   "role": "fiscal",
-  "quote": "Jamás he perdido un caso."
+  "quote": "Jamás he perdido un caso.",
+  "sp": {
+   "k": 0,
+   "h": "#d8d8e0",
+   "s": 6,
+   "o": "coat",
+   "c": "#7a1f2e",
+   "a": "#fff",
+   "x": [
+    "glasses"
+   ]
+  }
  },
  "ema": {
   "name": "Ema",
   "color": "#e8a33d",
   "emoji": "🍬",
   "role": "testigo",
-  "quote": "¡Las pruebas hablan!"
+  "quote": "¡Las pruebas hablan!",
+  "sp": {
+   "k": 0,
+   "h": "#8a5a2a",
+   "s": 5,
+   "o": "coat",
+   "c": "#e8e8f0",
+   "a": "#e8a33d",
+   "x": [
+    "glasses"
+   ]
+  }
  },
  "kay": {
   "name": "Kay",
   "color": "#e0c02f",
   "emoji": "🧣",
   "role": "publico",
-  "quote": "¡Soy la ladrona justiciera!"
+  "quote": "¡Soy la ladrona justiciera!",
+  "sp": {
+   "k": 2,
+   "h": "#3a2a1a",
+   "s": 9,
+   "o": "tee",
+   "c": "#e0c02f",
+   "a": "#c8263a",
+   "x": [
+    "scarf"
+   ]
+  }
  },
  "iris": {
   "name": "Iris",
   "color": "#5fb0a0",
   "emoji": "🕊️",
   "role": "testigo",
-  "quote": "Soy una persona de buen corazón."
+  "quote": "Soy una persona de buen corazón.",
+  "sp": {
+   "k": 2,
+   "h": "#8a5a2a",
+   "s": 2,
+   "o": "dress",
+   "c": "#5fb0a0",
+   "a": "#fff",
+   "x": [
+    "bow"
+   ]
+  }
  },
  "winston": {
   "name": "Winston",
   "color": "#3a5a8a",
   "emoji": "🎩",
   "role": "fiscal",
-  "quote": "La justicia no tiene prisa."
+  "quote": "La justicia no tiene prisa.",
+  "sp": {
+   "k": 3,
+   "h": "#3a3a4a",
+   "s": 0,
+   "o": "suit",
+   "c": "#3a5a8a",
+   "a": "#f5c64a",
+   "x": [
+    "glasses"
+   ]
+  }
  },
  "lotta": {
   "name": "Lotta",
   "color": "#cc4f7a",
   "emoji": "📸",
   "role": "testigo",
-  "quote": "¡Ah, ya vi!"
+  "quote": "¡Ah, ya vi!",
+  "sp": {
+   "k": 2,
+   "h": "#1a1a1a",
+   "s": 8,
+   "o": "tee",
+   "c": "#cc4f7a",
+   "a": "#fff",
+   "x": [
+    "cap"
+   ]
+  }
  }
 }

@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- (subpestaña por defecto: Gacha) Demo del Casino completo (cabecera, subpestanas, juegos, apuestas y banners) sin login. ?theme=light  ?ads=0 -->
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Casino completo - demo</title>
+<link rel="stylesheet" href="../css/styles.css"><link rel="stylesheet" href="../css/themes.css"><link rel="stylesheet" href="../css/casino.css"><link rel="stylesheet" href="../css/casino-gacha.css"><link rel="stylesheet" href="../css/gacha-jp.css"><link rel="stylesheet" href="../css/album.css"><link rel="stylesheet" href="../css/mercado.css"><link rel="stylesheet" href="../css/casino-bj.css"><link rel="stylesheet" href="../css/casino-slots.css"><link rel="stylesheet" href="../css/casino-ruleta.css"><link rel="stylesheet" href="../css/casino-dados.css"><link rel="stylesheet" href="../css/casino-minas.css"><link rel="stylesheet" href="../css/apuestas.css"><link rel="stylesheet" href="../css/juicios.css"><link rel="stylesheet" href="../css/casino-banners.css"><link rel="stylesheet" href="../css/ruleta-locke.css">
+</head><body>
+<header class="topbar"><div class="brand"><b>PayoLocke Z</b></div></header>
+<nav class="tabs" role="tablist"><button class="tab active" data-tab="casino"><span>Casino</span></button><button class="tab"><span>Rutas</span></button><button class="tab"><span>Payos</span></button><button class="tab"><span>Ranking</span></button></nav>
+<main class="wrap">
+<div class="panel active" id="panel-casino" data-cas="gacha" role="tabpanel" aria-label="Casino" tabindex="0">
+        <header class="panel-head"><h2>Casino</h2><p class="muted">Gacha y apuestas deportivas con Fichas reales; Blackjack, Tragaperras, Ruleta, Dados y Minas con monedas ficticias.</p></header>
+        <div class="cas-bar">
+          <div class="cas-bal" id="casBalBox" aria-live="polite"><span class="coin" aria-hidden="true"></span><b id="casBal">0</b> <span>monedas</span></div>
+          <button type="button" class="btn primary" id="casRecharge" hidden>Recarga gratis</button>
+          <button type="button" class="btn ghost" id="casMute" aria-label="Silenciar sonido" aria-pressed="false">Sonido: sí</button>
+          <button type="button" class="btn ghost" id="casReset" aria-label="Reiniciar saldo">Reiniciar</button>
+        </div>
+        <div class="cas-tabs" role="tablist" aria-label="Secciones del Casino">
+          <button type="button" class="cas-tab active" role="tab" id="casTabGacha" data-cas="gacha" aria-selected="true" aria-controls="casGacha">Gacha</button>
+          <button type="button" class="cas-tab" role="tab" id="casTabBj" data-cas="bj" aria-selected="false" aria-controls="casBj" tabindex="-1">Blackjack</button>
+          <button type="button" class="cas-tab" role="tab" id="casTabBets" data-cas="bets" aria-selected="false" aria-controls="casBets" tabindex="-1">Apuestas deportivas</button>
+          <button type="button" class="cas-tab" role="tab" id="casTabSlots" data-cas="slots" aria-selected="false" aria-controls="casSlots" tabindex="-1">Tragaperras</button>
+          <button type="button" class="cas-tab" role="tab" id="casTabRoul" data-cas="roul" aria-selected="false" aria-controls="casRoul" tabindex="-1">Ruleta</button>
+          <button type="button" class="cas-tab" role="tab" id="casTabDice" data-cas="dice" aria-selected="false" aria-controls="casDice" tabindex="-1">Dados</button>
+          <button type="button" class="cas-tab" role="tab" id="casTabMines" data-cas="mines" aria-selected="false" aria-controls="casMines" tabindex="-1">Minas</button>
+        </div>
+        <section id="casBj" class="cas-view" role="tabpanel" aria-labelledby="casTabBj" hidden></section>
+        <section id="casSlots" class="cas-view" role="tabpanel" aria-labelledby="casTabSlots" hidden></section>
+        <section id="casRoul" class="cas-view" role="tabpanel" aria-labelledby="casTabRoul" hidden></section>
+        <section id="casDice" class="cas-view" role="tabpanel" aria-labelledby="casTabDice" hidden></section>
+        <section id="casMines" class="cas-view" role="tabpanel" aria-labelledby="casTabMines" hidden></section>
+        <section id="casBets" class="cas-view" role="tabpanel" aria-labelledby="casTabBets" hidden></section>
+        <section id="casGacha" class="cas-view" role="tabpanel" aria-labelledby="casTabGacha"><div id="gachaRoot"></div></section>
+      </div>
+</main>
+<script type="module">
+const q = new URLSearchParams(location.search);
+const th = q.get("theme") === "light" ? "light" : "dark";
+document.documentElement.setAttribute("data-theme", th);
+if (q.get("ads") === "0") localStorage.setItem("pz_casino_ads_off", "1"); else localStorage.removeItem("pz_casino_ads_off");
+const { S } = await import("../js/core.js");
+const now = Date.now(), iso = (d) => new Date(now + d).toISOString();
+S.user = { id: "u1" }; S.album = new Map(); S.isAdmin = true; S.wallets = { u1: 12345 };
+S.players = [{ user_id: "u1", profiles: { display_name: "Alex" } }, { user_id: "u2", profiles: { display_name: "Marta" } }];
+S.betEvents = [
+ { id: "e1", creator_id: "u1", title: "¿Quién muere primero en la Ruta 4 del Nuzlocke con nombre muy largo?", description: "Apuesta por el primer caído del grupo.", status: "open", closes_at: iso(3600e3), created_at: iso(-1e5) },
+ { id: "e2", creator_id: "u2", title: "¿Gana Brock?", description: "", status: "open", closes_at: iso(86400e3), created_at: iso(-2e5) },
+ { id: "e3", creator_id: "u2", title: "¿Llega a la Liga?", description: "", status: "resolved", closes_at: iso(-3600e3), created_at: iso(-3e5), winner_option_id: "o5" }];
+S.betOptions = [
+ { id: "o1", event_id: "e1", label: "Alex", sort: 0 }, { id: "o2", event_id: "e1", label: "Marta", sort: 1 }, { id: "o3", event_id: "e1", label: "Nadie", sort: 2 },
+ { id: "o4", event_id: "e2", label: "Sí", sort: 0 }, { id: "o5", event_id: "e3", label: "Sí", sort: 0 }, { id: "o6", event_id: "e3", label: "No", sort: 1 }, { id: "o7", event_id: "e2", label: "No", sort: 1 }];
+S.bets = [{ id: "b1", event_id: "e1", option_id: "o1", user_id: "u1", amount: 100, created_at: iso(-5e4) }, { id: "b2", event_id: "e1", option_id: "o2", user_id: "u2", amount: 300, created_at: iso(-4e4) }, { id: "b3", event_id: "e3", option_id: "o5", user_id: "u1", amount: 50, created_at: iso(-4e5) }];
+const { initCasino } = await import("../js/casino.js");
+const { startBanners } = await import("../js/casino-banners.js");
+initCasino(); startBanners(document.getElementById("panel-casino"));
+const g = q.get("juego"); if (g) document.querySelector('.cas-tab[data-cas="' + g + '"]')?.click();
+for (const sel of (q.get("act") || "").split("|").filter(Boolean)) { await new Promise((r) => setTimeout(r, 200)); document.querySelector(sel)?.click(); }
+window.ready = true;
+</script></body></html>

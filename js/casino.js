@@ -1,12 +1,21 @@
-// Pestaña Casino: subpestañas Blackjack (saldo local, casino-wallet) y Apuestas deportivas (Fichas reales). Tolera que falte algún id del HTML.
+// Pestaña Casino: subpestañas Blackjack, Tragaperras, Ruleta, Dados y Minas (saldo local, casino-wallet) y Apuestas deportivas (Fichas reales). Tolera que falte algún id del HTML.
 import { $ } from "./core.js";
 import { ask } from "./dex.js";
 import { getBalance, onBalance, recharge, resetWallet } from "./casino-wallet.js";
 import { isMuted, setMuted } from "./casino-audio.js";
 import { mountBlackjack } from "./casino-bj.js";
 import { mountApuestas } from "./apuestas.js";
+import { mountSlots } from "./casino-slots.js";
+import { mountRuleta } from "./casino-ruleta.js";
+import { mountDados } from "./casino-dados.js";
+import { mountMinas } from "./casino-minas.js";
+import { mountGacha, refreshGacha } from "./casino-gacha.js";
 
-let shown = getBalance(), raf = 0, ready = false;
+let shown = getBalance(), raf = 0, ready = false, current = "gacha", gachaOn = false, pickFn = null;
+// juegos nuevos: se montan al abrir su subpestaña y se desmontan (stop) al salir del Casino; la vista guarda el id del contenedor
+const GAMES = { slots: ["casSlots", mountSlots], roul: ["casRoul", mountRuleta], dice: ["casDice", mountDados], mines: ["casMines", mountMinas] };
+const live = {};
+export function stopCasino(keep) { for (const k in live) if (k !== keep) { live[k].stop(); delete live[k]; if ($(GAMES[k][0])) $(GAMES[k][0]).textContent = ""; } }
 
 // el contador sube/baja animado hacia el saldo real
 function animateTo(target) {
@@ -24,8 +33,11 @@ function animateTo(target) {
   if ($("casRecharge")) $("casRecharge").hidden = target !== 0;
 }
 
+// abre una subpestaña desde fuera (p. ej. selectTab("gacha") de shell.js)
+export function openCasinoTab(k) { initCasino(); pickFn?.(k); }
+
 export function initCasino() {
-  if (ready) return;
+  if (ready) { if (GAMES[current]) mountGame(current); if (current === "gacha") refreshGacha(); return; }
   ready = true;
   onBalance(animateTo);
   if ($("casBal")) $("casBal").textContent = shown;
@@ -41,17 +53,28 @@ export function initCasino() {
   initSubtabs();
 }
 
+function mountGame(k) {
+  const host = $(GAMES[k][0]);
+  if (host && !live[k]) live[k] = GAMES[k][1](host);
+}
+
 // subpestañas con patrón WAI-ARIA: flechas/Inicio/Fin mueven el foco y activan
 function initSubtabs() {
   const tabs = [...document.querySelectorAll(".cas-tab[data-cas]")];
   const pick = (k, focus) => {
     tabs.forEach((t) => { const on = t.dataset.cas === k; t.classList.toggle("active", on); t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); });
-    const bj = $("casBj"), bt = $("casBets");
-    if (bj) bj.hidden = k !== "bj"; if (bt) bt.hidden = k !== "bets";
-    const v = k === "bj" ? bj : bt;
+    current = k; stopCasino(k);
+    $("panel-casino")?.setAttribute("data-cas", k);   // el CSS oculta anuncios y saldo ficticio en Gacha   // al cambiar de juego el anterior se cierra (cobra lo pendiente y suelta temporizadores)
+    const ids = { bj: "casBj", bets: "casBets", gacha: "casGacha", ...Object.fromEntries(Object.entries(GAMES).map(([g, [id]]) => [g, id])) };
+    for (const g in ids) if ($(ids[g])) $(ids[g]).hidden = g !== k;
+    const v = $(ids[k]);
     if (v) { v.classList.remove("cas-in"); void v.offsetWidth; v.classList.add("cas-in"); }
-    if (k === "bets" && bt) mountApuestas(bt);
+    if (k === "bets" && v) mountApuestas(v);
+    if (GAMES[k]) mountGame(k);
+    if (k === "gacha" && $("gachaRoot")) { if (!gachaOn) { gachaOn = true; mountGacha($("gachaRoot")); } refreshGacha(); }   // se monta al abrirla, no al entrar en el Casino
   };
+  pickFn = pick;
+  pick("gacha");   // Gacha es la primera subpestaña y se abre por defecto
   tabs.forEach((t, i) => {
     t.onclick = () => pick(t.dataset.cas);
     t.onkeydown = (e) => {

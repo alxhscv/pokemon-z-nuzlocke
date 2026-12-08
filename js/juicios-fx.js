@@ -10,8 +10,8 @@ const thump = () => { noise({ dur: .22, vol: .6, hz: 160 }); noise({ dur: .08, v
 const brass = (notes, at = 0, len = .5, vol = .1) => notes.forEach((f) => { tone({ f, dur: len, type: "sawtooth", vol, at }); tone({ f: f * 1.005, dur: len, type: "square", vol: vol * .5, at }); });
 export const SPLASH = {
   objection: { text: "¡PROTESTO!", cls: "obj", snd: () => { thump(); brass([392, 494], .1, .16); brass([523, 659], .26, .16); brass([659, 784, 988], .42, .7, .12); } },
-  holdit: { text: "¡UN MOMENTO!", cls: "hold", snd: () => { thump(); brass([330, 415], .1, .18); brass([494, 622], .28, .18); brass([622, 740, 988], .46, .6, .11); } },
-  takethat: { text: "¡TOMA ESO!", cls: "take", snd: () => { thump(); brass([294, 370], .1, .14); brass([440, 554], .24, .14); brass([587, 740, 880], .38, .75, .12); tone({ f: 2200, to: 900, dur: .2, type: "square", vol: .08, at: .05 }); } },
+  holdit: { text: "¡ESPERA!", cls: "hold", snd: () => { thump(); brass([330, 415], .1, .18); brass([494, 622], .28, .18); brass([622, 740, 988], .46, .6, .11); } },
+  takethat: { text: "¡TOMA ESTO!", cls: "take", snd: () => { thump(); brass([294, 370], .1, .14); brass([440, 554], .24, .14); brass([587, 740, 880], .38, .75, .12); tone({ f: 2200, to: 900, dur: .2, type: "square", vol: .08, at: .05 }); } },
 };
 export const gavel = (n = 1) => { for (let i = 0; i < n; i++) { noise({ dur: .2, vol: .55, hz: 260, at: i * .45 }); tone({ f: 150, to: 50, dur: .24, type: "triangle", vol: .4, at: i * .45 }); } };
 

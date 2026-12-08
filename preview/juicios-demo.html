@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- Demo estática de la pestaña Juicios con datos simulados (sin login ni Supabase).
-     Uso: abrir con servidor local o Chrome con --allow-file-access-from-files. ?vista=lobby|sala|foco|protesto|veredicto|culpable|evidencia  [&espera=ms] -->
+     Uso: abrir con servidor local o Chrome con --allow-file-access-from-files. ?vista=lobby|nuevo|error|lleno|sello|sim|sala|foco|protesto|veredicto|culpable|evidencia  [&espera=ms] -->
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Juicios · demo</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Pixelify+Sans:wght@400..700&family=Silkscreen&display=swap">
@@ -10,7 +10,7 @@
 <script>/* ?ancho=390 -> se mete a sí misma en un iframe de ese ancho (las ventanas headless no bajan de ~500px) */
 { const q = new URLSearchParams(location.search), w = q.get("ancho"); if (w && top === self) { q.delete("ancho"); document.body.innerHTML = '<iframe style="border:0;width:' + (+w) + 'px;height:' + (+q.get("alto") || 900) + 'px" src="?' + q.toString() + '"></iframe>'; window.__framed = true; } }</script>
 <script type="module">
-import { mountDemo, demoFx } from "../js/juicios.js";
+import { mountDemo, demoFx, openSim } from "../js/juicios.js";
 const v = new URLSearchParams(location.search).get("vista") || "sala", now = Date.now(), iso = (m) => new Date(now - m * 6e4).toISOString();
 const players = [["u1", "Alex"], ["u2", "Lucía"], ["u3", "Marcos"], ["u4", "Sara"], ["u5", "Dani"], ["u6", "Nuria"]].map(([user_id, n]) => ({ user_id, profiles: { display_name: n } }));
 const T = (id, status, o = {}) => ({ id, status, title: "Caso", defendant: "?", charge: "?", case_text: "", creator_id: "u2", created_at: iso(300 - id), opened_at: iso(40), judge_trust: 3, ...o });
@@ -28,7 +28,11 @@ const msgs = [M(1, "u1", "system", "El tribunal abre sesión."), M(2, "u1", "cha
   M(4, "u4", "chat", "¡Yo no vi nada, colega! Solo oí un maullido."), M(5, "u3", "objection", "¡Protesto, Su Señoría! Eso es una suposición.", { ruling: "sustained" }), M(6, "u2", "holdit", "¡Un momento! La defensa oculta algo."), M(7, "u3", "evidence", "Pelo de Meowth", { evidence_id: 1 })];
 const base = { me: "u3", players, trials, votes: [{ trial_id: 8, user_id: "u3", approve: true }], roles, evidence };
 const sp = (i) => msgs[i];
-if (v === "lobby") await mountDemo(document.getElementById("juiciosRoot"), base);
+if (v === "galeria") {   // rejilla de todos los personajes x poses (revisar sprites externos)
+  const { sprite, probeSprites } = await import("../js/juicios-art.js"), CH = await (await fetch("../data/juicios-personajes.json")).json(), ks = Object.keys(CH);
+  await probeSprites(ks);
+  document.getElementById("juiciosRoot").innerHTML = `<div class="jz" style="display:grid;grid-template-columns:repeat(10,1fr);gap:6px;padding:8px;background:#335">${ks.map((k) => ["", "talk", "slam", "sweat", "shock"].map((p) => `<div class="${p}" style="color:#fff;font:10px monospace;outline:1px solid #668;min-width:0">${sprite(k, CH[k], p)}${k} ${p}</div>`).join("")).join("")}</div>`;
+} else if (v === "lobby" || v === "sim" || v === "nuevo" || v === "error" || v === "lleno" || v === "sello") { await mountDemo(document.getElementById("juiciosRoot"), base); if (v === "sim") openSim(); if (v === "nuevo" || v === "error" || v === "lleno" || v === "sello") { document.getElementById("jzPropose").hidden = false; if (v === "lleno" || v === "sello") { [["T", "El caso del Pikachu desaparecido"], ["C", "Anoche desapareció el Pikachu de Lucía del Centro Pokémon. Se vio a un trío con un Meowth cerca de la puerta trasera."], ["D", "Team Rocket"], ["G", "Robo de Pokémon en la Ruta 4"]].forEach(([k, x]) => { const f = document.getElementById("jzf" + k); f.value = x; f.dispatchEvent(new Event("input", { bubbles: true })); }); if (v === "sello") { document.getElementById("jzPropose").classList.add("stamped"); document.getElementById("jzpS").textContent = "PRESENTADO"; } } if (v === "error") { const f = document.getElementById("jzfT"); f.value = "Hu"; f.dispatchEvent(new Event("input", { bubbles: true })); document.getElementById("jzPropose").requestSubmit(); } } }
 else {
   await mountDemo(document.getElementById("juiciosRoot"), { ...base, court: 7, msgs, speak: v === "sala" ? sp(2) : v === "evidencia" ? sp(6) : sp(4), focus: v === "foco" || v === "protesto" || v === "evidencia" });
   if (v === "protesto") demoFx.splash("objection", "u3");

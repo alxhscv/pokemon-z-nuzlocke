@@ -37,3 +37,6 @@
  .cb-track{animation:none;padding-left:0;white-space:normal}.cb-strip{white-space:normal}.cb-mi:nth-child(n+3),.cb-track>span{display:none}
  .cb-ad::after,.cb-blink .cb-cta,.cb-blink .cb-brand,.cb-pop{animation:none!important}
 }
+
+.cb-toggle { margin-left: auto; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line, #444); background: transparent; color: inherit; font: inherit; font-size: .85rem; cursor: pointer; }
+.cb-toggle:hover, .cb-toggle:focus-visible { border-color: currentColor; }

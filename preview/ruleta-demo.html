@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- Demo estática de la pestaña Ruleta Locke (sin login ni Supabase). Servir en local. ?cat=<id>&girar=1&espera=ms&ancho=390 -->
+<html lang="es" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruleta Locke · demo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Pixelify+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../css/styles.css"><link rel="stylesheet" href="../css/themes.css"><link rel="stylesheet" href="../css/ruleta-locke.css">
+<style>body{padding:12px;margin:0}</style></head>
+<body><div class="panel active"><header class="panel-head"><h2>Ruleta Locke</h2></header><div id="ruletaRoot"></div></div>
+<script>{ const q = new URLSearchParams(location.search), w = q.get("ancho"); if (w && top === self) { q.delete("ancho"); document.body.innerHTML = '<iframe style="border:0;width:' + (+w) + 'px;height:' + (+q.get("alto") || 1500) + 'px" src="?' + q.toString() + '"></iframe>'; } }</script>
+<script type="module">
+import { mountRuletaLocke } from "../js/ruleta-locke.js";
+const q = new URLSearchParams(location.search);
+if (q.get("rapido")) { const pn = performance.now.bind(performance); performance.now = () => pn() * +q.get("rapido"); }   // para capturas: acelera el reloj de la animación
+if (q.get("dbg")) { let n = 0; const raf = requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => raf((t) => { n++; f(t); }); setTimeout(() => { document.title = "frames " + n + " " + document.getElementById("rlLive")?.textContent; console.log(document.title); }, 8800); }
+if (q.get("cat")) localStorage.setItem("rlCat", JSON.stringify(q.get("cat")));
+if (q.get("reset")) ["rlHist", "rlActive", "rlUsed"].forEach((k) => localStorage.removeItem(k));
+await mountRuletaLocke(document.getElementById("ruletaRoot"));
+if (q.get("girar")) { document.getElementById("rlSpin").click(); await new Promise((r) => setTimeout(r, +q.get("espera") || 8500)); }
+</script></body></html>

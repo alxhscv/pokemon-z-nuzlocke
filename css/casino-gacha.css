@@ -6,9 +6,9 @@
 
 /* ---- overlay ---- */
 .cg-ov{position:fixed;inset:0;z-index:1000;color:#fff;overflow:hidden}
-.cg-stage{position:absolute;inset:-16px;overflow:hidden;background:rgba(8,8,18,.94);transition:background .3s}
-.cg-stage.cg-black{background:#000}
-.cg-stage.cg-black .cg-bg{opacity:0}
+.cg-ov .cg-stage{position:absolute;inset:-16px;overflow:hidden;background:rgba(8,8,18,.94);transition:background .3s}
+.cg-ov .cg-stage.cg-black{background:#000}
+.cg-ov .cg-stage.cg-black .cg-bg{opacity:0}
 .cg-bg,.cg-aura,.cg-fxl,.cg-slot,.cg-cv{position:absolute;inset:0}
 .cg-bg{inset:-40px}/* el blur no deja borde transparente */
 .cg-cv{width:100%;height:100%;pointer-events:none;z-index:2}
@@ -53,9 +53,9 @@
 @keyframes cgNeon{50%{opacity:.7}}
 
 /* ---- tarjetas ---- */
-.cg-pop{animation:cgPop .6s cubic-bezier(.2,1.4,.4,1)}
-.cg-p0{animation-name:cgBounce}
-@keyframes cgPop{from{opacity:0;transform:scale(.4)}}
+.cg-ov .cg-pop{animation:cgPopG .6s cubic-bezier(.2,1.4,.4,1)}
+.cg-ov .cg-p0{animation-name:cgBounce}
+@keyframes cgPopG{from{opacity:0;transform:scale(.4)}}
 @keyframes cgBounce{0%{opacity:0;transform:scale(.5)}50%{transform:scale(1.12)}70%{transform:scale(.95)}100%{transform:scale(1)}}
 .cg-card{--rx:0deg;--ry:0deg;--gx:50%;--gy:50%;position:relative;width:min(240px,62vw);aspect-ratio:3/4.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:var(--r-lg);border:3px solid var(--c);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 30%,#1b1b2b),#14141f);color:#fff;transform:perspective(700px) rotateX(var(--rx)) rotateY(var(--ry));transition:transform .12s;box-shadow:0 0 24px color-mix(in srgb,var(--c) 70%,transparent);overflow:hidden}
 .cg-card img{width:72%;aspect-ratio:1;image-rendering:pixelated;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
@@ -142,8 +142,8 @@
 @keyframes cgSweep{to{transform:translateX(60%)}}
 .cg-shyw{top:auto;bottom:12%;font-size:clamp(2.4rem,11vw,6rem);filter:drop-shadow(0 0 18px #fff) drop-shadow(0 0 30px #ffb400)}
 /* SHINY: cielo dorado/arcoíris, destellos, barrido holográfico en la carta */
-.cg-stage.cg-shiny{background:#1a1030}
-.cg-stage.cg-shiny .cg-bg{opacity:1}
+.cg-ov .cg-stage.cg-shiny{background:#1a1030}
+.cg-ov .cg-stage.cg-shiny .cg-bg{opacity:1}
 .cg-shiny .cg-bg::before{content:"";position:absolute;left:50%;top:50%;width:170vmax;height:170vmax;margin:-85vmax;background:conic-gradient(#ffdf70,#ff9dd8,#7de8ff,#9dff6a,#ffdf70,#ff9dd8,#7de8ff,#9dff6a,#ffdf70);opacity:.5;-webkit-mask:radial-gradient(circle closest-side,#000 0,transparent 85%);mask:radial-gradient(circle closest-side,#000 0,transparent 85%);animation:cgSky 12s linear infinite,cgFadeIn 1s}
 @keyframes cgSky{to{transform:rotate(360deg)}}
 .cg-shock.cg-mini{width:12vmin;height:12vmin;margin:-6vmin}
@@ -171,7 +171,7 @@
 /* movimiento reducido: sin shake, flashes ni animaciones largas */
 @media (prefers-reduced-motion:reduce){
   .cg-sh1,.cg-sh2,.cg-glitch,.cg-flash,.cg-t3,.cg-t4,.cg-rays,.cg-w4{animation:none!important}
-  .cg-pop,.cg-p0{animation:none}
+  .cg-ov .cg-pop,.cg-ov .cg-p0{animation:none}
   .cg-aura.on{animation-duration:.4s!important}
   .cg-card{transition:none}
   .cg-cam .cg-bg,.cg-beat .cg-vig,.cg-card::after,.cg-bands,.cg-sweep,.cg-kj,.cg-ink,.cg-stamp,.cg-shock,.cg-capsule{animation:none!important}

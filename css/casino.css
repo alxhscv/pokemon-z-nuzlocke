@@ -13,3 +13,129 @@
 .cas-view.cas-in{animation:casIn .45s cubic-bezier(.2,.7,.2,1)}
 @keyframes casIn{from{opacity:0;transform:translateY(14px)}}
 @media (prefers-reduced-motion:reduce){.cas-view.cas-in,.cas-bal b{animation:none!important}}
+
+/* ---- piezas comunes de los juegos nuevos (casino-ui.js): tragaperras, ruleta, dados, minas ---- */
+.cg{max-width:920px;margin:0 auto;--cg-gold:#f2c94c;--cg-win:#2fbf71;--cg-lose:#e3350d}
+.cg [hidden]{display:none!important}
+.cg :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.cg-stage{position:relative;padding:22px 20px;border-radius:22px;color:#f4efe0;border:6px solid #3a2412;isolation:isolate;box-shadow:0 18px 40px rgba(0,0,0,.4),inset 0 0 0 2px rgba(255,220,150,.14);background:radial-gradient(ellipse at 50% 30%,#14304f,#080f1d 80%)}
+.cg-panel{display:flex;flex-direction:column;gap:12px;align-items:center;margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface)}
+.cg-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+.cg-btn{min-height:44px;padding:8px 18px;border:2px solid var(--line);border-radius:var(--r-pill);background:var(--surface);color:var(--txt);font:inherit;font-weight:800;cursor:pointer;transition:transform .15s,background .2s,opacity .2s}
+.cg-btn:hover:not(:disabled){transform:translateY(-2px);border-color:var(--edge)}
+.cg-btn:disabled{opacity:.45;cursor:not-allowed}
+.cg-btn[aria-pressed=true]{background:var(--gold);color:#1a2230;border-color:var(--gold)}
+.cg-btn.cg-primary{background:var(--red);border-color:var(--red);color:#fff}
+.cg-btn.cg-primary:hover:not(:disabled){filter:brightness(1.1)}
+.cg-btn.cg-sm{min-height:38px;min-width:38px;padding:4px 10px}
+.cg-bet{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+.cg-bet input{width:92px;min-height:38px;padding:4px 8px;border:2px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--txt);font:800 1rem inherit;text-align:center;font-variant-numeric:tabular-nums}
+.cg-lbl{font-weight:800;margin-right:2px}
+.cg-msg{min-height:1.6em;margin:0;text-align:center;font-weight:800}
+.cg-msg.win{color:var(--cg-win)}.cg-msg.lose{color:var(--muted)}
+.cg-stage .cg-msg{padding:4px 16px;border-radius:99px;background:rgba(0,0,0,.45);color:#f4efe0}
+.cg-stage .cg-msg.win{color:#7dffb0}
+.cg-hint{margin:0;font-size:var(--fs-sm);color:var(--muted);text-align:center}
+.cg-pop{animation:cgPop .6s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes cgPop{from{transform:scale(.6);opacity:0}}
+.cg table{border-collapse:collapse;width:100%;font-size:var(--fs-sm)}
+.cg th,.cg td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:center}
+.cg details{width:100%}.cg summary{cursor:pointer;font-weight:800}
+@media (prefers-reduced-motion:reduce){.cg *,.cg *::before,.cg *::after{animation:none!important;transition:none!important}}
+@media (max-width:640px){.cg-stage{padding:14px 8px;border-width:4px}.cg-btn{min-height:48px}}
+
+/* === ajuste v17 === */
+/* columna central común: cabecera, anuncios, subpestañas y juegos comparten ancho y ritmo vertical */
+#panel-casino.active{display:flex;flex-direction:column;gap:var(--sp-3);max-width:1100px;margin-inline:auto;min-width:0}
+#panel-casino>*{margin-top:0;margin-bottom:0;min-width:0;max-width:100%}
+#panel-casino .panel-head{order:0}
+#panel-casino .cas-bar{order:1}#panel-casino .cas-tabs{order:2}
+#panel-casino .cb-strip{order:3}#panel-casino .cb-hero{order:4}
+#panel-casino .cas-view{order:5}#panel-casino .cb-foot{order:6}
+.cas-bar{top:var(--cas-top,0px);z-index:25}   /* bajo la barra superior (z30) y sobre los juegos */
+.cas-bar .btn{min-height:44px;justify-content:center}
+.cas-bal{min-width:0;white-space:nowrap}
+.cas-bal .coin{flex:none}
+.cas-tabs{flex-wrap:nowrap;margin:0}
+.cas-tab{flex:none;min-height:44px;padding:8px 16px;white-space:nowrap}
+.cas-tab.active{transform:none}
+.cas-view{min-width:0}
+.cas-view>.cg,.cas-view>.bj{width:100%}
+/* mismos botones y espacios en todos los juegos */
+.cg-btn,.bj-btn{min-height:44px;padding:8px 18px;font-size:var(--fs-md)}
+.cg-panel,.bj-panel{margin-top:var(--sp-4);gap:var(--sp-3)}
+.cg-panel{padding:var(--sp-4)}
+.cg-bet input{min-height:44px;font-size:var(--fs-md)}
+.cg-btn.cg-sm{min-height:44px;min-width:44px}
+.cg-bet,.cg-row{gap:var(--sp-2)}
+.cg-row>*{max-width:100%}
+.cg table{display:table}
+.cg details>div,.cg details{overflow-x:auto}
+/* apuestas deportivas */
+.ap-coin{display:inline-block;flex:none}
+.ap-purse{white-space:nowrap}
+.ap-ticket h3{color:#1a1530}
+.ap-nav button,.ap-filters button,.ap-btn,.ap-chip{min-height:44px}
+.ap-meta,.ap-card h3{overflow-wrap:anywhere}
+.ap-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+/* anuncios: compactos y fuera del camino */
+.cb-strip{font-size:var(--fs-sm)}
+.cb-hero .cb-ad{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 16px;padding:8px 16px}
+.cb-hero .cb-brand{font-size:1.25rem}.cb-hero .cb-claim{font-size:var(--fs-md)}.cb-hero .cb-cta{margin-top:0}
+.cb-hero .cb-tag{top:2px;right:6px}
+.cb-foot{margin:0;padding:8px 12px}
+.cb-toggle{min-height:44px;flex:none}
+.cb-pop{padding:8px 8px 26px;width:min(300px,calc(100vw - 28px))}
+.cb-pop .cb-tag{top:auto;bottom:6px;left:12px;right:auto}
+.cb-pop .cb-ad{padding:8px 10px}
+@media (min-width:1500px){.cb-side{width:170px}.cb-side .cb-ad{min-height:260px}}
+@media (max-width:900px){
+ .cas-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
+ .cas-tab{white-space:normal;padding:6px 8px;font-size:var(--fs-sm);line-height:1.15;display:flex;align-items:center;justify-content:center;text-align:center}
+}
+@media (max-width:640px){
+ .cas-bar{padding:8px var(--sp-3);gap:var(--sp-2)}
+ .cas-bal{flex:1 0 100%;margin-right:0}
+ .cas-bar .btn{flex:1 1 0;padding-inline:var(--sp-2);font-size:var(--fs-sm)}
+ .cb-hero .cb-ad{flex-direction:column;gap:2px;padding:8px 12px}
+ .cb-hero .cb-sub{display:none}
+ .cb-pop .cb-sub,.cb-pop .cb-cta{display:none}
+ .cb-pop .cb-brand{font-size:1.1rem}.cb-pop .cb-claim{font-size:var(--fs-sm)}
+ .cg-panel{padding:var(--sp-3)}
+}
+@media (min-width:641px){.cas-bar{--cas-top:50px;top:50px}}
+@media (max-width:640px){
+ .cas-bar{position:static}
+ #panel-casino .panel-head .muted{flex:1 1 100%}
+ .cb-toggle{margin-left:0;width:100%}
+}
+.cg-lbl{margin:0 2px 0 0;display:inline-block;color:var(--txt);font-size:var(--fs-md)}   /* anula label{margin-top:14px} global */
+.dc-hist:empty{display:none}
+.cg details summary{display:block;text-align:center}
+@media (max-width:480px){
+ .cas-tabs{gap:6px}.cas-tabs .cas-tab{letter-spacing:0;font-size:.7rem;padding:6px 2px}
+ .mn-info{flex-wrap:nowrap;gap:6px}.mn-info div{min-width:0;flex:1 1 0;padding:4px 4px}.mn-info b{font-size:1.05rem}.mn-info small{font-size:.7rem}
+ .dc-stats{flex-wrap:nowrap;gap:6px}.dc-stats div{min-width:0;flex:1 1 0;padding:6px 4px}.dc-stats b{font-size:1rem}.dc-stats small{font-size:.7rem}
+}
+@media (max-width:560px){
+ .ap-top{flex-direction:column;align-items:stretch}
+ .ap-nav{flex-wrap:nowrap}
+ .ap-nav button{flex:1 1 0;padding:2px 6px;font-size:var(--fs-sm);min-width:0}
+ .ap-filters button{padding:2px 12px}
+}
+/* Gacha dentro del Casino: sin anuncios ni saldo ficticio (tiene sus propias Fichas); mismo ancho que tenía como pestaña */
+#panel-casino[data-cas="gacha"]{max-width:1200px}
+#panel-casino[data-cas="gacha"] :is(.cb-strip,.cb-hero,.cb-foot,.cb-toggle,.cas-bar){display:none}
+body:has(#panel-casino[data-cas="gacha"].active) :is(.cb-side,.cb-pop){display:none}
+.cas-view>#gachaRoot{min-width:0}
+/* 7 subpestañas: una fila en pantallas anchas; si no caben, filas que se reparten el ancho */
+@media (max-width:1100px){
+ .cas-tabs{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+ .cas-tabs .cas-tab{flex:1 1 calc(25% - 8px);min-width:0}
+}
+@media (max-width:480px){.cas-tabs{gap:6px}.cas-tabs .cas-tab{flex-basis:calc(33.333% - 6px)}}
+/* los anuncios rotan: la altura del banner no cambia al rotar */
+.cb-hero{min-height:var(--cb-h,64px)}
+.cb-hero .cb-ad{min-height:inherit;height:100%}
+@media (max-width:900px){.cb-hero{--cb-h:116px}}
+@media (max-width:640px){.cb-hero{--cb-h:140px}}

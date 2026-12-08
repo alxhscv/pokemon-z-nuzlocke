@@ -1,0 +1,101 @@
+{
+  "_ayuda": "Edita aquí categorías y drops. Cada drop: i = icono, n = nombre, d = descripción, w = peso (más alto = más probable), r = rareza 0 Común, 1 Raro, 2 Épico, 3 Legendario, 4 Mítico. Sin Fichas ni Supabase: todo es local.",
+  "cats": [
+    { "id": "bendiciones", "n": "Bendiciones", "i": "🎁", "c": "#34c27a", "drops": [
+      { "i": "🎒", "n": "Objeto extra", "d": "Puedes comprar o usar un objeto de curación extra de tu elección antes del próximo combate de jefe.", "w": 30, "r": 0 },
+      { "i": "💖", "n": "Revivir una vez", "d": "Puedes revivir a un Pokémon caído, una sola vez. Gástalo bien.", "w": 6, "r": 3 },
+      { "i": "📀", "n": "MT libre", "d": "Elige una MT de la tienda o del Pokémon Center y enséñala a quien quieras, sin coste.", "w": 22, "r": 1 },
+      { "i": "🔁", "n": "Cambio gratis", "d": "Un cambio sin penalización en el próximo combate de entrenador.", "w": 28, "r": 0 },
+      { "i": "🍀", "n": "Segundo intento", "d": "Si falla tu próxima captura, repite la ruta una vez.", "w": 18, "r": 1 },
+      { "i": "🧪", "n": "Descanso en el Centro", "d": "Cura a todo el equipo gratis una vez, aunque sea en mitad de una ruta.", "w": 26, "r": 0 },
+      { "i": "⭐", "n": "Bonus de nivel", "d": "Sube un nivel con Caramelo Raro al Pokémon que quieras (máximo uno por ruta).", "w": 14, "r": 1 },
+      { "i": "🛡️", "n": "Escudo de aliento", "d": "El próximo Pokémon que caiga en combate se salva: se considera debilitado pero no muerto.", "w": 8, "r": 2 },
+      { "i": "👑", "n": "Indulto del Líder", "d": "Perdonas una muerte ya ocurrida: ese Pokémon vuelve a tu caja.", "w": 2, "r": 4 },
+      { "i": "🤝", "n": "Regalo de un payo", "d": "Un compañero de la web te cede un objeto de su mochila (pídeselo).", "w": 12, "r": 1 }
+    ]},
+    { "id": "maldiciones", "n": "Maldiciones", "i": "💀", "c": "#9a4dff", "drops": [
+      { "i": "🚫", "n": "Sin objetos en combate", "d": "Hasta la próxima medalla no puedes usar objetos en combate.", "w": 20, "r": 1 },
+      { "i": "🔒", "n": "Equipo congelado", "d": "No puedes cambiar tu equipo activo hasta la próxima ruta.", "w": 22, "r": 0 },
+      { "i": "🪦", "n": "Muerte permanente", "d": "Hasta la próxima medalla, un Pokémon debilitado va directo al cementerio (sin Revivir).", "w": 14, "r": 2 },
+      { "i": "📉", "n": "Sin cura gratis", "d": "No puedes usar el Centro Pokémon en la próxima ruta.", "w": 18, "r": 1 },
+      { "i": "🐢", "n": "Sin ventaja de tipo", "d": "En el próximo combate no puedes usar movimientos superefectivos a propósito.", "w": 16, "r": 1 },
+      { "i": "🤐", "n": "Mudo", "d": "Un Pokémon a tu elección no puede usar movimientos de estado hasta la próxima medalla.", "w": 20, "r": 0 },
+      { "i": "💸", "n": "Impuesto del Z", "d": "Tira el dinero que lleves por encima de 5.000 antes de entrar al siguiente gimnasio.", "w": 12, "r": 1 },
+      { "i": "☠️", "n": "Mal de ojo", "d": "Tu Pokémon más fuerte no puede atacar en el primer turno del próximo combate de jefe.", "w": 8, "r": 2 },
+      { "i": "🌑", "n": "Eclipse", "d": "Pierdes la primera captura que consigas: suéltala, cuenta como fallida.", "w": 5, "r": 3 },
+      { "i": "👁️", "n": "Pacto oscuro", "d": "Elige ya a un Pokémon como sacrificio: cuando caiga, el equipo recupera su salud al completo.", "w": 2, "r": 4 }
+    ]},
+    { "id": "equipo", "n": "Retos de equipo", "i": "🎯", "c": "#ff9d2e", "drops": [
+      { "i": "🔥", "n": "Tipo obligatorio", "d": "El próximo Pokémon que captures debe ser del tipo que decida la ruleta de tipos (tira la ruleta o un dado).", "w": 24, "r": 0 },
+      { "i": "🌀", "n": "Solo forma regional", "d": "Tu próximo Pokémon solo puede ser de forma regional o alternativa.", "w": 10, "r": 2 },
+      { "i": "🎨", "n": "Equipo de un solo tipo", "d": "Hasta la próxima medalla tu equipo activo comparte tipo (al menos uno).", "w": 12, "r": 2 },
+      { "i": "🥚", "n": "Sin evolucionados", "d": "No puedes evolucionar a nadie hasta la próxima medalla.", "w": 16, "r": 1 },
+      { "i": "🐣", "n": "Solo bebés", "d": "Tu próximo Pokémon debe ser la primera fase de su línea.", "w": 20, "r": 0 },
+      { "i": "🔢", "n": "Equipo de cuatro", "d": "Solo puedes llevar 4 Pokémon al siguiente combate de jefe.", "w": 14, "r": 1 },
+      { "i": "🏷️", "n": "Apodo temático", "d": "Los próximos tres Pokémon se llaman como personajes de Z (obligatorio).", "w": 26, "r": 0 },
+      { "i": "🌈", "n": "Dos tipos distintos", "d": "Tu próximo equipo no puede repetir tipo principal entre sus 6 miembros.", "w": 12, "r": 1 },
+      { "i": "🦋", "n": "Un Pokémon por tipo", "d": "En el siguiente tramo, cada captura debe tener un tipo que aún no tengas.", "w": 6, "r": 3 },
+      { "i": "🎲", "n": "Equipo aleatorio", "d": "Mezcla tu caja y elige al azar 6 para el siguiente combate de jefe.", "w": 2, "r": 4 }
+    ]},
+    { "id": "combate", "n": "Retos de combate", "i": "🔥", "c": "#ef4b3f", "drops": [
+      { "i": "🩹", "n": "Sin curaciones", "d": "Ningún objeto de curación en el próximo combate de jefe.", "w": 22, "r": 1 },
+      { "i": "📏", "n": "Tope de nivel", "d": "Ningún Pokémon de tu equipo supera el nivel del As del próximo jefe.", "w": 20, "r": 1 },
+      { "i": "🧱", "n": "Sin cambiar en combate", "d": "No puedes cambiar de Pokémon en el combate de jefe, salvo que caiga uno.", "w": 22, "r": 0 },
+      { "i": "⚡", "n": "Solo un ataque", "d": "Cada Pokémon solo puede usar un movimiento, el que elijas antes del combate.", "w": 8, "r": 3 },
+      { "i": "🥊", "n": "Solo físicos", "d": "Solo movimientos físicos en el próximo combate de jefe.", "w": 14, "r": 1 },
+      { "i": "✨", "n": "Solo especiales", "d": "Solo movimientos especiales en el próximo combate de jefe.", "w": 14, "r": 1 },
+      { "i": "⏱️", "n": "Combate en 10 turnos", "d": "Tienes diez turnos para ganar al jefe, o cuentan como derrota.", "w": 10, "r": 2 },
+      { "i": "🚪", "n": "Sin Pokémon inicial", "d": "Tu Pokémon inicial no puede combatir en el próximo gimnasio.", "w": 18, "r": 0 },
+      { "i": "🔇", "n": "Sin Mega ni Z", "d": "Prohibido usar Megaevolución o movimientos Z en el próximo jefe.", "w": 6, "r": 2 },
+      { "i": "🏆", "n": "Victoria perfecta", "d": "Si no pierdes a nadie contra el siguiente jefe, ganas una Bendición extra.", "w": 3, "r": 4 }
+    ]},
+    { "id": "captura", "n": "Captura", "i": "🧿", "c": "#2fb8d6", "drops": [
+      { "i": "1️⃣", "n": "Primer encuentro obligado", "d": "En la próxima ruta debes capturar sí o sí el primer Pokémon que veas.", "w": 26, "r": 0 },
+      { "i": "🔄", "n": "Segunda oportunidad", "d": "Si el primer encuentro de la ruta no se captura, puedes buscar otro.", "w": 20, "r": 0 },
+      { "i": "🎯", "n": "Ball elegida", "d": "Solo Poké Balls normales en la próxima ruta.", "w": 18, "r": 1 },
+      { "i": "🔍", "n": "Cazar un duplicado", "d": "Puedes capturar un Pokémon repetido de tu caja esta vez.", "w": 14, "r": 1 },
+      { "i": "🚷", "n": "Ruta en blanco", "d": "No puedes capturar en la próxima ruta: se marca como sin encuentro.", "w": 14, "r": 1 },
+      { "i": "🌟", "n": "Captura doble", "d": "En la próxima ruta puedes capturar dos Pokémon distintos.", "w": 10, "r": 2 },
+      { "i": "🐛", "n": "Solo el más débil", "d": "Captura el Pokémon con el nivel más bajo que encuentres en la ruta.", "w": 20, "r": 0 },
+      { "i": "💎", "n": "Elige tú", "d": "En la próxima ruta puedes capturar cualquier Pokémon que veas, sin regla de primer encuentro.", "w": 8, "r": 3 },
+      { "i": "📡", "n": "Búsqueda libre", "d": "Puedes buscar un Pokémon concreto en una ruta pasada, una sola vez.", "w": 4, "r": 3 },
+      { "i": "✴️", "n": "Shiny perdonado", "d": "Si encuentras un shiny esta partida, se captura aunque no sea el primero.", "w": 2, "r": 4 }
+    ]},
+    { "id": "objetos", "n": "Objetos", "i": "🎒", "c": "#e8b84a", "drops": [
+      { "i": "🍬", "n": "Caramelo Raro", "d": "Recibes un Caramelo Raro: úsalo en el Pokémon que quieras.", "w": 14, "r": 1 },
+      { "i": "🧴", "n": "Poción Máxima", "d": "Recibes una Poción Máxima.", "w": 22, "r": 0 },
+      { "i": "💊", "n": "Revivir", "d": "Recibes un Revivir; un Pokémon caído no puede volver a ser revivido.", "w": 10, "r": 2 },
+      { "i": "🔮", "n": "Piedra evolutiva", "d": "Elige una piedra evolutiva de tu elección.", "w": 12, "r": 1 },
+      { "i": "⚪", "n": "5 Ultra Ball", "d": "Recibes 5 Ultra Ball para las próximas rutas.", "w": 20, "r": 0 },
+      { "i": "🧃", "n": "Superpoción x3", "d": "Recibes tres Superpociones.", "w": 28, "r": 0 },
+      { "i": "🪙", "n": "Amuleto Moneda", "d": "Llévalo en tu equipo hasta la próxima medalla: más dinero.", "w": 12, "r": 1 },
+      { "i": "🏅", "n": "Objeto de tipo", "d": "Recibes el objeto que potencia el tipo que elijas.", "w": 10, "r": 1 },
+      { "i": "💫", "n": "Pastilla PP máx", "d": "Recibes PP Máx para un movimiento a elegir.", "w": 6, "r": 3 },
+      { "i": "🔷", "n": "Cristal Z", "d": "Recibes el cristal Z que quieras, y solo un Pokémon puede usarlo.", "w": 2, "r": 4 }
+    ]},
+    { "id": "jefes", "n": "Reglas de jefe", "i": "🛡", "c": "#5a7bff", "drops": [
+      { "i": "🔄", "n": "Revancha limitada", "d": "Si pierdes contra un líder, solo puedes intentarlo una vez más.", "w": 20, "r": 0 },
+      { "i": "🗡️", "n": "Ases primero", "d": "Debes derrotar al As del jefe antes que a nadie más, si el combate lo permite.", "w": 14, "r": 1 },
+      { "i": "🧠", "n": "Sin guía", "d": "No puedes ver el equipo del jefe antes de entrar al gimnasio.", "w": 22, "r": 0 },
+      { "i": "🪙", "n": "Pago al líder", "d": "Pierde 2.000 de dinero antes de empezar el próximo gimnasio.", "w": 18, "r": 1 },
+      { "i": "🎖️", "n": "Medalla de honor", "d": "Si ganas el próximo gimnasio sin usar cambios, marca bonus.", "w": 10, "r": 2 },
+      { "i": "👹", "n": "Líder reforzado", "d": "Sube el nivel de tu equipo menos 3 para el próximo gimnasio (nada de grindear).", "w": 14, "r": 1 },
+      { "i": "🪄", "n": "Sorpresa del líder", "d": "El jefe lleva un Pokémon extra: tú también puedes llevar uno más.", "w": 6, "r": 2 },
+      { "i": "🔥", "n": "Eliminatoria", "d": "Si pierdes a más de dos en el próximo jefe, reinicias la ruta.", "w": 8, "r": 2 },
+      { "i": "🏰", "n": "Reto de Liga", "d": "En la Liga Pokémon, solo un objeto de curación por combate.", "w": 3, "r": 3 },
+      { "i": "🌠", "n": "Combate legendario", "d": "El próximo jefe se juega a cuatro Pokémon por bando.", "w": 2, "r": 4 }
+    ]},
+    { "id": "caos", "n": "Comodines y Caos", "i": "🎲", "c": "#ff4fd8", "drops": [
+      { "i": "🎰", "n": "Tira otra vez", "d": "Vuelve a girar, pero debes aceptar el nuevo resultado.", "w": 24, "r": 0 },
+      { "i": "🪞", "n": "Espejo", "d": "Un compañero elige tu próxima regla activa.", "w": 14, "r": 1 },
+      { "i": "🔀", "n": "Intercambio forzoso", "d": "Intercambia un Pokémon con otro jugador (acuerden cuál).", "w": 10, "r": 2 },
+      { "i": "📜", "n": "Regla de Nuzlocke clásica", "d": "Activa tú mismo: solo la primera captura de cada ruta; apodo obligatorio.", "w": 26, "r": 0 },
+      { "i": "🔢", "n": "Límite de capturas", "d": "Solo puedes capturar en 5 rutas de entre las próximas 8.", "w": 12, "r": 1 },
+      { "i": "🙈", "n": "Ceguera de tipos", "d": "Hasta la próxima medalla no puedes consultar la tabla de tipos.", "w": 10, "r": 2 },
+      { "i": "🎭", "n": "Doble o nada", "d": "Gira dos veces más: aceptas ambos resultados.", "w": 7, "r": 3 },
+      { "i": "🧹", "n": "Limpieza", "d": "Libera a tu peor Pokémon (el que elijas) y elige una Bendición sin tirar.", "w": 4, "r": 3 },
+      { "i": "🌪️", "n": "Caos total", "d": "Elige cualquier regla de otra categoría de esta ruleta y aplícala ahora mismo.", "w": 4, "r": 4 },
+      { "i": "🍀", "n": "Día de suerte", "d": "No pasa nada. Respira, sigue jugando.", "w": 30, "r": 0 }
+    ]}
+  ]
+}

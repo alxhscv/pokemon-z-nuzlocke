@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- Demo de los juegos nuevos del Casino sin login ni Supabase. ?juego=slots|roul|dice|mines  [&ancho=390] -->
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Casino · demo</title>
+<link rel="stylesheet" href="../css/styles.css"><link rel="stylesheet" href="../css/themes.css"><link rel="stylesheet" href="../css/casino.css">
+<link rel="stylesheet" href="../css/casino-slots.css"><link rel="stylesheet" href="../css/casino-ruleta.css"><link rel="stylesheet" href="../css/casino-dados.css"><link rel="stylesheet" href="../css/casino-minas.css">
+<style>body{padding:12px;margin:0}</style></head>
+<body data-theme="dark"><div class="cas-bar"><div class="cas-bal"><b id="bal">0</b> monedas</div></div><div id="root"></div>
+<script>{ const q = new URLSearchParams(location.search), w = q.get("ancho"); if (w && top === self) { q.delete("ancho"); document.body.innerHTML = '<iframe style="border:0;width:' + (+w) + 'px;height:' + (+q.get("alto") || 1100) + 'px" src="?' + q.toString() + '"></iframe>'; } }</script>
+<script type="module">
+import { mountSlots } from "../js/casino-slots.js";
+import { mountRuleta } from "../js/casino-ruleta.js";
+import { mountDados } from "../js/casino-dados.js";
+import { mountMinas } from "../js/casino-minas.js";
+import { onBalance, getBalance } from "../js/casino-wallet.js";
+{ const n = +new URLSearchParams(location.search).get("rng"); if (n) crypto.getRandomValues = (a) => (a.fill(n), a); }   // &rng=N: azar fijo para reproducir capturas
+document.documentElement.setAttribute("data-theme", "dark");
+const bal = document.getElementById("bal"); onBalance((b) => (bal.textContent = b)); bal.textContent = getBalance();
+const g = new URLSearchParams(location.search).get("juego") || "slots";
+window.game = { slots: mountSlots, roul: mountRuleta, dice: mountDados, mines: mountMinas }[g]?.(document.getElementById("root"));
+// &act=sel1|sel2 hace clic en esos selectores CSS, con 150 ms entre cada uno (para capturas)
+for (const sel of (new URLSearchParams(location.search).get("act") || "").split("|").filter(Boolean)) { await new Promise((r) => setTimeout(r, 150)); document.querySelector(sel)?.click(); }
+</script></body></html>

@@ -7,3 +7,7 @@ Thumbs.db
 SECRETS.md
 .env*
 PDF/
+
+# Sprites externos de Juicios (derechos de terceros): no subir, salvo el LEEME
+img/juicios/*
+!img/juicios/LEEME.md

@@ -14,15 +14,38 @@ const ADS = [
 ];
 const FOOT = "+18 · Juega con responsabilidad · (esto es una broma)";
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-let nodes = [], timers = [], onKey = null, active = false;
+let nodes = [], timers = [], onKey = null, active = false, btn = null;
+const KEY = "pz_casino_ads_off";
+const isOff = () => { try { return localStorage.getItem(KEY) === "1"; } catch { return false; } };
 
 const adHTML = (a, cls = "") => `<button type="button" class="cb-ad cb-k${a.k} ${cls}" data-cb-joke><span class="cb-brand">${esc(a.b)}</span><span class="cb-claim">${esc(a.c)}</span><small class="cb-sub">${esc(a.s)}</small><span class="cb-cta" aria-hidden="true">¡JUGAR YA!</span></button>`;
 const add = (el, parent) => { parent.appendChild(el); nodes.push(el); return el; };
 const mk = (tag, cls, html, label) => { const e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; if (label) e.setAttribute("aria-label", label); return e; };
 
+function paintBtn() {
+  const off = isOff();
+  btn.textContent = off ? "📢 Mostrar anuncios" : "🚫 Ocultar anuncios";
+  btn.setAttribute("aria-pressed", String(off));
+}
+
 export function startBanners(panel) {
   if (active || !panel) return;
   active = true;
+  btn = mk("button", "cb-toggle");
+  btn.type = "button";
+  const h = panel.querySelector(".panel-head");
+  h ? h.appendChild(btn) : panel.prepend(btn);
+  paintBtn();
+  btn.onclick = () => {
+    const off = !isOff();
+    try { localStorage.setItem(KEY, off ? "1" : "0"); } catch {}
+    clearAds(); paintBtn();
+    if (!off) showAds(panel);
+  };
+  if (!isOff()) showAds(panel);
+}
+
+function showAds(panel) {
   const head = panel.querySelector(".panel-head");
 
   // marquesina
@@ -69,6 +92,12 @@ export function startBanners(panel) {
 export function stopBanners() {
   if (!active) return;
   active = false;
+  clearAds();
+  if (btn) btn.remove();
+  btn = null;
+}
+
+function clearAds() {
   timers.forEach((t) => (t.off ? t.off() : (clearInterval(t), clearTimeout(t))));
   timers = [];
   if (onKey) document.removeEventListener("keydown", onKey);

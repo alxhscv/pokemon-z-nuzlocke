@@ -1,18 +1,19 @@
 import { fillProfile } from "./perfil.js";
 import { loadMissions } from "./misiones.js";
 import { renderRanking } from "./ranking.js";
-import { mountGacha, refreshGacha } from "./casino-gacha.js";
 import { renderAlbum } from "./album.js";
 import { renderMercado } from "./mercado.js";
-import { initCasino } from "./casino.js";
+import { initCasino, stopCasino, openCasinoTab } from "./casino.js";
 import { startBanners, stopBanners } from "./casino-banners.js";
 import { mountJuicios, stopJuicios } from "./juicios.js";
+import { mountRuletaLocke, stopRuletaLocke } from "./ruleta-locke.js";
 import { loadDex } from "./pokedex.js";
 import { $, toast } from "./core.js";
 
-let gachaMounted = false;
 // pestañas
 export function selectTab(name) {
+  const sub = name === "gacha" ? name : "";   // el Gacha vive dentro del Casino
+  if (sub) name = "casino";
   document.querySelectorAll(".tab").forEach((b) => {
     const on = b.dataset.tab === name;
     b.classList.toggle("active", on);
@@ -24,9 +25,10 @@ export function selectTab(name) {
   if (name === "ranking") renderRanking();
   if (name === "arena") { const f = $("arenaFrame"); if (!f.src) f.src = f.dataset.src; } // carga perezosa
   if (name === "dex") loadDex();
-  if (name === "casino") { initCasino(); startBanners($("panel-casino")); } else stopBanners();   // los banners (broma) solo viven dentro del Casino
+  if (name === "casino") { initCasino(); startBanners($("panel-casino")); } else { stopBanners(); stopCasino(); }   // los banners (broma) solo viven dentro del Casino
   if (name === "juicios") mountJuicios($("juiciosRoot")); else stopJuicios();
-  if (name === "gacha") { if (!gachaMounted) { gachaMounted = true; mountGacha($("gachaRoot")); } refreshGacha(); }
+  if (name === "ruleta") mountRuletaLocke($("ruletaRoot")); else stopRuletaLocke();
+  if (sub) openCasinoTab(sub);
   if (name === "album") renderAlbum();
   if (name === "mercado") renderMercado();
 }

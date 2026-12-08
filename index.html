@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head>
+  <meta name="robots" content="noindex, nofollow" />
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>PayoLocke Z</title>
@@ -19,15 +20,20 @@
   <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
   <link rel="stylesheet" href="css/styles.css?v=20" />
   <link rel="stylesheet" href="css/themes.css?v=4" />
-  <link rel="stylesheet" href="css/casino.css?v=2" />
-  <link rel="stylesheet" href="css/casino-gacha.css?v=5" />
+  <link rel="stylesheet" href="css/casino.css?v=6" />
+  <link rel="stylesheet" href="css/casino-gacha.css?v=6" />
   <link rel="stylesheet" href="css/gacha-jp.css?v=5" />
   <link rel="stylesheet" href="css/album.css?v=4" />
   <link rel="stylesheet" href="css/mercado.css?v=1" />
   <link rel="stylesheet" href="css/casino-bj.css?v=1" />
+  <link rel="stylesheet" href="css/casino-slots.css?v=1" />
+  <link rel="stylesheet" href="css/casino-ruleta.css?v=1" />
+  <link rel="stylesheet" href="css/casino-dados.css?v=1" />
+  <link rel="stylesheet" href="css/casino-minas.css?v=1" />
   <link rel="stylesheet" href="css/apuestas.css?v=1" />
-  <link rel="stylesheet" href="css/juicios.css?v=3" />
-  <link rel="stylesheet" href="css/casino-banners.css?v=2" />
+  <link rel="stylesheet" href="css/juicios.css?v=16" />
+  <link rel="stylesheet" href="css/casino-banners.css?v=3" />
+  <link rel="stylesheet" href="css/ruleta-locke.css?v=2" />
 </head>
 <body>
   <div id="splash">
@@ -188,10 +194,6 @@
           <img class="ticon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/amulet-coin.png" alt="" width="30" height="30" onerror="this.style.visibility='hidden'">
           <span>Casino</span>
         </button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="gacha">
-          <img class="ticon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/luxury-ball.png" alt="" width="30" height="30" onerror="this.style.visibility='hidden'">
-          <span>Gacha</span>
-        </button>
         <button class="tab" role="tab" aria-selected="false" data-tab="album">
           <img class="ticon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/shiny-stone.png" alt="" width="30" height="30" onerror="this.style.visibility='hidden'">
           <span>Álbum</span>
@@ -201,8 +203,12 @@
           <span>Mercado</span>
         </button>
         <button class="tab" role="tab" aria-selected="false" data-tab="juicios">
-          <span class="ticon jz-ticon" aria-hidden="true">⚖️</span>
+          <span class="ticon jz-ticon" aria-hidden="true"><svg class="" viewBox="0 0 16 16" width="28" height="28" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><rect x="7" y="1" width="2" height="1" fill="#f5c64a"/><rect x="7" y="2" width="2" height="11" fill="currentColor"/><rect x="2" y="3" width="12" height="1" fill="#f5c64a"/><rect x="2" y="4" width="1" height="4" fill="currentColor"/><rect x="13" y="4" width="1" height="4" fill="currentColor"/><rect x="1" y="8" width="3" height="1" fill="#f5c64a"/><rect x="0" y="9" width="5" height="1" fill="#f5c64a"/><rect x="1" y="10" width="3" height="1" fill="#f5c64a"/><rect x="12" y="8" width="3" height="1" fill="#f5c64a"/><rect x="11" y="9" width="5" height="1" fill="#f5c64a"/><rect x="12" y="10" width="3" height="1" fill="#f5c64a"/><rect x="4" y="13" width="8" height="1" fill="currentColor"/><rect x="3" y="14" width="10" height="1" fill="#f5c64a"/></svg></span>
           <span>Juicios</span>
+        </button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="ruleta">
+          <span class="ticon" aria-hidden="true" style="display:inline-grid;place-items:center;font-size:24px;line-height:1">🎡</span>
+          <span>Ruleta Locke</span>
         </button>
         <button class="tab" role="tab" aria-selected="false" data-tab="dex">
           <img class="ticon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/rare-candy.png" alt="" width="30" height="30" onerror="this.style.visibility='hidden'">
@@ -296,8 +302,8 @@
       </div>
 
       <!-- Casino -->
-      <div class="panel" id="panel-casino" role="tabpanel" aria-label="Casino" tabindex="0">
-        <header class="panel-head"><h2>Casino</h2><p class="muted">Blackjack con monedas ficticias y apuestas deportivas con Fichas reales.</p></header>
+      <div class="panel" id="panel-casino" data-cas="gacha" role="tabpanel" aria-label="Casino" tabindex="0">
+        <header class="panel-head"><h2>Casino</h2><p class="muted">Gacha y apuestas deportivas con Fichas reales; Blackjack, Tragaperras, Ruleta, Dados y Minas con monedas ficticias.</p></header>
         <div class="cas-bar">
           <div class="cas-bal" id="casBalBox" aria-live="polite"><span class="coin" aria-hidden="true"></span><b id="casBal">0</b> <span>monedas</span></div>
           <button type="button" class="btn primary" id="casRecharge" hidden>Recarga gratis</button>
@@ -305,23 +311,37 @@
           <button type="button" class="btn ghost" id="casReset" aria-label="Reiniciar saldo">Reiniciar</button>
         </div>
         <div class="cas-tabs" role="tablist" aria-label="Secciones del Casino">
-          <button type="button" class="cas-tab active" role="tab" id="casTabBj" data-cas="bj" aria-selected="true" aria-controls="casBj">Blackjack</button>
+          <button type="button" class="cas-tab active" role="tab" id="casTabGacha" data-cas="gacha" aria-selected="true" aria-controls="casGacha">Gacha</button>
+          <button type="button" class="cas-tab" role="tab" id="casTabBj" data-cas="bj" aria-selected="false" aria-controls="casBj" tabindex="-1">Blackjack</button>
           <button type="button" class="cas-tab" role="tab" id="casTabBets" data-cas="bets" aria-selected="false" aria-controls="casBets" tabindex="-1">Apuestas deportivas</button>
+          <button type="button" class="cas-tab" role="tab" id="casTabSlots" data-cas="slots" aria-selected="false" aria-controls="casSlots" tabindex="-1">Tragaperras</button>
+          <button type="button" class="cas-tab" role="tab" id="casTabRoul" data-cas="roul" aria-selected="false" aria-controls="casRoul" tabindex="-1">Ruleta</button>
+          <button type="button" class="cas-tab" role="tab" id="casTabDice" data-cas="dice" aria-selected="false" aria-controls="casDice" tabindex="-1">Dados</button>
+          <button type="button" class="cas-tab" role="tab" id="casTabMines" data-cas="mines" aria-selected="false" aria-controls="casMines" tabindex="-1">Minas</button>
         </div>
-        <section id="casBj" class="cas-view" role="tabpanel" aria-labelledby="casTabBj"></section>
+        <section id="casBj" class="cas-view" role="tabpanel" aria-labelledby="casTabBj" hidden></section>
+        <section id="casSlots" class="cas-view" role="tabpanel" aria-labelledby="casTabSlots" hidden></section>
+        <section id="casRoul" class="cas-view" role="tabpanel" aria-labelledby="casTabRoul" hidden></section>
+        <section id="casDice" class="cas-view" role="tabpanel" aria-labelledby="casTabDice" hidden></section>
+        <section id="casMines" class="cas-view" role="tabpanel" aria-labelledby="casTabMines" hidden></section>
         <section id="casBets" class="cas-view" role="tabpanel" aria-labelledby="casTabBets" hidden></section>
+        <section id="casGacha" class="cas-view" role="tabpanel" aria-labelledby="casTabGacha"><div id="gachaRoot"></div></section>
       </div>
 
       <!-- Juicios (lo pinta juicios.js) -->
       <div class="panel" id="panel-juicios" role="tabpanel" aria-label="Juicios" tabindex="0"><div id="juiciosRoot"></div></div>
 
-      <!-- Gacha (lo pinta casino-gacha.js) -->
-      <div class="panel" id="panel-gacha" role="tabpanel" aria-label="Gacha" tabindex="0"><div id="gachaRoot"></div></div>
 
       <!-- Álbum -->
       <div class="panel" id="panel-album" role="tabpanel" aria-label="Álbum" tabindex="0">
         <header class="panel-head"><h2>Álbum</h2><p class="muted">Un cromo por tirada del Gacha. Los que aún no tienes aparecen con «?».</p></header>
         <div id="albumRoot"></div>
+      </div>
+
+      <!-- Ruleta Locke (la pinta ruleta-locke.js; todo local) -->
+      <div class="panel" id="panel-ruleta" role="tabpanel" aria-label="Ruleta Locke" tabindex="0">
+        <header class="panel-head"><h2>Ruleta Locke</h2><p class="muted">Ruleta de reglas y drops para el Nuzlocke. Solo local: no usa Fichas ni el Casino.</p></header>
+        <div id="ruletaRoot"></div>
       </div>
 
       <!-- Mercado -->
@@ -539,6 +559,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=45"></script>
+  <script type="module" src="js/app.js?v=62"></script>
 </body>
 </html>
