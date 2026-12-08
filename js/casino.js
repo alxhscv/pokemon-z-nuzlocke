@@ -10,7 +10,7 @@ import { mountSlots } from "./casino-slots.js?v=8";
 import { mountRuleta } from "./casino-ruleta.js";
 import { mountDados } from "./casino-dados.js";
 import { mountMinas } from "./casino-minas.js";
-import { mountPlinko } from "./casino-plinko.js?v=2";
+import { mountPlinko } from "./casino-plinko.js?v=3";
 import { mountGacha, refreshGacha } from "./casino-gacha.js";
 
 let shown = getBalance(), raf = 0, ready = false, current = "gacha", gachaOn = false, pickFn = null;

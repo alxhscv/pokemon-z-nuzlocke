@@ -4,7 +4,7 @@ import { reduced, mk, sfx, betBox } from "./casino-ui.js";
 import { ROWS_OPTS, RISKS, MULTS, rtp, rollPlinko, payout, probs } from "./casino-plinko-rules.js?v=1";
 
 let W = 420;
-const MAXB = 5, AUTO_MS = 700, BIG = 50;
+const MAXB = Infinity, AUTO_MS = 700, BIG = 50;
 const fmt = (m) => String(m).replace(".", ",");
 // color frío→caliente por multiplicador (escala log); H en canvas y en los chips del historial
 const hue = (m) => 215 - 215 * Math.min(1, Math.max(0, Math.log(m / 0.3) / Math.log(500 / 0.3))) ** 0.8;
