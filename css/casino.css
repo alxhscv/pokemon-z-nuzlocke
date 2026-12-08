@@ -174,3 +174,34 @@ body:has(#panel-casino[data-cas="gacha"].active) :is(.cb-side,.cb-pop){display:n
  #panel-casino .jg-mach{max-width:440px}
  #panel-casino .jg-spin{min-height:64px;font-size:1.1rem}
 }
+
+/* === compacto v19: juegos ~20 % más pequeños === */
+@media (min-width:901px){
+ #panel-casino .sl{--cs:80px}
+ #panel-casino .cg-stage{padding:20px 20px}
+ #panel-casino .cg-btn,#panel-casino .bj-btn{min-height:42px;padding:6px 18px;font-size:.95rem}
+ #panel-casino .cg-bet input{min-height:42px;width:96px}
+ #panel-casino .cg-msg{font-size:1rem}
+ #panel-casino .sl-top{font-size:1.6rem}
+ #panel-casino .dc{--s:90px;--h:46px}
+ #panel-casino .mn-grid{width:min(470px,100%);gap:11px}
+ #panel-casino .rl-wheelbox{width:min(320px,72vw)}
+ #panel-casino .rl-table{grid-template-rows:repeat(5,52px);min-width:740px}
+ #panel-casino .rl-cell{font-size:1.05rem}
+ #panel-casino .rl-token{width:48px;height:48px}
+ #panel-casino .bj{--cw:84px}
+ #panel-casino .bj-table{min-height:540px}
+}
+.cg-panel{padding:var(--sp-3);margin-top:var(--sp-3)}
+.cg-hint,.cg table{font-size:.8rem}
+.cas-bar{padding:6px var(--sp-4)}
+.cas-bar .btn,.cas-tab{min-height:40px}
+.cas-bal{font-size:var(--fs-lg)}
+
+/* Plinko (casino-plinko.js): compacto */
+.pl{max-width:460px}
+.pl-stage{padding:10px 8px;display:flex;flex-direction:column;gap:6px}
+.pl-cv{display:block;width:100%;max-width:420px;height:auto;margin:0 auto}
+.pl-hist{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;min-height:1.6em}
+.pl-hist:empty{display:none}
+.pl-h{padding:2px 8px;border-radius:99px;color:#fff;font-size:.74rem;font-weight:800;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.6)}

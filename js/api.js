@@ -16,6 +16,17 @@ export async function refillFichas() {
   return data;
 }
 
+// monedas del Casino para el ranking (saldo ficticio enviado por el cliente)
+export async function pushCoins(n) {
+  const { error } = await db.rpc("casino_set_coins", { n: Math.round(n) });
+  if (error) throw new Error(/PGRST202|Could not find the function/.test(`${error.code || ""} ${error.message || ""}`) ? "Falta ejecutar supabase/casino_coins.sql en Supabase" : error.message);
+}
+export async function fetchCoins() {
+  const { data, error } = await db.from("casino_coins").select("user_id,coins");
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 // llama a una RPC y traduce el error del servidor a un mensaje en español
 async function call(fn, args) {
   const { data, error } = await db.rpc(fn, args);

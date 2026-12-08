@@ -1,11 +1,10 @@
 // Pruebas de las reglas puras de Tragaperras, Ruleta, Dados y Minas. Uso: node scripts/test-casino.mjs
 import assert from "node:assert/strict";
-import { exactRTP } from "../js/casino-slots-rules.js";
 import { payout, cover, ORDER } from "../js/casino-ruleta.js";
 import { chance, multiplier } from "../js/casino-dados.js";
 import { mult, placeMines } from "../js/casino-minas.js";
 
-const { rtp } = exactRTP(); assert.ok(rtp > 0.92 && rtp < 0.98, "RTP tragaperras " + rtp);
+// Tragaperras (RTP con peces aleatorios): ver scripts/slots-sim.mjs y scripts/slots-test.mjs
 assert.equal(ORDER.length, 37); assert.equal(new Set(ORDER).size, 37);
 const b = (o) => new Map(Object.entries(o));
 assert.equal(payout(b({ "n:17": 10 }), 17), 360); assert.equal(payout(b({ "s:8-9": 10 }), 9), 180);
@@ -18,4 +17,4 @@ assert.ok(Math.abs(chance("over", 7) - 15 / 36) < 1e-9); assert.equal(multiplier
 assert.ok(Math.abs(chance("over", 7) + chance("under", 7) - 30 / 36) < 1e-9);
 assert.equal(mult(3, 0), 1); assert.ok(mult(3, 1) > 1 && mult(3, 22) > mult(3, 21));
 const m = placeMines(5); assert.equal(m.size, 5); assert.ok([...m].every((i) => i >= 0 && i < 25));
-console.log("casino OK, RTP slots", rtp.toFixed(4));
+console.log("casino OK");

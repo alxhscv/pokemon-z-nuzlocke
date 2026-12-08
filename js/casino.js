@@ -1,19 +1,21 @@
-// Pestaña Casino: subpestañas Blackjack, Tragaperras, Ruleta, Dados y Minas (saldo local, casino-wallet) y Apuestas deportivas (Fichas reales). Tolera que falte algún id del HTML.
-import { $ } from "./core.js";
+// Pestaña Casino: subpestañas Blackjack, Tragaperras, Ruleta, Dados, Minas y Plinko (saldo local, casino-wallet) y Apuestas deportivas (Fichas reales). Tolera que falte algún id del HTML.
+import { $, S, db } from "./core.js";
 import { ask } from "./dex.js";
+import { pushCoins } from "./api.js";
 import { getBalance, onBalance, recharge, resetWallet } from "./casino-wallet.js";
 import { isMuted, setMuted } from "./casino-audio.js";
 import { mountBlackjack } from "./casino-bj.js";
 import { mountApuestas } from "./apuestas.js";
-import { mountSlots } from "./casino-slots.js";
+import { mountSlots } from "./casino-slots.js?v=8";
 import { mountRuleta } from "./casino-ruleta.js";
 import { mountDados } from "./casino-dados.js";
 import { mountMinas } from "./casino-minas.js";
+import { mountPlinko } from "./casino-plinko.js?v=1";
 import { mountGacha, refreshGacha } from "./casino-gacha.js";
 
 let shown = getBalance(), raf = 0, ready = false, current = "gacha", gachaOn = false, pickFn = null;
 // juegos nuevos: se montan al abrir su subpestaña y se desmontan (stop) al salir del Casino; la vista guarda el id del contenedor
-const GAMES = { slots: ["casSlots", mountSlots], roul: ["casRoul", mountRuleta], dice: ["casDice", mountDados], mines: ["casMines", mountMinas] };
+const GAMES = { slots: ["casSlots", mountSlots], roul: ["casRoul", mountRuleta], dice: ["casDice", mountDados], mines: ["casMines", mountMinas], plinko: ["casPlinko", mountPlinko] };
 const live = {};
 export function stopCasino(keep) { for (const k in live) if (k !== keep) { live[k].stop(); delete live[k]; if ($(GAMES[k][0])) $(GAMES[k][0]).textContent = ""; } }
 
@@ -30,7 +32,7 @@ function animateTo(target) {
   raf = requestAnimationFrame(step);
   const box = $("casBalBox");
   if (box) { box.classList.remove("up", "down"); void box.offsetWidth; if (target !== from) box.classList.add(target > from ? "up" : "down"); }
-  if ($("casRecharge")) $("casRecharge").hidden = target !== 0;
+
 }
 
 // abre una subpestaña desde fuera (p. ej. selectTab("gacha") de shell.js)
@@ -40,8 +42,20 @@ export function initCasino() {
   if (ready) { if (GAMES[current]) mountGame(current); if (current === "gacha") refreshGacha(); return; }
   ready = true;
   onBalance(animateTo);
+  // ranking de monedas: envío con debounce al servidor (silencioso; el saldo lo manda el cliente, ficticio)
+  let ct = 0, last = -1, tries = 0;
+  const send = () => {
+    clearTimeout(ct); const b = getBalance();
+    if (!S.user) return;
+    if (!S.myPlayer) { if (tries++ < 5) ct = setTimeout(send, 3000); return; }   // aún cargando: reintenta (máx. 5)
+    tries = 0; if (b === last) return;
+    last = b; pushCoins(b).catch((e) => { last = -1; console.warn("casino coins:", e.message); });
+  };
+  onBalance(() => { clearTimeout(ct); ct = setTimeout(send, 2000); });
+  db.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT" || ev === "SIGNED_IN") { last = -1; tries = 0; if (ev === "SIGNED_IN") { clearTimeout(ct); ct = setTimeout(send, 3000); } } });   // otro usuario → reenviar
+  setTimeout(send, 3000); addEventListener("pagehide", send);   // sin keepalive: pushCoins usa el cliente supabase (RPC con token), fetch manual no es trivial
   if ($("casBal")) $("casBal").textContent = shown;
-  if ($("casRecharge")) { $("casRecharge").hidden = getBalance() !== 0; $("casRecharge").onclick = recharge; }
+  if ($("casRecharge")) { $("casRecharge").onclick = recharge; }
   if ($("casReset")) $("casReset").onclick = async () => { if (await ask("¿Seguro que quieres volver al saldo inicial?", "Reiniciar")) resetWallet(); };
   const m = $("casMute");
   if (m) {

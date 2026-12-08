@@ -20,13 +20,13 @@
   <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
   <link rel="stylesheet" href="css/styles.css?v=20" />
   <link rel="stylesheet" href="css/themes.css?v=4" />
-  <link rel="stylesheet" href="css/casino.css?v=7" />
+  <link rel="stylesheet" href="css/casino.css?v=10" />
   <link rel="stylesheet" href="css/casino-gacha.css?v=6" />
   <link rel="stylesheet" href="css/gacha-jp.css?v=5" />
   <link rel="stylesheet" href="css/album.css?v=4" />
   <link rel="stylesheet" href="css/mercado.css?v=1" />
   <link rel="stylesheet" href="css/casino-bj.css?v=1" />
-  <link rel="stylesheet" href="css/casino-slots.css?v=1" />
+  <link rel="stylesheet" href="css/casino-slots.css?v=7" />
   <link rel="stylesheet" href="css/casino-ruleta.css?v=1" />
   <link rel="stylesheet" href="css/casino-dados.css?v=1" />
   <link rel="stylesheet" href="css/casino-minas.css?v=1" />
@@ -305,7 +305,7 @@
       <div class="panel" id="panel-casino" data-cas="gacha" role="tabpanel" aria-label="Casino" tabindex="0">
         <div class="cas-bar">
           <div class="cas-bal" id="casBalBox" aria-live="polite"><span class="coin" aria-hidden="true"></span><b id="casBal">0</b> <span>monedas</span></div>
-          <button type="button" class="btn primary" id="casRecharge" hidden>Recarga gratis</button>
+          <button type="button" class="btn primary" id="casRecharge">Recarga gratis +500</button>
           <button type="button" class="btn ghost" id="casMute" aria-label="Silenciar sonido" aria-pressed="false">Sonido: sí</button>
           <button type="button" class="btn ghost" id="casReset" aria-label="Reiniciar saldo">Reiniciar</button>
         </div>
@@ -317,12 +317,14 @@
           <button type="button" class="cas-tab" role="tab" id="casTabRoul" data-cas="roul" aria-selected="false" aria-controls="casRoul" tabindex="-1">Ruleta</button>
           <button type="button" class="cas-tab" role="tab" id="casTabDice" data-cas="dice" aria-selected="false" aria-controls="casDice" tabindex="-1">Dados</button>
           <button type="button" class="cas-tab" role="tab" id="casTabMines" data-cas="mines" aria-selected="false" aria-controls="casMines" tabindex="-1">Minas</button>
+          <button type="button" class="cas-tab" role="tab" id="casTabPlinko" data-cas="plinko" aria-selected="false" aria-controls="casPlinko" tabindex="-1">Plinko</button>
         </div>
         <section id="casBj" class="cas-view" role="tabpanel" aria-labelledby="casTabBj" hidden></section>
         <section id="casSlots" class="cas-view" role="tabpanel" aria-labelledby="casTabSlots" hidden></section>
         <section id="casRoul" class="cas-view" role="tabpanel" aria-labelledby="casTabRoul" hidden></section>
         <section id="casDice" class="cas-view" role="tabpanel" aria-labelledby="casTabDice" hidden></section>
         <section id="casMines" class="cas-view" role="tabpanel" aria-labelledby="casTabMines" hidden></section>
+        <section id="casPlinko" class="cas-view" role="tabpanel" aria-labelledby="casTabPlinko" hidden></section>
         <section id="casBets" class="cas-view" role="tabpanel" aria-labelledby="casTabBets" hidden></section>
         <section id="casGacha" class="cas-view" role="tabpanel" aria-labelledby="casTabGacha"><div id="gachaRoot"></div></section>
       </div>
@@ -558,6 +560,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=63"></script>
+  <script type="module" src="js/app.js?v=68"></script>
 </body>
 </html>

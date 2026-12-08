@@ -35,7 +35,7 @@ export function mountDados(root) {
   const msg = q("msg"), sumEl = q("sum"), slider = q("t"), rollB = q("roll"), hist = q("hist");
   let mode = "over", busy = false, alive = true, settle = null, results = [];
   const timers = new Set(), later = (f, ms) => { const t = setTimeout(() => { timers.delete(t); f(); }, ms); timers.add(t); };
-  const bet = betBox(q("bet"), { min: 1, onChange: () => paint() });
+  const bet = betBox(q("bet"), { min: 20, onChange: () => paint() });
   const dice = [...root.querySelectorAll(".dc-die")].map((d) => ({ d, c: d.firstElementChild, rx: -25, ry: 35 }));
   dice.forEach((x, i) => { x.c.style.transform = `rotateX(${x.rx}deg) rotateY(${x.ry}deg)`; });
 

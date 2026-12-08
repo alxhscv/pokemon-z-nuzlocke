@@ -5,6 +5,7 @@ import { refreshPayo, renderMedalsEdit, renderPayos } from "./payos.js";
 import { renderConectados } from "./presence.js";
 import { renderBannerGrid } from "./perfil.js";
 import { renderRanking } from "./ranking.js";
+import { fetchCoins } from "./api.js";
 import { renderAlbum } from "./album.js";
 import { refreshGacha } from "./casino-gacha.js";
 import { renderMercado } from "./mercado.js";
@@ -14,7 +15,7 @@ let channel = null, rsChannel = null, pfChannel = null, rtTimer = null;
 // ===================== datos + render =====================
 export async function reload() {
   if (!S.user || !S.run) return;
-  const [plr, { data: en }, { data: rs }, bt, wl, alb, pt, mk, be] = await Promise.all([
+  const [plr, { data: en }, { data: rs }, bt, wl, alb, pt, mk, be, cc] = await Promise.all([
     db.from("players").select("id, user_id, badges, profiles(display_name, color, avatar, banner, motto)").eq("run_id", S.run.id).order("created_at"),
     db.from("entries").select().eq("run_id", S.run.id).order("created_at"),
     db.from("route_status").select("user_id,route,status"),
@@ -24,6 +25,7 @@ export async function reload() {
     S.isAdmin ? { data: [] } : db.from("gacha_pity").select("pity").eq("user_id", S.user.id).maybeSingle(),
     db.from("market").select().eq("status", "active").order("created_at", { ascending: false }).limit(500),
     db.from("bet_events").select().order("created_at", { ascending: false }).limit(60),
+    db.from("casino_coins").select("user_id,coins").then((r) => r, () => ({ error: true })),
   ]);
   let bo, bb;
   if (!be.error && !S.betting) {   // opciones y apuestas solo de los eventos cargados
@@ -48,6 +50,7 @@ export async function reload() {
   if (!alb.error && !S.pulling) S.album = new Map((alb.data || []).map((r) => [r.n, { c: r.cnt, s: r.shiny_cnt }]));   // si falla la consulta (o hay tirada en curso) se conserva el álbum anterior
   if (!pt.error && !S.pulling) S.pity = pt.data?.pity || 0;
   if (!S.pulling && !S.betting) S.wallets = Object.fromEntries((wl.data || []).map((w) => [w.user_id, w.coins]));
+  if (!cc.error) S.casinoCoins = new Map((cc.data || []).map((r) => [r.user_id, Number(r.coins)]));   // si falla se conserva el anterior
   S.myPlayer = S.players.find((p) => p.user_id === S.user.id) || S.myPlayer;
   const mp = S.players.find((p) => p.user_id === S.user.id);
   if (mp?.profiles) S.profile = mp.profiles;
@@ -68,6 +71,7 @@ export function subscribe() {
   rsChannel = db.channel("route-status").on("postgres_changes", { event: "*", schema: "public", table: "route_status" }, onRealtime)
     .on("postgres_changes", { event: "*", schema: "public", table: "battles" }, onRealtime)
     .on("postgres_changes", { event: "*", schema: "public", table: "wallets" }, onRealtime)
+    .on("postgres_changes", { event: "*", schema: "public", table: "casino_coins" }, onCoins)
     .on("postgres_changes", { event: "*", schema: "public", table: "album" }, onRealtime)
     .on("postgres_changes", { event: "*", schema: "public", table: "market" }, onRealtime)
     .on("postgres_changes", { event: "*", schema: "public", table: "gacha_pity" }, onRealtime)
@@ -85,6 +89,17 @@ export function onRealtime() {
   if (dot) { dot.classList.remove("on"); void dot.offsetWidth; dot.classList.add("on"); }
   clearTimeout(rtTimer);
   rtTimer = setTimeout(reload, 300);   // varios eventos seguidos → una sola recarga
+}
+
+// saldo de otro jugador: solo refresca el mapa y el ranking (throttle ~3 s), sin reload() completo
+let coinTimer = null;
+function onCoins() {
+  if (coinTimer) return;
+  coinTimer = setTimeout(async () => {
+    coinTimer = null;
+    if (!S.user) return;
+    try { const d = await fetchCoins(); if (!S.user) return; S.casinoCoins = new Map(d.map((r) => [r.user_id, Number(r.coins)])); renderRanking(); } catch (e) { console.warn("casino coins:", e.message); }
+  }, 3000);
 }
 
 export function render() {
@@ -106,4 +121,4 @@ export function render() {
   renderMercado();
 }
 
-export function unsubscribeAll() { clearTimeout(rtTimer); channel?.unsubscribe(); rsChannel?.unsubscribe(); pfChannel?.unsubscribe(); }
+export function unsubscribeAll() { clearTimeout(rtTimer); clearTimeout(coinTimer); coinTimer = null; channel?.unsubscribe(); rsChannel?.unsubscribe(); pfChannel?.unsubscribe(); }

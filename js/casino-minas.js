@@ -34,7 +34,7 @@ export function mountMinas(root) {
 </div></div>`;
   const q = (k) => root.querySelector(`[data-mn=${k}]`);
   const grid = q("grid"), msg = q("msg"), startB = q("start"), cashB = q("cash"), randB = q("rand"), slider = q("mines");
-  const bet = betBox(q("bet"), { min: 1, onChange: () => paint() });
+  const bet = betBox(q("bet"), { min: 20, onChange: () => paint() });
   const tiles = [];
   for (let i = 0; i < N; i++) {
     const t = mk("button", "mn-tile"); t.type = "button"; t.innerHTML = `<span class="mn-in"><span class="mn-front" aria-hidden="true"></span><span class="mn-back" aria-hidden="true"></span></span>`;
