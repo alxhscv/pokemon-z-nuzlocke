@@ -1,0 +1,142 @@
+{
+ "phoenix": {
+  "name": "Phoenix",
+  "color": "#2f6fe0",
+  "emoji": "👔",
+  "role": "defensa",
+  "quote": "¡Protesto! ...o eso intento."
+ },
+ "maya": {
+  "name": "Maya",
+  "color": "#7a4bc4",
+  "emoji": "🍙",
+  "role": "publico",
+  "quote": "¡Nick, tengo hambre!"
+ },
+ "edgeworth": {
+  "name": "Edgeworth",
+  "color": "#b8264a",
+  "emoji": "🍷",
+  "role": "fiscal",
+  "quote": "Voy a destruir tu defensa."
+ },
+ "mia": {
+  "name": "Mia",
+  "color": "#5a4bb0",
+  "emoji": "🔮",
+  "role": "defensa",
+  "quote": "Un abogado nunca se rinde."
+ },
+ "franziska": {
+  "name": "Franziska",
+  "color": "#c0306a",
+  "emoji": "🪢",
+  "role": "fiscal",
+  "quote": "¡Tonto, tonto, tonto!"
+ },
+ "larry": {
+  "name": "Larry",
+  "color": "#d99a2b",
+  "emoji": "🤡",
+  "role": "testigo",
+  "quote": "¡Yo no fui, colega!"
+ },
+ "godot": {
+  "name": "Godot",
+  "color": "#2a2a3e",
+  "emoji": "☕",
+  "role": "fiscal",
+  "quote": "El café de la verdad..."
+ },
+ "judge": {
+  "name": "El Juez",
+  "color": "#555566",
+  "emoji": "🔨",
+  "role": "juez",
+  "quote": "Este tribunal declara..."
+ },
+ "pearl": {
+  "name": "Perla",
+  "color": "#c78bf0",
+  "emoji": "🌸",
+  "role": "publico",
+  "quote": "¡Señor Nick, qué emoción!"
+ },
+ "gumshoe": {
+  "name": "Gumshoe",
+  "color": "#8a6a3a",
+  "emoji": "🕵️",
+  "role": "testigo",
+  "quote": "¡Pues, colega!"
+ },
+ "athena": {
+  "name": "Athena",
+  "color": "#8a5bd6",
+  "emoji": "🎧",
+  "role": "defensa",
+  "quote": "¡Analizo tus emociones!"
+ },
+ "apollo": {
+  "name": "Apollo",
+  "color": "#d8433b",
+  "emoji": "🧤",
+  "role": "defensa",
+  "quote": "¡Mira bien mis ojos!"
+ },
+ "trucy": {
+  "name": "Trucy",
+  "color": "#e05fb0",
+  "emoji": "🎩",
+  "role": "testigo",
+  "quote": "¡Magia, señoras y señores!"
+ },
+ "klavier": {
+  "name": "Klavier",
+  "color": "#9aa3b5",
+  "emoji": "🎸",
+  "role": "fiscal",
+  "quote": "¡Te voy a dejar sin aliento, Herr Forehead!"
+ },
+ "vonkarma": {
+  "name": "Von Karma",
+  "color": "#7a1f2e",
+  "emoji": "🍷",
+  "role": "fiscal",
+  "quote": "Jamás he perdido un caso."
+ },
+ "ema": {
+  "name": "Ema",
+  "color": "#e8a33d",
+  "emoji": "🍬",
+  "role": "testigo",
+  "quote": "¡Las pruebas hablan!"
+ },
+ "kay": {
+  "name": "Kay",
+  "color": "#e0c02f",
+  "emoji": "🧣",
+  "role": "publico",
+  "quote": "¡Soy la ladrona justiciera!"
+ },
+ "iris": {
+  "name": "Iris",
+  "color": "#5fb0a0",
+  "emoji": "🕊️",
+  "role": "testigo",
+  "quote": "Soy una persona de buen corazón."
+ },
+ "winston": {
+  "name": "Winston",
+  "color": "#3a5a8a",
+  "emoji": "🎩",
+  "role": "fiscal",
+  "quote": "La justicia no tiene prisa."
+ },
+ "lotta": {
+  "name": "Lotta",
+  "color": "#cc4f7a",
+  "emoji": "📸",
+  "role": "testigo",
+  "quote": "¡Ah, ya vi!"
+ }
+}

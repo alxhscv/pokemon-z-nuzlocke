@@ -21,7 +21,8 @@ async function call(fn, args) {
   const { data, error } = await db.rpc(fn, args);
   if (error) {
     const m = `${error.code || ""} ${error.message || ""}`;
-    if (/PGRST202|Could not find the function/.test(m)) throw new Error(`Falta ejecutar supabase/${/^bet_/.test(fn) ? "apuestas" : "album"}.sql en Supabase`);
+    if (/PGRST202|Could not find the function/.test(m)) throw new Error(`Falta ejecutar supabase/${/^bet_/.test(fn) ? "apuestas" : /^trial_/.test(fn) ? "juicios" : "album"}.sql en Supabase`);
+    for (const [re, msg] of TRIAL_ERRORS) if (re.test(m)) throw new Error(msg);
     if (/apuestas cerradas/.test(m)) throw new Error("Las apuestas están cerradas");
     if (/evento propio/.test(m)) throw new Error("No puedes apostar en tu propio evento");
     if (/aun no ha cerrado/.test(m)) throw new Error("El evento aún no ha cerrado");
@@ -51,6 +52,69 @@ export const betPlace = (eventId, optionId, amount) => call("bet_place", { p_eve
 export const betResolve = (eventId, optionId) => call("bet_resolve", { p_event: eventId, p_option: optionId });
 export const betCancel = (eventId) => call("bet_cancel", { p_event: eventId });
 export const betRefundStale = (eventId) => call("bet_refund_stale", { p_event: eventId });   // 7 días tras el cierre sin resolver
+// ---- Juicios (juicios.sql) ----
+export const CHARACTERS = ["phoenix", "maya", "edgeworth", "mia", "franziska", "larry", "godot", "judge", "pearl", "gumshoe", "athena", "apollo", "trucy", "klavier", "vonkarma", "ema", "kay", "iris", "winston", "lotta"];   // = _trial_characters()
+export const TRIAL_ROLES = ["juez", "fiscal", "defensa", "testigo", "publico"];
+export const TRIAL_KINDS = ["chat", "objection", "holdit", "takethat", "evidence"];   // los que se pueden enviar con trialSay
+export const TRIAL_VERDICTS = ["culpable", "inocente", "nulo"];
+export const TRIAL_MAX_OBJECTIONS = 3, TRIAL_MAX_PENALTIES = 5, TRIAL_MAX_TRUST = 5, TRIAL_VOTES_NEEDED = 2;
+export const TRIAL_CASE_MAX = 800, TRIAL_VERDICT_MAX = 300, TRIAL_MSG_MAX = 280;
+const TRIAL_ERRORS = [
+  [/solo los jugadores pueden participar/, "Solo los jugadores pueden participar en juicios"],
+  [/ya tienes una propuesta pendiente/, "Ya tienes una propuesta pendiente"],
+  [/maximo de juicios pendientes/, "Máximo 3 juicios pendientes por jugador"],
+  [/juicio propio/, "No puedes votar tu propio juicio"],
+  [/ya has votado/, "Ya has votado"],
+  [/juicio no aprobado/, "El juicio aún no está aprobado"],
+  [/juicio no abierto/, "El juicio no está abierto"],
+  [/juicio no disponible/, "El juicio ya no está disponible"],
+  [/juicio ajeno/, "Solo el creador o el admin pueden abrirlo"],
+  [/ya hay un juicio abierto|trials_one_open/, "Ya hay un juicio abierto"],
+  [/personaje ocupado/, "Ese personaje ya está en uso"],
+  [/rol ocupado/, "Ese rol ya está ocupado"],
+  [/ya tienes rol/, "Ya tienes un rol en este juicio"],
+  [/con penalizaciones/, "Con penalizaciones no puedes salir"],
+  [/sin rol/, "Necesitas un rol para hacerlo"],
+  [/silenciado/, "Estás silenciado hasta el fin del juicio"],
+  [/demasiado rapido/, "Más despacio: 1 mensaje por segundo"],
+  [/maximo de objeciones/, `Máximo ${3} objeciones por juicio`],
+  [/rol no permitido/, "Tu rol no permite esto"],
+  [/prueba no valida/, "Elige una prueba de este juicio"],
+  [/maximo de pruebas/, "Máximo de pruebas alcanzado"],
+  [/objecion ya resuelta/, "Esa objeción ya está resuelta"],
+  [/objecion no valida/, "Objeción no válida"],
+  [/aun no caducado/, "El juicio aún no ha caducado (6 h desde que se abrió)"],
+  [/solo el juez/, "Solo el juez (o el admin) puede hacerlo"],
+  [/solo el admin/, "Solo el admin"],
+  [/datos no validos/, "Datos no válidos"],
+];
+export const trialPropose = (title, caseText, defendant, charge) => call("trial_propose", { p_title: title, p_case: caseText || "", p_defendant: defendant, p_charge: charge || "" });   // → { id }
+export const trialVote = (trialId, approve) => call("trial_vote", { p_trial: trialId, p_approve: approve });   // → { status }
+export const trialAdminForce = (trialId, status) => call("trial_admin_force", { p_trial: trialId, p_status: status });
+export const trialOpen = (trialId) => call("trial_open", { p_trial: trialId });
+export const trialClaimRole = (trialId, role, character) => call("trial_claim_role", { p_trial: trialId, p_role: role, p_character: character });
+export const trialReleaseRole = (trialId) => call("trial_release_role", { p_trial: trialId });
+export const trialSay = (trialId, kind, body, evidenceId = null) => call("trial_say", { p_trial: trialId, p_kind: kind, p_body: body, p_evidence: evidenceId });   // → { id }
+export const trialRuleObjection = (trialId, messageId, sustained) => call("trial_rule_objection", { p_trial: trialId, p_message: messageId, p_sustained: sustained });
+export const trialAddEvidence = (trialId, title, descr) => call("trial_add_evidence", { p_trial: trialId, p_title: title, p_descr: descr || "" });   // → { id }
+export const trialClose = (trialId, verdict, text) => call("trial_close", { p_trial: trialId, p_verdict: verdict, p_text: text || "" });
+export const trialCloseStale = (trialId) => call("trial_close_stale", { p_trial: trialId });   // nulo si pasaron 6 h desde opened_at; requiere rol
+export async function trialMessages(trialId, afterId = 0, limit = 200) {   // ascendente por id; sin afterId devuelve los últimos `limit`
+  let q = db.from("trial_messages").select().eq("trial_id", trialId);
+  q = afterId ? q.gt("id", afterId).order("id").limit(limit) : q.order("id", { ascending: false }).limit(limit);
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  return afterId ? data : data.reverse();
+}
+// onEvent({ table, type: INSERT|UPDATE|DELETE, row, old }); devuelve la función para desuscribirse
+export function subscribeTrial(trialId, onEvent) {
+  const ch = db.channel(`trial-${trialId}-${Math.random().toString(36).slice(2, 8)}`);
+  for (const table of ["trial_messages", "trial_roles", "trial_evidence", "trials"]) {
+    ch.on("postgres_changes", { event: "*", schema: "public", table, filter: table === "trials" ? `id=eq.${trialId}` : `trial_id=eq.${trialId}` }, (p) => onEvent({ table, type: p.eventType, row: p.new, old: p.old }));
+  }
+  ch.subscribe();
+  return () => { ch.unsubscribe(); };
+}
 export const adminGiveCoins = (uid, amount) => rpc("admin_give_coins", { uid, amount });
 export const adminRecordBattle = (winnerUid, loserUid, note) => rpc("admin_record_battle", { winner: winnerUid, loser: loserUid, note: note || null });
 export const adminDeleteBattle = (id) => rpc("admin_delete_battle", { bid: id });

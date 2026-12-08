@@ -30,7 +30,16 @@ export async function reload() {
     const ids = (be.data || []).map((e) => e.id);
     [bo, bb] = ids.length ? await Promise.all([db.from("bet_options").select().in("event_id", ids).order("sort"), db.from("bets").select().in("event_id", ids).order("created_at")]) : [{ data: [] }, { data: [] }];
   }
+  // juicios: no cerrados + últimos 10 cerrados; roles/pruebas solo del abierto
+  const [tOpen, tClosed] = await Promise.all([db.from("trials").select().neq("status", "closed").order("created_at", { ascending: false }), db.from("trials").select().eq("status", "closed").order("closed_at", { ascending: false }).limit(10)]);
+  let tv, tr, te;
+  if (!tOpen.error && !tClosed.error) {
+    S.trials = [...tOpen.data, ...tClosed.data];
+    const ids = S.trials.map((t) => t.id), op = S.trials.find((t) => t.status === "open");
+    [tv, tr, te] = await Promise.all([ids.length ? db.from("trial_votes").select().in("trial_id", ids) : { data: [] }, op ? db.from("trial_roles").select().eq("trial_id", op.id) : { data: [] }, op ? db.from("trial_evidence").select().eq("trial_id", op.id).order("id") : { data: [] }]);
+  }
   if (!S.user || !S.run) return;   // se cerró sesión mientras cargaba
+  if (tv && !tv.error && !tr.error && !te.error) { S.trialVotes = tv.data; S.trialRoles = tr.data; S.trialEvidence = te.data; }
   if (bo && !bo.error && !bb.error && !S.betting) { S.betEvents = be.data || []; S.betOptions = bo.data || []; S.bets = bb.data || []; }   // si falla (p. ej. SQL sin aplicar) se conserva lo anterior
   const pl = plr.data;
   S.players = pl || []; S.entries = en || []; S.routeStatus = rs || [];
@@ -65,6 +74,8 @@ export function subscribe() {
     .on("postgres_changes", { event: "*", schema: "public", table: "bet_events" }, onRealtime)
     .on("postgres_changes", { event: "*", schema: "public", table: "bet_options" }, onRealtime)
     .on("postgres_changes", { event: "*", schema: "public", table: "bets" }, onRealtime)
+    .on("postgres_changes", { event: "*", schema: "public", table: "trials" }, onRealtime)
+    .on("postgres_changes", { event: "*", schema: "public", table: "trial_votes" }, onRealtime)
     .subscribe();
 }
 

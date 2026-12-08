@@ -6,6 +6,7 @@ import { renderAlbum } from "./album.js";
 import { renderMercado } from "./mercado.js";
 import { initCasino } from "./casino.js";
 import { startBanners, stopBanners } from "./casino-banners.js";
+import { mountJuicios, stopJuicios } from "./juicios.js";
 import { loadDex } from "./pokedex.js";
 import { $, toast } from "./core.js";
 
@@ -24,6 +25,7 @@ export function selectTab(name) {
   if (name === "arena") { const f = $("arenaFrame"); if (!f.src) f.src = f.dataset.src; } // carga perezosa
   if (name === "dex") loadDex();
   if (name === "casino") { initCasino(); startBanners($("panel-casino")); } else stopBanners();   // los banners (broma) solo viven dentro del Casino
+  if (name === "juicios") mountJuicios($("juiciosRoot")); else stopJuicios();
   if (name === "gacha") { if (!gachaMounted) { gachaMounted = true; mountGacha($("gachaRoot")); } refreshGacha(); }
   if (name === "album") renderAlbum();
   if (name === "mercado") renderMercado();

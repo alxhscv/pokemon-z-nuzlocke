@@ -3,6 +3,7 @@ import { reload, subscribe, unsubscribeAll } from "./data.js";
 import { resetPresence, startPresence, stopPresence } from "./presence.js";
 import { resetApuestas } from "./apuestas.js";
 import { stopBanners } from "./casino-banners.js";
+import { resetJuicios } from "./juicios.js";
 import { selectTab, showSkeletons } from "./shell.js";
 
 let signupMode = false;
@@ -79,7 +80,8 @@ export function resetToAuth() {
   stopPresence();
   resetPresence();
   S.user = S.profile = S.run = S.myPlayer = null; S.isAdmin = false; S.payoUid = null; S.players = []; S.entries = [];
-  stopBanners(); resetApuestas();
+  stopBanners(); resetApuestas(); resetJuicios();
+  S.trials = []; S.trialVotes = []; S.trialRoles = []; S.trialEvidence = [];
   S.betEvents = []; S.betOptions = []; S.bets = []; S.betting = false;
   showAuth();
 }

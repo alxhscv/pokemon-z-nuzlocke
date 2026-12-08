@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="css/mercado.css?v=1" />
   <link rel="stylesheet" href="css/casino-bj.css?v=1" />
   <link rel="stylesheet" href="css/apuestas.css?v=1" />
+  <link rel="stylesheet" href="css/juicios.css?v=2" />
   <link rel="stylesheet" href="css/casino-banners.css?v=2" />
 </head>
 <body>
@@ -199,6 +200,10 @@
           <img class="ticon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/nugget.png" alt="" width="30" height="30" onerror="this.style.visibility='hidden'">
           <span>Mercado</span>
         </button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="juicios">
+          <span class="ticon jz-ticon" aria-hidden="true">⚖️</span>
+          <span>Juicios</span>
+        </button>
         <button class="tab" role="tab" aria-selected="false" data-tab="dex">
           <img class="ticon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/rare-candy.png" alt="" width="30" height="30" onerror="this.style.visibility='hidden'">
           <span>Pokédex</span>
@@ -306,6 +311,9 @@
         <section id="casBj" class="cas-view" role="tabpanel" aria-labelledby="casTabBj"></section>
         <section id="casBets" class="cas-view" role="tabpanel" aria-labelledby="casTabBets" hidden></section>
       </div>
+
+      <!-- Juicios (lo pinta juicios.js) -->
+      <div class="panel" id="panel-juicios" role="tabpanel" aria-label="Juicios" tabindex="0"><div id="juiciosRoot"></div></div>
 
       <!-- Gacha (lo pinta casino-gacha.js) -->
       <div class="panel" id="panel-gacha" role="tabpanel" aria-label="Gacha" tabindex="0"><div id="gachaRoot"></div></div>
@@ -531,6 +539,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=42"></script>
+  <script type="module" src="js/app.js?v=44"></script>
 </body>
 </html>
