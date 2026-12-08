@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- Demo estática de la pestaña Juicios con datos simulados (sin login ni Supabase).
+     Uso: abrir con servidor local o Chrome con --allow-file-access-from-files. ?vista=lobby|sala|foco|protesto|veredicto|culpable|evidencia  [&espera=ms] -->
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Juicios · demo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Pixelify+Sans:wght@400..700&family=Silkscreen&display=swap">
+<link rel="stylesheet" href="../css/styles.css"><link rel="stylesheet" href="../css/themes.css"><link rel="stylesheet" href="../css/juicios.css">
+<style>body{padding:12px;margin:0}</style></head>
+<body><div id="juiciosRoot"></div>
+<script>/* ?ancho=390 -> se mete a sí misma en un iframe de ese ancho (las ventanas headless no bajan de ~500px) */
+{ const q = new URLSearchParams(location.search), w = q.get("ancho"); if (w && top === self) { q.delete("ancho"); document.body.innerHTML = '<iframe style="border:0;width:' + (+w) + 'px;height:' + (+q.get("alto") || 900) + 'px" src="?' + q.toString() + '"></iframe>'; window.__framed = true; } }</script>
+<script type="module">
+import { mountDemo, demoFx } from "../js/juicios.js";
+const v = new URLSearchParams(location.search).get("vista") || "sala", now = Date.now(), iso = (m) => new Date(now - m * 6e4).toISOString();
+const players = [["u1", "Alex"], ["u2", "Lucía"], ["u3", "Marcos"], ["u4", "Sara"], ["u5", "Dani"], ["u6", "Nuria"]].map(([user_id, n]) => ({ user_id, profiles: { display_name: n } }));
+const T = (id, status, o = {}) => ({ id, status, title: "Caso", defendant: "?", charge: "?", case_text: "", creator_id: "u2", created_at: iso(300 - id), opened_at: iso(40), judge_trust: 3, ...o });
+const trials = [
+  T(7, "open", { title: "El caso del Pikachu desaparecido", defendant: "Team Rocket", charge: "Robo de Pokémon en la Ruta 4", case_text: "Anoche desapareció el Pikachu de Lucía del Centro Pokémon. Se vio a un trío con un Meowth cerca de la puerta trasera.", creator_id: "u3" }),
+  T(8, "proposed", { title: "Quién se comió mi Bayas Aranja", defendant: "Dani", charge: "Hurto de bayas", case_text: "Dejé tres Bayas Aranja en la mochila compartida y ahora solo quedan los huesos del plato." }),
+  T(9, "approved", { title: "Trampa en el torneo de la Ruta 12", defendant: "Marcos", charge: "Uso de objetos prohibidos", case_text: "Se sospecha que usó un Cinturón Experto sin declararlo antes del combate." }),
+  T(4, "closed", { title: "La Master Ball perdida", defendant: "Sara", charge: "Negligencia grave", case_text: "", verdict: "inocente", verdict_text: "No hay pruebas suficientes.", closed_at: iso(900) }),
+];
+const R = (user_id, role, character, penalties = 0) => ({ trial_id: 7, user_id, role, character, penalties });
+const roles = [R("u1", "juez", "judge"), R("u2", "fiscal", "edgeworth", 1), R("u3", "defensa", "phoenix", 2), R("u4", "testigo", "larry"), R("u5", "publico", "maya"), R("u6", "publico", "pearl")];
+const evidence = [{ id: 1, trial_id: 7, title: "Pelo de Meowth", descr: "Hallado junto a la puerta trasera." }, { id: 2, trial_id: 7, title: "Recibo del Centro", descr: "Marca las 22:14 como hora de salida." }, { id: 3, trial_id: 7, title: "Foto borrosa", descr: "Tres siluetas con una R en el pecho." }];
+const M = (id, user_id, kind, body, extra = {}) => ({ id, trial_id: 7, user_id, kind, body, created_at: iso(10 - id), ...extra });
+const msgs = [M(1, "u1", "system", "El tribunal abre sesión."), M(2, "u1", "chat", "Se abre el juicio. Fiscalía, puede comenzar."), M(3, "u2", "chat", "Su Señoría, los hechos son claros: el acusado estaba en la escena."),
+  M(4, "u4", "chat", "¡Yo no vi nada, colega! Solo oí un maullido."), M(5, "u3", "objection", "¡Protesto, Su Señoría! Eso es una suposición.", { ruling: "sustained" }), M(6, "u2", "holdit", "¡Un momento! La defensa oculta algo."), M(7, "u3", "evidence", "Pelo de Meowth", { evidence_id: 1 })];
+const base = { me: "u3", players, trials, votes: [{ trial_id: 8, user_id: "u3", approve: true }], roles, evidence };
+const sp = (i) => msgs[i];
+if (v === "lobby") await mountDemo(document.getElementById("juiciosRoot"), base);
+else {
+  await mountDemo(document.getElementById("juiciosRoot"), { ...base, court: 7, msgs, speak: v === "sala" ? sp(2) : v === "evidencia" ? sp(6) : sp(4), focus: v === "foco" || v === "protesto" || v === "evidencia" });
+  if (v === "protesto") demoFx.splash("objection", "u3");
+  if (v === "veredicto") demoFx.verdict("inocente", null, "Tras escuchar a ambas partes, este tribunal no halla pruebas suficientes. El acusado queda en libertad.");
+  if (v === "culpable") demoFx.verdict("culpable", null, "Este tribunal declara al acusado culpable de todos los cargos.");
+}
+await new Promise((r) => setTimeout(r, +new URLSearchParams(location.search).get("espera") || 0));   // para capturas: deja terminar las animaciones antes del evento load
+</script></body></html>

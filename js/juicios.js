@@ -4,6 +4,7 @@ import { ask } from "./dex.js";
 import { reload } from "./data.js";
 import * as API from "./api.js";   // import en espacio de nombres: la pestaña carga aunque falte alguna función del backend
 import * as FX from "./juicios-fx.js";
+import { sprite, silhouette, evIcon } from "./juicios-art.js";
 
 const MAXC = API.TRIAL_MSG_MAX ?? 280, MAXCASE = API.TRIAL_CASE_MAX ?? 800, MAXV = API.TRIAL_VERDICT_MAX ?? 300, STALE_MS = 6 * 3600e3, NEED = 2, ROLES = ["juez", "fiscal", "defensa", "testigo", "publico"], SINGLE = new Set(["juez", "fiscal", "defensa"]);
 const RL = { juez: "Juez", fiscal: "Fiscalía", defensa: "Defensa", testigo: "Testigo", publico: "Público" };
@@ -18,13 +19,13 @@ const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls)
 
 /* ---------- personajes: claves de API.CHARACTERS si existen; datos visuales del JSON ---------- */
 let CH = {};
-const chReady = fetch("data/juicios-personajes.json").then((r) => r.json()).then((j) => { CH = j; }).catch((e) => { console.error(e); });
+const chReady = fetch(new URL("../data/juicios-personajes.json", import.meta.url)).then((r) => r.json()).then((j) => { CH = j; }).catch((e) => { console.error(e); });
 const charKeys = () => { const c = API.CHARACTERS; const k = Array.isArray(c) ? c.map((x) => (typeof x === "string" ? x : x?.key)).filter(Boolean) : c && typeof c === "object" ? Object.keys(c) : []; return k.length ? k : Object.keys(CH); };
 const charInfo = (k) => { const c = API.CHARACTERS?.[k]; return { name: k || "?", color: "#667", emoji: "⚖️", role: "", quote: "", ...(CH[k] || {}), ...(c && typeof c === "object" ? c : {}) }; };
-const portrait = (k, cls = "") => { const c = charInfo(k); return `<span class="jz-por ${cls}" style="--c:${esc(c.color)}" aria-hidden="true"><i>${esc(c.emoji)}</i><b>${esc(String(c.name).slice(0, 1))}</b></span>`; };
+const portrait = (k, cls = "") => { const c = charInfo(k); return `<span class="jz-por ${cls}" style="--c:${esc(c.color)}" aria-hidden="true">${sprite(k, c)}</span>`; };
 
 /* ---------- estado ---------- */
-const fresh = () => ({ id: null, msgs: [], seen: new Set(), unsub: null, timer: 0, refs: [], last: 0, tick: 0, cancelType: null, rows: new Map(), status: null, pickRole: "", pickChar: "", speaker: null, loaded: false, busy: false, vseen: false });
+const fresh = () => ({ id: null, msgs: [], seen: new Set(), unsub: null, timer: 0, refs: [], last: 0, tick: 0, cancelType: null, rows: new Map(), status: null, pickRole: "", pickChar: "", speaker: null, loaded: false, busy: false, vseen: false, talking: false, focus: false, slam: null, sweat: "", trust: null, ft: 0, pin: false });
 let st = fresh(), root = null;
 const cur = () => trials().find((t) => Number(t.id) === st.id);
 const myRole = (id = st.id) => roles().find((r) => Number(r.trial_id) === id && r.user_id === uid());
@@ -44,38 +45,42 @@ async function act(fn, ...a) { const r = await call(fn, ...a); if (r) { await re
 
 /* ---------- LOBBY ---------- */
 const votesOf = (id) => votes().filter((v) => v.trial_id === id);
+const no = (id) => String(id).padStart(3, "0");
+const stamp = (id, cls = "") => `<span class="jz-stamp ${cls}">CASO Nº ${esc(no(id))}</span>`;
 function bar(id) {
   const v = votesOf(id), ap = v.filter((x) => x.approve).length, rj = v.length - ap;
   return `<div class="jz-vbar" role="img" aria-label="${ap} de ${NEED} aprobaciones, ${rj} rechazos"><span class="ok" style="width:${Math.min(100, ap / NEED * 100)}%"></span></div><small>${ap}/${NEED} aprobaciones${rj ? ` · ${rj}/${NEED} rechazos` : ""}</small>`;
 }
-function caseHTML(t) { return `<h4>${esc(t.title)}</h4><p class="jz-meta">Acusado: <b>${esc(t.defendant)}</b> · Cargo: <b>${esc(t.charge)}</b> · Propone ${esc(who(t.creator_id))}</p><p class="jz-case">${esc(t.case_text)}</p>`; }
+function caseHTML(t) { return `<h4 class="jz-ct">${esc(t.title)}</h4><dl class="jz-meta"><div><dt>Acusado</dt><dd>${esc(t.defendant)}</dd></div><div><dt>Cargo</dt><dd>${esc(t.charge)}</dd></div><div><dt>Propone</dt><dd>${esc(who(t.creator_id))}</dd></div></dl><p class="jz-case">${esc(t.case_text)}</p>`; }
 function lobbyHTML() {
   const all = trials(), op = openTrial(), mine = uid();
   const prop = all.filter((t) => t.status === "proposed"), appr = all.filter((t) => t.status === "approved"), done = all.filter((t) => t.status === "closed" || t.status === "rejected");
   const sorted = (l) => l.slice().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-  let h = op ? `<section class="jz-live" aria-label="Juicio en curso"><span class="jz-tag">EN SESIÓN</span>${caseHTML(op)}<p class="jz-meta">${roles().filter((r) => Number(r.trial_id) === Number(op.id)).length} participantes</p><div class="jz-row"><button class="jz-btn big" data-enter="${esc(op.id)}">⚖️ Entrar al tribunal</button>${closeBtns(op)}</div></section>`
-    : `<section class="jz-live idle"><p>No hay ningún juicio en curso. Propón uno o abre uno aprobado.</p></section>`;
-  h += `<h3>Propuestas</h3>` + (prop.length ? sorted(prop).map((t) => {
+  let h = op ? `<section class="jz-live" aria-label="Juicio en curso"><span class="jz-ribbon">⚖ CASO EN CURSO</span>${stamp(op.id)}${caseHTML(op)}<p class="jz-meta2">${roles().filter((r) => Number(r.trial_id) === Number(op.id)).length} participantes en sala</p><div class="jz-row"><button class="jz-btn big" data-enter="${esc(op.id)}">⚖ Entrar al tribunal</button>${closeBtns(op)}</div></section>`
+    : `<section class="jz-live idle"><p>El tribunal está vacío. Propón un caso o abre uno aprobado.</p></section>`;
+  h += `<h3 class="jz-h">Propuestas</h3><div class="jz-notes">` + (prop.length ? sorted(prop).map((t) => {
     const mv = votesOf(t.id).find((v) => v.user_id === mine), own = t.creator_id === mine;
-    return `<article class="jz-card">${caseHTML(t)}${bar(t.id)}<div class="jz-row">` +
-      (own ? `<small>Es tu propuesta: la votan los demás.</small>` : mv ? `<small>Tu voto: ${mv.approve ? "aprobado" : "rechazado"}</small>` : S.isAdmin ? "" : `<button class="jz-btn ok" data-vote="${esc(t.id)}" data-ap="1">Aprobar</button><button class="jz-btn no" data-vote="${esc(t.id)}" data-ap="0">Rechazar</button>`) +
-      (S.isAdmin ? `<button class="jz-btn ok" data-force="approved" data-id="${esc(t.id)}">Forzar aprobar</button><button class="jz-btn no" data-force="rejected" data-id="${esc(t.id)}">Forzar rechazar</button>` : "") + `</div></article>`;
-  }).join("") : `<p class="jz-empty">Sin propuestas pendientes.</p>`);
-  h += `<h3>Cola de aprobados</h3>` + (appr.length ? sorted(appr).map((t) => {
+    return `<article class="jz-note"><i class="jz-pin" aria-hidden="true"></i>${caseHTML(t)}${bar(t.id)}<div class="jz-row">` +
+      (own ? `<small>Es tu propuesta: la votan los demás.</small>` : mv ? `<span class="jz-stamp ${mv.approve ? "ok" : "no"} fixed">${mv.approve ? "APROBADO" : "RECHAZADO"}</span><small>Tu voto</small>` : S.isAdmin ? "" : `<button class="jz-btn stamp ok" data-vote="${esc(t.id)}" data-ap="1">APROBAR</button><button class="jz-btn stamp no" data-vote="${esc(t.id)}" data-ap="0">RECHAZAR</button>`) +
+      (S.isAdmin ? `<button class="jz-btn stamp ok" data-force="approved" data-id="${esc(t.id)}">Forzar aprobar</button><button class="jz-btn stamp no" data-force="rejected" data-id="${esc(t.id)}">Forzar rechazar</button>` : "") + `</div></article>`;
+  }).join("") : `<p class="jz-empty">Sin propuestas pendientes.</p>`) + `</div>`;
+  h += `<h3 class="jz-h">Cola de aprobados</h3><div class="jz-notes">` + (appr.length ? sorted(appr).map((t) => {
     const can = t.creator_id === mine || S.isAdmin;
-    return `<article class="jz-card">${caseHTML(t)}<div class="jz-row">${can ? `<button class="jz-btn big" data-open="${esc(t.id)}" ${op ? 'disabled aria-describedby="jzWhy"' : ""}>Abrir juicio</button>${op ? `<small id="jzWhy">Ya hay un juicio abierto: espera a que termine.</small>` : ""}` : `<small>Lo abre ${esc(who(t.creator_id))} o el admin.</small>`}</div></article>`;
-  }).join("") : `<p class="jz-empty">Nada en cola.</p>`);
-  h += `<h3>Historial</h3>` + (done.length ? sorted(done).map((t) => `<article class="jz-card done"><h4>${esc(t.title)}</h4><p class="jz-meta">${esc(t.defendant)} · ${esc(t.charge)}</p>` +
-    (t.status === "rejected" ? `<span class="jz-badge rej">Rechazado</span>` : `<span class="jz-badge v-${vnorm(t.verdict)}">${esc(VL[vnorm(t.verdict)])}</span>${t.verdict_text ? `<p class="jz-case">${esc(t.verdict_text)}</p>` : ""}<small>${esc(fdate(t.closed_at))}</small><div class="jz-row"><button class="jz-btn" data-enter="${esc(t.id)}">Ver acta</button></div>`) + `</article>`).join("") : `<p class="jz-empty">Aún no hay juicios cerrados.</p>`);
+    return `<article class="jz-card folder"><span class="jz-tab">${stamp(t.id)}</span>${caseHTML(t)}<div class="jz-row">${can ? `<button class="jz-btn big" data-open="${esc(t.id)}" ${op ? 'disabled aria-describedby="jzWhy"' : ""}>Abrir juicio</button>${op ? `<small id="jzWhy">Ya hay un juicio abierto: espera a que termine.</small>` : ""}` : `<small>Lo abre ${esc(who(t.creator_id))} o el admin.</small>`}</div></article>`;
+  }).join("") : `<p class="jz-empty">Nada en cola.</p>`) + `</div>`;
+  h += `<h3 class="jz-h">Archivo de casos</h3><div class="jz-notes">` + (done.length ? sorted(done).map((t) => `<article class="jz-card folder done"><span class="jz-tab">${stamp(t.id)}</span><h4 class="jz-ct">${esc(t.title)}</h4><p class="jz-meta2">${esc(t.defendant)} · ${esc(t.charge)}</p>` +
+    (t.status === "rejected" ? `<span class="jz-badge rej">Rechazado</span>` : `<span class="jz-badge v-${vnorm(t.verdict)}">${esc(VL[vnorm(t.verdict)])}</span>${t.verdict_text ? `<p class="jz-case">${esc(t.verdict_text)}</p>` : ""}<small>${esc(fdate(t.closed_at))}</small><div class="jz-row"><button class="jz-btn" data-enter="${esc(t.id)}">Ver acta</button></div>`) + `</article>`).join("") : `<p class="jz-empty">Aún no hay juicios cerrados.</p>`) + `</div>`;
   return h;
 }
-const FORM = `<form id="jzPropose" class="jz-form" hidden novalidate aria-label="Proponer juicio">
+const FORM = `<form id="jzPropose" class="jz-form" hidden novalidate aria-label="Nuevo caso">
+  <div class="jz-fhead"><b>NUEVO CASO</b><span>EXPEDIENTE SIN NÚMERO</span></div>
   <label>Título<input id="jzfT" maxlength="80" autocomplete="off" required></label>
   <label>Caso<textarea id="jzfC" rows="4" maxlength="${MAXCASE}" required></textarea></label>
   <label>Acusado<input id="jzfD" maxlength="60" autocomplete="off" required></label>
   <label>Cargo<input id="jzfG" maxlength="120" autocomplete="off" required></label>
   <p class="jz-err" id="jzfE" role="alert"></p>
   <div class="jz-row"><button class="jz-btn big" type="submit">Enviar propuesta</button><button class="jz-btn" type="button" data-act="cancel">Cancelar</button></div></form>`;
+const SHELL = `<div id="jzLobby"><header class="jz-title"><h2 class="jz-logo"><span aria-hidden="true">⚖</span> JUICIOS</h2><p>Tribunal Pokémon Z · un juicio a la vez · protestos, pruebas y sentencia</p><button class="jz-btn big" data-act="propose">+ Nuevo caso</button></header>${FORM}<div id="jzList"></div></div><div id="jzCourt" hidden></div>`;
 async function submitForm() {
   const v = (id) => $(id).value.trim(), e = $("jzfE");
   const [t, c, d, g] = [v("jzfT"), v("jzfC"), v("jzfD"), v("jzfG")];
@@ -85,37 +90,47 @@ async function submitForm() {
 }
 
 /* ---------- SALA ---------- */
-const COURT = (t) => `<div class="jz-bar"><button class="jz-btn" data-act="leave">← Lobby</button><div><h3>${esc(t.title)}</h3><small>${esc(t.defendant)} · ${esc(t.charge)}</small></div></div>
+const COURT = (t) => `<div class="jz-cab"><div class="jz-bar"><button class="jz-btn" data-act="leave">← Lobby</button><div class="jz-bt">${stamp(t.id, "sm")}<h3>${esc(t.title)}</h3><small>${esc(t.defendant)} · ${esc(t.charge)}</small></div></div>
+ <div class="jz-hud" id="jzTrust"></div>
+ <div class="jz-room" id="jzScene"></div>
+ <div class="jz-dlg" id="jzDlg" aria-hidden="true"><span class="jz-plate" id="jzName"></span><p id="jzText"></p><i class="jz-next">▼</i></div></div>
  <details class="jz-casebox"><summary>Ver el caso</summary><p>${esc(t.case_text)}</p></details>
- <div class="jz-scene" id="jzScene"></div><div class="jz-trust" id="jzTrust"></div>
- <div class="jz-dlg" aria-hidden="true"><span class="jz-plate" id="jzName"></span><p id="jzText"></p><i class="jz-next">▼</i></div>
- <div class="jz-main"><section class="jz-chat" aria-label="Registro del juicio"><div id="jzLog" class="jz-log" role="log" aria-live="polite" tabindex="0"></div><button class="jz-btn jz-new" id="jzNew" hidden data-act="down">↓ Mensajes nuevos</button>
+ <div class="jz-main"><section class="jz-chat" aria-label="Registro del juicio"><h4 class="jz-sh">REGISTRO DEL TRIBUNAL</h4><div id="jzLog" class="jz-log" role="log" aria-live="polite" tabindex="0"></div><button class="jz-btn jz-new" id="jzNew" hidden data-act="down">↓ Mensajes nuevos</button>
    <form id="jzSay" class="jz-say" autocomplete="off"><textarea id="jzTa" rows="2" maxlength="${MAXC}" placeholder="Habla ante el tribunal… (Enter envía, Mayús+Enter salto)" aria-label="Mensaje"></textarea><small id="jzCnt">0/${MAXC}</small>
    <div class="jz-row" id="jzActs"></div></form></section>
-  <aside class="jz-side"><div id="jzRole"></div><section class="jz-rec" aria-label="Actas y pruebas"><h4>📁 Actas / Pruebas</h4><div id="jzEv"></div>
+  <aside class="jz-side"><div id="jzRole"></div><section class="jz-rec" aria-label="Actas del tribunal"><h4 class="jz-sh">ACTAS DEL TRIBUNAL</h4><div id="jzEv" class="jz-cards"></div>
    <details class="jz-addev"><summary>Añadir prueba</summary><form id="jzEvF"><input id="jzEvT" maxlength="60" placeholder="Título" aria-label="Título de la prueba"><textarea id="jzEvD" rows="2" maxlength="300" placeholder="Descripción" aria-label="Descripción"></textarea><button class="jz-btn" type="submit">Añadir</button></form></details></section></aside></div>`;
 
-function seat(r, label) {
-  if (!r) return `<div class="jz-seat empty"><span class="jz-por ghost" aria-hidden="true"><b>?</b></span><span class="jz-plate">${label}: vacante</span></div>`;
-  const c = charInfo(r.character);
-  return `<div class="jz-seat${st.speaker === r.user_id ? " speaking" : ""}">${portrait(r.character)}<span class="jz-plate">${esc(c.name)}<small>${esc(who(r.user_id))}</small></span></div>`;
+// un ocupante de la sala: sprite detrás, frente del mueble delante con sello y placa
+function pos(cls, r, label, seal) {
+  const c = r ? charInfo(r.character) : null, me = r && st.speaker === r.user_id;
+  const state = (me && st.talking ? " talk" : "") + (me && st.slam ? " slam" : "") + (r && st.sweat === r.role ? " sweat" : "");
+  return `<div class="jz-pos ${cls}"><div class="jz-occ${state}${r ? "" : " empty"}">${r ? sprite(r.character, c) : silhouette(1)}</div><div class="jz-front">${seal}<span class="jz-nm">${r ? esc(c.name) + `<small>${esc(who(r.user_id))}</small>` : `${esc(label)}: vacante`}</span></div></div>`;
 }
 function renderScene() {
   const rs = roles().filter((r) => Number(r.trial_id) === st.id), by = (k) => rs.filter((r) => r.role === k);
-  $("jzScene").innerHTML = `<div class="jz-bench"><div class="jz-bl">⚖️</div>${seat(by("juez")[0], "Juez")}</div>
-   <div class="jz-floor"><div class="jz-desk def"><em>DEFENSA</em>${seat(by("defensa")[0], "Defensa")}</div>
-   <div class="jz-stand"><em>BANQUILLO</em>${by("testigo").map((r) => seat(r)).join("") || `<span class="jz-vac">sin testigo</span>`}</div>
-   <div class="jz-desk fis"><em>FISCALÍA</em>${seat(by("fiscal")[0], "Fiscal")}</div></div>
-   <div class="jz-gal"><em>GALERÍA</em>${by("publico").map((r) => seat(r)).join("") || `<span class="jz-vac">vacía</span>`}</div>`;
-  const t = cur(), tr = Math.max(0, Math.min(5, +t?.judge_trust || 0)), pen = (k) => by(k).reduce((n, r) => n + (+r.penalties || 0), 0);
-  $("jzTrust").innerHTML = `<span>Credibilidad del juez</span><b class="jz-hearts" role="img" aria-label="${tr} de 5">${"♥".repeat(tr)}<s>${"♥".repeat(5 - tr)}</s></b><span class="jz-pen">Defensa ⚠ ${pen("defensa")}</span><span class="jz-pen">Fiscalía ⚠ ${pen("fiscal")}</span>`;
+  const pubs = by("publico"), gal = Array.from({ length: 11 }, (_, i) => (pubs[i] ? `<div class="jz-g" title="${esc(charInfo(pubs[i].character).name)}">${sprite(pubs[i].character, charInfo(pubs[i].character))}</div>` : `<div class="jz-g sil">${silhouette(i)}</div>`)).join("");
+  const sp = st.focus && st.speaker ? rs.find((r) => r.user_id === st.speaker) : null;
+  const focus = sp ? `<div class="jz-focus r-${esc(sp.role)}${st.slam ? " slam" : ""}"><div class="jz-fbg"></div><div class="jz-occ${st.talking ? " talk" : ""}${st.slam ? " slam" : ""}">${sprite(sp.character, charInfo(sp.character))}</div><div class="jz-fdesk"></div></div>` : "";
+  $("jzScene").innerHTML = `<div class="jz-wall"></div><div class="jz-banner l"></div><div class="jz-banner r"></div><div class="jz-crest" aria-hidden="true">⚖</div>
+   ${pos("bench", by("juez")[0], "Juez", `<span class="jz-gvl" aria-hidden="true"></span><span class="jz-seal gold">JUEZ</span>`)}
+   ${pos("fis", by("fiscal")[0], "Fiscal", `<span class="jz-seal red">FISCALÍA</span>`)}
+   ${pos("stand", by("testigo")[0], "Testigo", `<span class="jz-seal wood">TESTIGO</span>`)}
+   ${pos("def", by("defensa")[0], "Defensa", `<span class="jz-seal blue">DEFENSA</span>`)}
+   ${by("testigo").length > 1 ? `<span class="jz-more">+${by("testigo").length - 1} testigo(s)</span>` : ""}
+   <div class="jz-floor" aria-hidden="true"></div><div class="jz-gal" role="group" aria-label="Galería: ${pubs.length} en el público">${gal}</div>${focus}`;
+  const t = cur(), tr = Math.max(0, Math.min(5, +t?.judge_trust || 0)), pen = (k) => Math.min(5, by(k).reduce((n, r) => n + (+r.penalties || 0), 0));
+  const hit = st.trust != null && tr < st.trust; st.trust = tr;
+  const pips = (n) => `<b class="pips" role="img" aria-label="${n} de 5">${"<i class=\"on\"></i>".repeat(n)}${"<i></i>".repeat(5 - n)}</b>`;
+  const h = $("jzTrust"); h.classList.toggle("hit", hit); if (hit) { clearTimeout(st.ht); st.ht = setTimeout(() => $("jzTrust")?.classList.remove("hit"), 1800); }
+  h.innerHTML = `<div class="jz-cred"><b>CREDIBILIDAD</b><div class="jz-gauge" role="img" aria-label="Credibilidad del juez: ${tr} de 5"><span style="width:${tr * 20}%"></span></div><em>${tr}/5</em></div><div class="jz-penal fis"><i class="jz-ico" aria-hidden="true">⚖</i><span>FISCALÍA</span>${pips(pen("fiscal"))}</div><div class="jz-penal def"><i class="jz-ico" aria-hidden="true">⚖</i><span>DEFENSA</span>${pips(pen("defensa"))}</div>`;
 }
 function renderRole() {
   const t = cur(), me = myRole(), rs = roles().filter((r) => Number(r.trial_id) === st.id), closed = t?.status !== "open";
   const a = document.activeElement, box = $("jzRole");
   // no pisar el formulario del veredicto si tiene foco o texto
   if (!closed && me?.role === "juez" && box.querySelector("#jzVF") && (box.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || $("jzVT")?.value)) return renderActs();
-  let h = "<h4>🎭 Tu papel</h4>";
+  let h = `<h4 class="jz-sh">TU PAPEL</h4>`;
   if (me) { const c = charInfo(me.character); h += `<div class="jz-me">${portrait(me.character)}<div><b>${esc(c.name)}</b><br><small>${esc(RL[me.role] || me.role)}</small><br><small>«${esc(c.quote)}»</small></div></div>${closed ? "" : `<button class="jz-btn" data-act="release">Soltar rol</button>`}`; }
   else if (closed) h += `<p class="jz-empty">Sesión cerrada.</p>`;
   if (!closed && t) { const cb = closeBtns(t); if (cb) h += `<div class="jz-row">${cb}</div>`; }
@@ -141,28 +156,41 @@ function renderActs() {
 }
 function renderEv() {
   const list = evid().filter((e) => Number(e.trial_id) === st.id), on = cur()?.status === "open" && myRole();
-  $("jzEv").innerHTML = list.length ? list.map((e) => `<div class="jz-evi"><b>${esc(e.title)}</b><small>${esc(e.descr)}</small>${on ? `<button class="jz-btn" data-present="${esc(e.id)}">Presentar</button>` : ""}</div>`).join("") : `<p class="jz-empty">Sin pruebas todavía.</p>`;
+  $("jzEv").innerHTML = list.length ? list.map((e) => `<article class="jz-evc"><span class="ico" aria-hidden="true">${evIcon(e.id)}</span><div><b>${esc(e.title)}</b><small>${esc(e.descr)}</small></div>${on ? `<button class="jz-btn presentar" data-present="${esc(e.id)}">¡Presentar!</button>` : ""}</article>`).join("") : `<p class="jz-empty">Sin pruebas todavía.</p>`;
   $("jzEvF").parentElement.hidden = !on;
+}
+// tarjeta de prueba lanzada hacia la escena
+function flyCard(btn) {
+  const c = btn.closest(".jz-evc"), room = $("jzScene");
+  if (!c || !room || matchMedia("(prefers-reduced-motion: reduce)").matches || !c.animate) return;
+  const a = c.getBoundingClientRect(), b = room.getBoundingClientRect(), n = c.cloneNode(true);
+  n.classList.add("jz-fly"); n.querySelector("button")?.remove();
+  Object.assign(n.style, { position: "fixed", left: a.left + "px", top: a.top + "px", width: a.width + "px", margin: 0, zIndex: 9998, pointerEvents: "none" });
+  document.body.appendChild(n);
+  const dx = b.left + b.width / 2 - a.width / 2 - a.left, dy = b.top + b.height * .4 - a.height / 2 - a.top;
+  n.animate([{ transform: "none" }, { transform: `translate(${dx}px,${dy}px) rotate(540deg) scale(1.4)`, offset: .75 }, { transform: `translate(${dx}px,${dy}px) rotate(560deg) scale(1.7)`, opacity: 0 }], { duration: 750, easing: "cubic-bezier(.2,.8,.3,1)" }).onfinish = () => n.remove();
 }
 
 function rowFor(m) {
   const r = roles().find((x) => Number(x.trial_id) === Number(m.trial_id) && x.user_id === m.user_id), c = r ? charInfo(r.character) : null;
   const row = el("div", "jz-msg k-" + m.kind);
   if (m.kind === "system") { row.appendChild(el("span", "jz-sys", m.body)); return row; }
-  const head = el("div", "jz-mh"); head.append(el("b", "", c ? c.name : who(m.user_id)), el("small", "", (c ? who(m.user_id) + " · " : "") + (r ? RL[r.role] : "") + " " + fdate(m.created_at)));
+  const av = el("span", "jz-av"); av.setAttribute("aria-hidden", "true"); if (c) av.innerHTML = sprite(r.character, c);
+  const bd = el("div", "jz-bd"), head = el("div", "jz-mh"); head.append(el("b", "", c ? c.name : who(m.user_id)), el("small", "", (c ? who(m.user_id) + " · " : "") + (r ? RL[r.role] : "") + " " + fdate(m.created_at)));
   if (c) row.style.setProperty("--c", c.color);
   let body = m.body;
   if (m.kind === "evidence") { const e = evid().find((x) => Number(x.id) === Number(m.evidence_id)); body = "📁 Presenta: " + (e ? e.title + " — " + e.descr : m.body); }
   const tag = { objection: "¡PROTESTO!", holdit: "¡UN MOMENTO!", takethat: "¡TOMA ESO!" }[m.kind];
-  row.append(head);
-  if (tag) row.appendChild(el("span", "jz-kt", tag));
-  row.appendChild(el("p", "", body));
-  if (m.kind === "objection" && m.ruling) row.appendChild(el("span", "jz-kt " + m.ruling, m.ruling === "sustained" ? "Sostenida" : "Denegada"));
+  bd.append(head);
+  if (tag) bd.appendChild(el("span", "jz-kt", tag));
+  bd.appendChild(el("p", "", body));
+  if (m.kind === "objection" && m.ruling) bd.appendChild(el("span", "jz-kt " + m.ruling, m.ruling === "sustained" ? "Sostenida" : "Denegada"));
   else if (m.kind === "objection" && myRole()?.role === "juez" && cur()?.status === "open") {
     const b = el("div", "jz-row");
     for (const [s, l] of [[true, "Sostenida"], [false, "Denegada"]]) { const x = el("button", "jz-btn " + (s ? "ok" : "no"), l); x.type = "button"; x.dataset.rule = m.id; x.dataset.s = s ? "1" : "0"; b.appendChild(x); }
-    row.appendChild(b);
+    bd.appendChild(b);
   }
+  row.append(av, bd);
   return row;
 }
 function setRuling(m) {
@@ -184,14 +212,22 @@ function addMsg(m, live) {
   if (near || m.user_id === uid()) log.scrollTop = log.scrollHeight; else $("jzNew").hidden = false;
   if (!live) return;
   if (m.kind === "system") { reload().then(render); return; }
-  const fresh = Date.now() - Date.parse(m.created_at) < 20000;
-  st.speaker = m.user_id; renderScene();
-  const r = roles().find((x) => Number(x.trial_id) === st.id && x.user_id === m.user_id);
-  $("jzName").textContent = (r ? charInfo(r.character).name : who(m.user_id)); 
-  st.cancelType?.();
+  speak(m, Date.now() - Date.parse(m.created_at) < 20000);
+}
+// el personaje «dice» el mensaje en la caja de diálogo (primer plano, boca animada); fx = con splash de objeción
+function speak(m, fx) {
+  const r = roles().find((x) => Number(x.trial_id) === st.id && x.user_id === m.user_id), c = r ? charInfo(r.character) : null, name = c ? c.name : who(m.user_id);
+  st.cancelType?.(); clearTimeout(st.ft);
+  const kind = FX.SPLASH[m.kind] ? m.kind : null;
+  Object.assign(st, { speaker: m.user_id, talking: true, focus: true, slam: fx && kind ? kind : null, sweat: fx && kind && r ? { fiscal: "defensa", defensa: "fiscal" }[r.role] || "" : "" });
+  renderScene();
+  $("jzName").textContent = name; $("jzDlg").classList.remove("done");
   const e = m.kind === "evidence" ? evid().find((x) => Number(x.id) === Number(m.evidence_id)) : null;
-  st.cancelType = FX.typewriter($("jzText"), e ? "Presento: " + e.title : m.body);
-  if (fresh && FX.SPLASH[m.kind]) { FX.splash(m.kind, r ? charInfo(r.character).name : who(m.user_id)); if (m.kind === "objection") reload().then(render); }
+  st.cancelType = FX.typewriter($("jzText"), e ? "Presento: " + e.title : m.body, () => {
+    st.talking = false; $("jzDlg")?.classList.add("done"); document.querySelectorAll(".jz-occ.talk").forEach((n) => n.classList.remove("talk"));
+    if (!st.pin) st.ft = setTimeout(() => { Object.assign(st, { focus: false, slam: null, sweat: "" }); if (st.id != null && $("jzScene")) renderScene(); }, 3200);
+  });
+  if (fx && kind) { FX.splash(kind, name, sprite(r?.character, c || {}, "slam")); if (m.kind === "objection") reload().then(render); }
 }
 async function poll() {
   if (st.id == null) return;
@@ -202,6 +238,11 @@ async function poll() {
     if (id === st.id && st.msgs.some((m) => m.kind === "objection" && !m.ruling)) arr(await API.trialMessages(id, 0, 100)).forEach((m) => id === st.id && m.ruling && setRuling(m));   // respaldo del UPDATE realtime
   } catch (e) { /* backend aún sin desplegar */ }
 }
+function openCourt(t) {
+  $("jzLobby").hidden = true; const c = $("jzCourt"); c.hidden = false; c.innerHTML = COURT(t);
+  renderScene(); renderRole(); renderEv();
+  $("jzText").textContent = "El tribunal está en sesión."; $("jzName").textContent = "TRIBUNAL"; $("jzDlg").classList.add("done");
+}
 let entering = false;
 async function enter(id) {
   id = Number(id);
@@ -211,18 +252,16 @@ async function enter(id) {
     await chReady;
     st = { ...fresh(), id, timer: st.timer, refs: st.refs }; st.status = cur()?.status;
     const t = cur(); if (!t) { st.id = null; return; }
-    $("jzLobby").hidden = true; const c = $("jzCourt"); c.hidden = false; c.innerHTML = COURT(t);
-    renderScene(); renderRole(); renderEv();
+    openCourt(t);
     await poll(); if (st.id !== id) return;
     st.loaded = true;
-    $("jzText").textContent = "El tribunal está en sesión."; $("jzName").textContent = "⚖️";
     if (t.status === "open" && typeof API.subscribeTrial === "function") { try { const u = API.subscribeTrial(id, onEv); if (st.id === id) st.unsub = u; else u(); } catch (e) { console.error(e); } }
     $("jzLog").scrollTop = 1e9;
   } finally { entering = false; }
 }
 function leave() {
   try { st.unsub?.(); } catch (e) {}
-  st.cancelType?.(); FX.stopFx();
+  st.cancelType?.(); clearTimeout(st.ft); clearTimeout(st.ht); FX.stopFx();
   st = { ...fresh(), timer: st.timer, refs: st.refs };
   const c = $("jzCourt"); if (c) { c.hidden = true; c.innerHTML = ""; }
   const l = $("jzLobby"); if (l) l.hidden = false; render();
@@ -260,7 +299,7 @@ async function onClick(e) {
   else if (t("[data-role]")) { st.pickRole = g("[data-role]", "data-role"); renderRole(); }
   else if (t("[data-char]")) { st.pickChar = g("[data-char]", "data-char"); const s = charInfo(st.pickChar).role; if (!st.pickRole && s && !(SINGLE.has(s) && roles().some((r) => r.trial_id === st.id && r.role === s))) st.pickRole = s; renderRole(); }
   else if (t("[data-say]")) say(g("[data-say]", "data-say"));
-  else if (t("[data-present]")) { if (!myRole()) return toast("Elige rol y personaje primero.", true); const ev = evid().find((x) => Number(x.id) === Number(g("[data-present]", "data-present"))); if (ev && (await call("trialSay", st.id, "evidence", ev.title, Number(ev.id)))) poll(); }
+  else if (t("[data-present]")) { if (!myRole()) return toast("Elige rol y personaje primero.", true); const ev = evid().find((x) => Number(x.id) === Number(g("[data-present]", "data-present"))); if (ev) flyCard(t("[data-present]")); if (ev && (await call("trialSay", st.id, "evidence", ev.title, Number(ev.id)))) poll(); }
   else if (t("[data-rule]")) { const b = t("[data-rule]"), mid = Number(b.dataset.rule), s = b.dataset.s === "1"; if (await act("trialRuleObjection", st.id, mid, s)) setRuling({ id: mid, ruling: s ? "sustained" : "overruled" }); }
 }
 async function onSubmit(e) {
@@ -272,7 +311,7 @@ async function onSubmit(e) {
     const v = $("jzVV").value, tx = $("jzVT").value.trim();
     if (tx.length < 5) return toast("Escribe los fundamentos (mín. 5 caracteres).", true);
     if (!(await ask(`¿Dictar sentencia: ${VL[v]}? No se puede deshacer.`, "Dictar"))) return;
-    if (await call("trialClose", st.id, v, tx.slice(0, MAXV))) { st.status = "closed"; await reload(); FX.verdict(v, () => { render(); }); render(); }
+    if (await call("trialClose", st.id, v, tx.slice(0, MAXV))) { st.status = "closed"; await reload(); FX.verdict(v, () => { render(); }, tx); render(); }
   }
 }
 function onInput(e) { if (e.target.id === "jzTa") $("jzCnt").textContent = `${e.target.value.length}/${MAXC}`; }
@@ -286,7 +325,7 @@ function render() {
   if (!cur()) return leave();
   renderScene(); renderRole(); renderEv();
   const s = cur().status;
-  if (s === "closed" && st.status === "open") { st.status = s; const t = cur(); st.cancelType?.(); FX.verdict(vnorm(t.verdict)); $("jzText").textContent = (VL[vnorm(t.verdict)] || "") + ". " + (t.verdict_text || ""); try { st.unsub?.(); } catch (e) {} st.unsub = null; }
+  if (s === "closed" && st.status === "open") { st.status = s; const t = cur(); st.cancelType?.(); FX.verdict(vnorm(t.verdict), null, t.verdict_text || ""); $("jzText").textContent = (VL[vnorm(t.verdict)] || "") + ". " + (t.verdict_text || ""); try { st.unsub?.(); } catch (e) {} st.unsub = null; }
   st.status = s;
 }
 function tick() {
@@ -313,7 +352,20 @@ export function resetJuicios() {
 export function mountJuicios(host) {
   if (root) return renderJuicios();
   root = host; host.classList.add("jz");
-  host.innerHTML = `<div id="jzLobby"><div class="jz-top"><div><h3>⚖️ Tribunal Pokémon Z</h3><small>Un juicio a la vez. Objeciones, pruebas y sentencia.</small></div><button class="jz-btn big" data-act="propose">Proponer juicio</button></div>${FORM}<div id="jzList"></div></div><div id="jzCourt" hidden></div>`;
+  host.innerHTML = SHELL;
   host.addEventListener("click", onClick); host.addEventListener("submit", onSubmit); host.addEventListener("input", onInput); host.addEventListener("keydown", onKey);
   renderJuicios();
 }
+
+// Solo para preview/juicios-demo.html: monta la MISMA presentación con datos simulados, sin red ni login.
+export async function mountDemo(host, m) {
+  Object.assign(S, { user: { id: m.me }, players: m.players, trials: m.trials, trialVotes: m.votes || [], trialRoles: m.roles || [], trialEvidence: m.evidence || [], isAdmin: !!m.admin });
+  root = host; host.classList.add("jz"); host.innerHTML = SHELL;
+  await chReady;
+  if (!m.court) { render(); return; }
+  st = { ...fresh(), id: m.court, pin: true }; openCourt(cur());
+  (m.msgs || []).forEach((x) => addMsg(x, false));
+  if (m.speak) { speak(m.speak, false); st.cancelType(); }
+  if (m.focus === false) { st.focus = false; renderScene(); }
+}
+export const demoFx = { splash: (kind, uidSpeaker) => { const r = roles().find((x) => x.user_id === uidSpeaker); FX.splash(kind, r ? charInfo(r.character).name : "", sprite(r?.character, r ? charInfo(r.character) : {}, "slam")); }, verdict: FX.verdict };
