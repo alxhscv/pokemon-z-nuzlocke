@@ -33,8 +33,8 @@ export function startBanners(panel) {
   active = true;
   btn = mk("button", "cb-toggle");
   btn.type = "button";
-  const h = panel.querySelector(".panel-head");
-  h ? h.appendChild(btn) : panel.prepend(btn);
+  const bar = panel.querySelector(".cas-bar"); // junto a Sonido/Reiniciar; en Gacha el CSS oculta toda la barra
+  bar ? bar.appendChild(btn) : panel.prepend(btn);
   paintBtn();
   btn.onclick = () => {
     const off = !isOff();
@@ -46,7 +46,7 @@ export function startBanners(panel) {
 }
 
 function showAds(panel) {
-  const head = panel.querySelector(".panel-head");
+  const head = null; // el Casino ya no tiene cabecera: el CSS ordena marquesina y banner con "order"
 
   // marquesina
   const items = ADS.map((a) => `<span class="cb-mi cb-k${a.k}"><b>${esc(a.b)}</b> ${esc(a.c)}</span>`).join("");

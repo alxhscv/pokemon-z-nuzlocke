@@ -139,3 +139,38 @@ body:has(#panel-casino[data-cas="gacha"].active) :is(.cb-side,.cb-pop){display:n
 .cb-hero .cb-ad{min-height:inherit;height:100%}
 @media (max-width:900px){.cb-hero{--cb-h:116px}}
 @media (max-width:640px){.cb-hero{--cb-h:140px}}
+
+/* === compacto v18 === */
+/* sin cabecera de texto: el contenido sube; el Casino ocupa más ancho */
+#panel-casino{margin-top:10px}
+#panel-casino.active,#panel-casino.active[data-cas="gacha"]{max-width:min(1400px,100%)}
+@media (min-width:1500px){#panel-casino.active:not([data-cas="gacha"]){max-width:min(1400px,calc(100vw - 420px))}}   /* deja sitio a los banners laterales fijos */
+/* botón de anuncios: al final de la barra de saldo (solo se ve en los juegos; en Gacha la barra entera está oculta) */
+.cas-bar .cb-toggle{margin-left:0;min-height:44px;flex:none;white-space:nowrap}
+@media (max-width:640px){.cas-bar .cb-toggle{flex:1 1 0;width:auto;min-width:0;white-space:normal;padding:4px var(--sp-2);font-size:var(--fs-sm)}}
+@media (min-width:901px){
+ .cas-tab{font-size:var(--fs-md);padding:8px 20px}
+ #panel-casino .cg,#panel-casino .bj-table,#panel-casino .bj-panel{max-width:1280px}
+ #panel-casino .cg-stage{padding:30px 28px}
+ #panel-casino .cg-btn,#panel-casino .bj-btn{min-height:48px;padding:8px 24px;font-size:1.05rem}
+ #panel-casino .cg-bet input{min-height:48px;width:112px}
+ #panel-casino .cg-msg{font-size:1.15rem}
+ #panel-casino .sl{--cs:116px}
+ #panel-casino .sl-top{font-size:2rem}
+ #panel-casino .sl-reels{gap:10px}
+ #panel-casino .dc{--s:112px;--h:56px}
+ #panel-casino .mn-grid{width:min(580px,100%);gap:14px}
+ #panel-casino .rl-wheelbox{width:min(400px,72vw)}
+ #panel-casino .rl-table{grid-template-rows:repeat(5,64px);min-width:900px}
+ #panel-casino .rl-cell{font-size:1.25rem}
+ #panel-casino .rl-token{width:60px;height:60px}
+ #panel-casino .bj{--cw:104px}
+ #panel-casino .bj-table{min-height:660px}
+}
+/* Gacha: sin bloques informativos, la máquina gana espacio */
+#panel-casino .jg{max-width:none}
+@media (min-width:701px){
+ #panel-casino .jg-cartela{grid-template-columns:minmax(260px,440px) 1fr}
+ #panel-casino .jg-mach{max-width:440px}
+ #panel-casino .jg-spin{min-height:64px;font-size:1.1rem}
+}

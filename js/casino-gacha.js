@@ -399,19 +399,13 @@ export function mountGacha(root) {
   <dialog class="jg-odds-dlg" aria-labelledby="jgOddsT"><div class="jg-odds-b"></div></dialog>
   ${ADM}
   <section class="jg-sec"><h3><span lang="ja">最近</span> Últimos cromos de esta sesión</h3><div class="jg-strip"></div></section>
-  <section class="jg-sec"><h3><span lang="ja">色違い</span> Shiny, garantía y repetidos</h3>
-    <ul class="jg-rules"><li><b>Shiny:</b> cualquier cromo puede salir shiny (1 de cada ${SHINY_ODDS}); se ve con su color alternativo y una estrella ★.</li>
-    <li><b>Garantía 保証:</b> tras ${PITY} tiradas seguidas sin Legendario/Mítico, la siguiente es garantizada.</li>
-    <li><b>Repetidos:</b> salen con «×N». Los que te sobren puedes venderlos en el Mercado. <button type="button" class="jg-link jg-mk">Ir al Mercado</button></li></ul></section>
-  <section class="jg-sec"><h3><span lang="ja">希少度</span> Rareza</h3><p class="jg-note">La rareza afecta a la probabilidad (más rara, menos frecuente; ver el botón «?») y se ve en el color de la cápsula antes de abrirla.</p>
-    <ul class="jg-rar">${TIERS.map((t, i) => `<li style="--c:${t.color}"><span class="jg-k" lang="ja">${KANJI[i]}</span><b>${esc(t.name)}</b></li>`).join("")}</ul></section>
   </div>`;
   const $ = (s) => root.querySelector(s), mach = $(".jg-mach"), spin = $(".jg-spin"), spin10 = $(".jg-spin10"), capEl = $(".jg-cap");
   const nav = (tab) => document.querySelector(`[data-tab="${tab}"]`)?.click();
   const od = $(".jg-odds-dlg");
   $(".jg-odds").onclick = () => { $(".jg-odds-b").innerHTML = oddsHTML(); od.showModal(); od.querySelector(".jg-odds-x").focus(); };
   od.addEventListener("click", (e) => { if (e.target === od || e.target.closest(".jg-odds-x")) od.close(); }); // Esc lo cierra el propio <dialog>
-  $(".jg-mk").onclick = () => nav("mercado"); $(".jg-go").onclick = () => nav("misiones"); $(".jg-alb").onclick = () => nav("album");
+  $(".jg-go").onclick = () => nav("misiones"); $(".jg-alb").onclick = () => nav("album");
   const snd = $(".jg-snd"), sndUp = () => { snd.textContent = isMuted() ? "Sonido: no" : "Sonido: sí"; snd.setAttribute("aria-pressed", String(isMuted())); };
   snd.onclick = () => { setMuted(!isMuted()); sndUp(); }; sndUp();
   const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
