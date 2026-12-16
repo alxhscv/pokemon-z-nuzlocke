@@ -412,6 +412,11 @@ Tarjeta al pie de Perfil: 1 % de cerrar la web (`window.close()`; si el navegado
 
 ---
 
+## Pendiente (última sesión)
+
+- **Chatbot con IA — falta la clave de Gemini.** La Edge Function `chat` ya está desplegada en Supabase (código en `supabase/functions/chat/index.ts`, cliente `js/chatbot-ai.js`), pero sin clave el chat responde solo con el bot de reglas. Para activarla: crear la clave en https://aistudio.google.com/apikey y añadirla en Supabase → Edge Functions → Secrets como `GEMINI_API_KEY` (la herramienta no pudo guardarla: «Storing keys is paused»). Luego recargar con Ctrl+F5 y probar el chat; si no responde, mirar los logs de la función.
+- **Sin probar en navegador:** tarjeta del oro (rangos 1D–1A, euros, PAX Gold vía CoinGecko), tabla de tipos sin scroll (Defensor/Atacante a 1366×768 y 375 px), checkboxes unificados, botón del destino y la llamada real a Gemini.
+
 ## Combates importantes de Pokémon Z
 
 Fuente: [Fakedex · Entrenadores](https://www.fakedex.es/z/trainers) (el orden sigue el del sitio, que va más o menos por avance de la historia). Los **12 Regentes** son los líderes de gimnasio (las 12 medallas). Cada Regente tiene combate de revancha (`r`) con equipo mayor.
