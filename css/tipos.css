@@ -14,3 +14,26 @@ button.tchip.sel{opacity:1;border-color:var(--title,#fff);box-shadow:0 0 0 2px v
 .tipos-tbl.hl thead td{opacity:1}
 .tipos-tbl [aria-pressed="true"]{text-decoration:underline}
 @media (prefers-reduced-motion:no-preference){.tipos-tbl td,.tipos-tbl th{transition:opacity .15s}}
+/* Grande y sin scroll: el diálogo ocupa casi toda la ventana y la matriz se escala (--c) al ancho Y al alto disponibles */
+#tiposDialog{width:min(96vw,1100px);max-width:96vw;max-height:96vh;max-height:96dvh;overflow:auto}
+#tiposDialog .tiposdlg{display:flex;flex-direction:column;gap:2px}
+#tiposDialog .tiposdlg>p.muted{margin:2px 0}
+#tiposDialog .tipos-scroll{overflow:visible;max-height:none;border:0;display:flex;justify-content:center}
+.tipos-tbl{--rh:96px;--c:clamp(14px,min((min(96vw,1100px) - 48px - var(--rh))/18,(100vh - 270px)/19),56px);table-layout:fixed;font-size:clamp(.6rem,calc(var(--c)*.42),1rem)}
+#tiposDialog .tipos-tbl th,#tiposDialog .tipos-tbl td{width:var(--c);min-width:0;height:var(--c);overflow:hidden}
+#tiposDialog .tipos-tbl tbody th,#tiposDialog .tipos-tbl thead td:first-child{width:var(--rh);min-width:0;font-size:max(.62rem,min(.9rem,calc(var(--c)*.42)))}
+#tiposDialog .tipos-tbl thead th .tt-h{padding:0;text-align:center}
+.tt-h .s{display:none}
+.tipos-res{max-height:none;overflow:visible;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 16px;align-items:start}
+.tipos-res>p{grid-column:1/-1;margin:2px 0}
+.tipos-res .tr-row{margin:2px 0}
+.tchip{font-size:.9rem}
+.tipos-pick{gap:2px;margin:4px 0}
+#tiposDialog .tipos-leg{margin-top:6px;font-size:.95rem}
+@media (max-width:600px){
+  .tipos-tbl{--rh:34px;--c:clamp(13px,min((96vw - 40px - var(--rh))/18,(100vh - 290px)/19),30px)}
+  .tt-h .f{display:none}.tt-h .s{display:inline}
+  .tchip{font-size:.78rem;padding:2px 7px}
+  button.tchip{min-height:28px}
+  #tiposDialog .tipos-leg{font-size:.8rem}
+}

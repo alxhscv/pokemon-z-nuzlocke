@@ -8,7 +8,7 @@ import { saveProfile, updateAvatarPreview } from "./perfil.js";
 import { wireMissions } from "./misiones.js";
 import { wireDex } from "./dex.js";
 import { wireCalc } from "./calc.js";
-import { wireTipos } from "./tipochart.js";
+import { wireTipos } from "./tipochart.js?v=2";
 import { loadInfo, wireInfo } from "./info.js";
 import { wireChatbot } from "./chatbot.js";
 

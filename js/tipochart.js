@@ -5,11 +5,12 @@ import { TIPO } from "./mons.js";
 const nom = (t) => TIPO[t] || t;
 const chip = (t) => `<span class="tchip t-${t}">${esc(nom(t))}</span>`;
 let built = false;
+const MOVIL = () => matchMedia("(max-width:600px)").matches;   // en móvil se abre en Defensor (la matriz cabe, pero la lista se lee mejor)
 const S = { mode: "tabla", atk: null, def: [] };   // def: 0-2 tipos defensores
 
 function build() {
   const head = TIPOS.map((t) => `<th scope="col" class="t-${t}" data-c="${t}"><button type="button" class="tt-h" data-def="${t}" aria-pressed="false" title="${esc(nom(t))} (defensor)"><span>${esc(nom(t).slice(0, 3))}</span></button></th>`).join("");
-  const rows = TIPOS.map((a) => `<tr data-r="${a}"><th scope="row" class="t-${a}"><button type="button" class="tt-h" data-atk="${a}" aria-pressed="false">${esc(nom(a))}</button></th>${TIPOS.map((d) => {
+  const rows = TIPOS.map((a) => `<tr data-r="${a}"><th scope="row" class="t-${a}"><button type="button" class="tt-h" data-atk="${a}" aria-pressed="false" title="${esc(nom(a))} (atacante)"><span class="f">${esc(nom(a))}</span><span class="s">${esc(nom(a).slice(0, 3))}</span></button></th>${TIPOS.map((d) => {
     const m = mult(a, [d]);
     const c = m === 2 ? "x2" : m === 0.5 ? "xh" : m === 0 ? "x0" : "";
     const txt = m === 2 ? "2" : m === 0.5 ? "½" : m === 0 ? "0" : "";
@@ -68,6 +69,6 @@ function paint() {
 }
 
 export function wireTipos() {
-  $("typesBtn").onclick = () => { if (!built) { build(); built = true; paint(); } $("tiposDialog").showModal(); };
+  $("typesBtn").onclick = () => { if (!built) { if (MOVIL()) S.mode = "def"; build(); built = true; paint(); } $("tiposDialog").showModal(); };
   $("tiposClose").onclick = () => $("tiposDialog").close();
 }

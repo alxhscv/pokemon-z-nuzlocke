@@ -182,7 +182,7 @@ scripts/build_pokemon_json.py  # regenera data/pokemon.json (nombres + tipos `t`
 ---
 
 ## Tabla de tipos interactiva
-Botón «?» → diálogo con modos **Tabla** (clic en un tipo atacante/defensor resalta su fila/columna y atenúa el resto), **Defensor** (1 o 2 tipos; lista de lo que le hace ×4, ×2, ×1, ×½, ×¼, ×0) y **Atacante** (a qué pega fuerte, débil o nada). Todo sale de `mult()` de `js/tipos.js` (datos verificados contra la tabla oficial de 18 tipos). Estilos en `css/tipos.css`; test: `node scripts/test-tipos.mjs`.
+Botón «?» → diálogo con modos **Tabla** (clic en un tipo atacante/defensor resalta su fila/columna y atenúa el resto), **Defensor** (1 o 2 tipos; lista de lo que le hace ×4, ×2, ×1, ×½, ×¼, ×0) y **Atacante** (a qué pega fuerte, débil o nada). Todo sale de `mult()` de `js/tipos.js` (datos verificados contra la tabla oficial de 18 tipos). El diálogo ocupa casi toda la ventana (hasta 1100 px de ancho y 96 vh) y la matriz se escala con `--c` (mínimo entre ancho y alto disponibles), así que no hace falta scroll en ningún modo; las listas de Defensor/Atacante se reparten en columnas (grid). En móvil (≤600 px) las cabeceras de fila se abrevian a 3 letras y se abre por defecto en **Defensor**. Estilos en `css/tipos.css`; test: `node scripts/test-tipos.mjs`.
 
 ## Estilo
 
