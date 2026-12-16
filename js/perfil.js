@@ -4,6 +4,7 @@ import { saveMotto } from "./api.js";
 import { renderMedalsEdit } from "./payos.js";
 import { fillHours } from "./presence.js";
 import { applyThemeIcon } from "./shell.js";
+import "./destino.js"; // botón del destino (se inicializa una sola vez)
 
 // ===================== banners =====================
 export function renderBannerGrid() {

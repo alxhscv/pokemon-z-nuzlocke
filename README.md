@@ -96,6 +96,16 @@ css/casino*.css       # estilos del Casino (armazón + piezas comunes `.cg-*` en
 css/gacha-jp.css      # estilos de la pestaña Gacha (diseño japonés)
 css/album.css         # estilos de la pestaña Álbum
 css/mercado.css       # estilos de la pestaña Mercado
+css/oro.css           # tarjeta «Oro (XAU/USD)» del Mercado
+css/chatbot.css       # estilos del chat flotante de Chansey, enfermera de guardia
+css/destino.css       # estilos del botón del destino
+css/tipos.css         # estilos de la tabla de tipos interactiva (tipochart)
+js/chatbot.js         # UI del chat flotante «Chansey, enfermera de guardia» (bot local de frases)
+js/chatbot-logic.js   # lógica pura del bot (reglas por palabras clave, aviso 024/112); test: node scripts/test-chatbot.mjs
+js/destino.js         # botón del destino (probabilidad 1/100, mensajes y animación)
+js/destino-logic.js   # lógica pura del destino (`roll`, rng con crypto); test: node scripts/test-destino.mjs
+js/oro.js             # gráfico del oro en vivo (gold-api.com, SVG a mano, refresco 30 s solo con el Mercado visible; ~200 puntos en localStorage)
+js/oro-logic.js       # lógica pura del oro (buffer, variación, validación); test: node scripts/test-oro.mjs
 css/apuestas.css      # estilos de las Apuestas deportivas
 css/juicios.css       # estilos de la pestaña Juicios (sala Ace Attorney)
 css/ruleta-locke.css  # estilos de la pestaña Ruleta Locke
@@ -158,7 +168,7 @@ supabase/missions_approval.sql # aprobación del admin: estado pending/approved/
 supabase/missions.sql # misiones: 3 tablas + RLS (la recompensa solo es legible al completar; seguro de re-ejecutar)
 supabase/presence.sql # fichaje: tabla `sessions` + funciones clock_ping/clock_out/presence_summary (seguro de re-ejecutar)
 supabase/admin.sql    # permisos de la cuenta admin + función para borrar usuarios (seguro de re-ejecutar)
-scripts/test-ranking.mjs · test-bj-rules.mjs · test-gacha.mjs  # tests sin dependencias: `node scripts/<archivo>.mjs` (imprimen `ok`); test-gacha prueba `tierOf`
+scripts/test-ranking.mjs · test-bj-rules.mjs · test-gacha.mjs · test-chatbot.mjs · test-destino.mjs · test-oro.mjs · test-tipos.mjs  # tests sin dependencias: `node scripts/<archivo>.mjs` (imprimen `ok`); test-gacha prueba `tierOf`, los demás el bot, el destino, el oro y la tabla de tipos
 scripts/build_album_formas.py # genera data/album-formas.json (231 formas) desde PokeAPI
 scripts/gen-tiers-sql.mjs     # genera los arrays por rareza de `_do_pull` (album.sql) y `FORM_IDS` desde `TIERS`
 scripts/build_objetos.py      # genera data/info.json (objetos con icono y descripción, habilidades con descripción) desde Fakedex
@@ -170,6 +180,9 @@ scripts/build_pokemon_json.py  # regenera data/pokemon.json (nombres + tipos `t`
 ```
 
 ---
+
+## Tabla de tipos interactiva
+Botón «?» → diálogo con modos **Tabla** (clic en un tipo atacante/defensor resalta su fila/columna y atenúa el resto), **Defensor** (1 o 2 tipos; lista de lo que le hace ×4, ×2, ×1, ×½, ×¼, ×0) y **Atacante** (a qué pega fuerte, débil o nada). Todo sale de `mult()` de `js/tipos.js` (datos verificados contra la tabla oficial de 18 tipos). Estilos en `css/tipos.css`; test: `node scripts/test-tipos.mjs`.
 
 ## Estilo
 
@@ -332,6 +345,10 @@ python scripts/build_pokemon_json.py scripts/species_names.csv scripts/species.c
 
 ---
 
+## Botón del destino (Perfil)
+
+Tarjeta al pie de Perfil: 1 % de cerrar la web (`window.close()`; si el navegador no deja, pantalla «Game Over» con «Volver a empezar» que recarga). Lógica pura en `js/destino-logic.js` (`roll(rng)`, por defecto exacto 1/100 con `crypto.getRandomValues` y muestreo por rechazo; `roll(rng)` acepta rng inyectado [0,1)), UI en `js/destino.js`, estilos en `css/destino.css`, test `node scripts/test-destino.mjs`. Contador local en `localStorage` (`pz_destino`). Para probar desde consola (solo en localhost/127.0.0.1 o con `?debug` en la URL): `window.__destinoRng = () => 0.0099` (cierra) o `() => 0.5`.
+
 ## Decisiones y límites (contexto para el futuro)
 
 - **Una sola run compartida:** no hay crear/unirse; al loguearte te añades como miembro de la run única
@@ -418,3 +435,6 @@ Niveles y ubicaciones no salen en el listado: están en la ficha de cada entrena
 - **Ranking de Dinero y saldo del Casino sincronizado:** el Ranking tiene la vista «Batallas | Dinero» (monedas del Casino, `S.casinoCoins`). El saldo del Casino se envía a Supabase (`casino_coins`, RPC `casino_set_coins`; `supabase/casino_coins.sql` ya aplicado; el cliente manda el saldo, manipulable, aceptado; cada jugador aparece tras abrir el Casino una vez). Recarga gratis cuando el saldo es < 20 (deja 500) y apuesta mínima de slots 20. Tragaperras con 3 bonos comprables: Bonus ×100, Super ×300 (mult ×5) y Mega ×1000 (mult ×15, tope 20000×), RTP por compra 94,4 / 95,1 / 95,7 %. Casino más compacto. No probado en navegador ni contra Supabase real.
 - **Tragaperras rehecha (Poké Tumble):** reglas puras en `js/casino-slots-rules.js` (cabecera con la API) y UI en `js/casino-slots.js`. `scripts/test-casino.mjs` ya no calcula el RTP exacto; usar `scripts/slots-sim.mjs` (simulación, RTP total ≈ 94,7 %) y `scripts/slots-test.mjs` (tests de reglas). La UI no se ha probado en navegador.
 - **Plinko, bayas en la tragaperras y mínimos (casino):** nuevo juego **Plinko** (8/12/16 filas, riesgo bajo/medio/alto, RTP exacto 96,2-96,8 %, máx ×500, sin límite de bolas a la vez, Auto; `js/casino-plinko.js`, `js/casino-plinko-rules.js`, prueba `node scripts/plinko-test.mjs`). La tragaperras usa 7 bayas distintas (Zidra, Meloc, Safre, Frambu, Aranja, Pomaro, Latano) en vez de Pokémon, con leyenda mini siempre visible. Apuesta mínima 20 en Dados, Minas y Plinko; recarga gratis +500 ilimitada. `casino_coins` ya aplicada en Supabase. No hay subpestaña «Premios». Plinko y slots NO probados en navegador (solo `node --check` y tests de reglas). Plinko ampliado: tablero hasta 720 px con números grandes (13-20 px), leyenda bajo el tablero con valor y probabilidad de cada casilla, historial con chips grandes y sin texto inicial visible (solo para lectores de pantalla).
+
+## Chatbot de apoyo moral
+Botón flotante (Chansey) abajo a la derecha: chat local por reglas de palabras clave (`js/chatbot-logic.js`, puro; UI en `js/chatbot.js`, estilos `css/chatbot.css`). Es un bot de frases, no un profesional; sin red, sin claves y sin guardar nada (historial solo en memoria). Si detecta malestar serio, abandona el humor y muestra el 024 (conducta suicida) y el 112. Test: `node scripts/test-chatbot.mjs`.

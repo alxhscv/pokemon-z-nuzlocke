@@ -1,0 +1,22 @@
+.oro-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; }
+.oro-card h3 { margin: 0 0 6px; font-size: 1rem; color: var(--title); }
+.oro-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.oro-price b { font-size: 1.9rem; color: var(--txt); font-variant-numeric: tabular-nums; }
+.oro-chg { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
+.oro-chg.up { color: var(--ok); }
+.oro-chg.down { color: var(--danger); }
+.oro-plot { position: relative; margin-top: 8px; }
+.oro-svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
+.oro-ax { stroke: var(--edge); stroke-width: 1; }
+.oro-tx { fill: var(--muted); font-size: 11px; }
+.oro-line { fill: none; stroke: var(--link); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.oro-end { fill: var(--gold); stroke: var(--txt); stroke-width: 1.5; }
+.oro-hov { fill: var(--surface); stroke: var(--link); stroke-width: 2; }
+.oro-tip { position: absolute; top: 0; transform: translateX(-50%); background: var(--bar); color: #fff; font-size: .78rem; padding: 3px 8px; border-radius: 6px; pointer-events: none; white-space: nowrap; }
+.oro-tip[hidden] { display: none; }
+.oro-skel { height: 150px; border-radius: 8px; background: linear-gradient(90deg, var(--surface2), var(--line), var(--surface2)); background-size: 200% 100%; animation: oro-sh 1.4s linear infinite; }
+@keyframes oro-sh { to { background-position: -200% 0; } }
+.oro-err { margin: 8px 0 0; color: var(--danger); font-size: .88rem; }
+.oro-foot { margin: 8px 0 0; font-size: .72rem; }
+@media (max-width: 480px) { .oro-price b { font-size: 1.6rem; } }
+@media (prefers-reduced-motion: reduce) { .oro-skel { animation: none; } }

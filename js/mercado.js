@@ -4,6 +4,7 @@ import { marketList, marketCancel, marketBuy, MARKET_MAX_PRICE, MARKET_MAX_LISTI
 import { QUICKSELL } from "./config.js";
 import { tierOf } from "./casino-gacha-logic.js";
 import { renderAlbum } from "./album.js";
+import { mountOro } from "./oro.js";
 
 const SB = "https://assets.fakedex.es/fakedex/z/sprites/Battlers/";
 const f = { sub: "buy", q: "", shiny: false, sort: "new" };
@@ -36,7 +37,9 @@ export function renderMercado() {
   root.innerHTML = `<div class="mk-head"><div class="mk-purse"><span class="mk-lantern" aria-hidden="true">市</span><div><small>Tus fichas</small><b>${COIN}${nf(coins)}</b></div></div>
     <div class="mk-tabs" role="group" aria-label="Secciones del Mercado">${[["buy", "Comprar"], ["sell", "Vender"], ["mine", `Mis anuncios (${mine.length})`]].map(([k, l]) => `<button type="button" data-sub="${k}" aria-pressed="${f.sub === k}">${l}</button>`).join("")}</div></div>
     ${S.isAdmin ? `<p class="mk-note">Modo exhibición: el admin ve el mercado pero no puede comprar ni vender.</p>` : ""}
+    <section id="oroCard" aria-label="Precio del oro"></section>
     <div id="mkBody"></div><p class="visually-hidden" id="mkLive" aria-live="polite"></p>`;
+  try { mountOro($("oroCard")); } catch (e) {}   // el oro nunca debe romper el Mercado
   root.onclick = (e) => {
     const qa = e.target.closest("[data-qsall]"), qs = e.target.closest("[data-qs]");
     if (qa) return quickSellAll();

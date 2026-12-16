@@ -10,6 +10,7 @@ import { wireDex } from "./dex.js";
 import { wireCalc } from "./calc.js";
 import { wireTipos } from "./tipochart.js";
 import { loadInfo, wireInfo } from "./info.js";
+import { wireChatbot } from "./chatbot.js";
 
 let POKE = [];
 
@@ -24,6 +25,7 @@ async function init() {
   wireDex();
   wireCalc();
   wireInfo();
+  wireChatbot();
   wireEvents();
   db.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") resetToAuth(); });
   const { data } = await db.auth.getSession();
