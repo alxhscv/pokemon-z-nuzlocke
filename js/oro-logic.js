@@ -33,3 +33,15 @@ export function change(buf) {
 
 // minutos desde un instante (para «dato de hace X min»)
 export const minsAgo = (t, now = Date.now()) => Math.max(0, Math.floor((now - t) / 6e4));
+
+// onza troy → gramo / kilo
+export const OZ_G = 31.1034768;
+export const perGram = (p) => p / OZ_G;
+export const perKg = (p) => (p * 1000) / OZ_G;
+
+// puntos de los últimos `ms` ms (0 = todos); siempre devuelve al menos el último punto
+export function inRange(buf, ms, now = Date.now()) {
+  if (!Array.isArray(buf) || !buf.length || !ms) return buf || [];
+  const r = buf.filter((x) => x.t >= now - ms);
+  return r.length ? r : buf.slice(-1);
+}

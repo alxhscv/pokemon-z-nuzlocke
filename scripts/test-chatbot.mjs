@@ -49,4 +49,16 @@ for (const t of ["", "   ", null, undefined, 42, {}, [], "😀😀", "\u0000", "
   const r = reply(t, undefined, () => NaN); assert.ok(typeof r.text === "string" && r.text.length > 5);
 }
 assert.ok(reply("hola", null, () => 5).text);
+// IA (sin red)
+import { buildMessages, parseAIResponse, canCall, COOLDOWN_MS } from "../js/chatbot-ai.js";
+const hh = Array.from({ length: 20 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: "m" + i }));
+const bm = buildMessages([...hh, { role: "system", content: "x" }, null]);
+assert.equal(bm[0].role, "system"); assert.equal(bm.length, 7); assert.equal(bm.at(-1).content, "m19");
+assert.equal(buildMessages(undefined).length, 1);
+const ok = (c) => parseAIResponse({ choices: [{ message: { content: c } }] });
+assert.equal(ok("  Hola\n entrenador. "), "Hola entrenador.");
+for (const bad of ["", "   ", "mira https://x.com", "entra en www.malo.es", "ve a pagina.com ya", null, 5]) assert.equal(ok(bad), null, String(bad));
+assert.equal(parseAIResponse(null), null); assert.equal(parseAIResponse({}), null);
+assert.ok(ok("Frase corta. ".repeat(100)).length <= 500);
+assert.ok(canCall(1e6, 0)); assert.ok(!canCall(1000 + COOLDOWN_MS - 1, 1000)); assert.ok(canCall(1000 + COOLDOWN_MS, 1000));
 console.log("chatbot OK");

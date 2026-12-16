@@ -32,3 +32,4 @@ body:has(.cb-pop) .cbot-fab{display:none}
   .cbot-panel{right:0;left:0;bottom:0;width:auto;height:100dvh;border-radius:0;border-width:0}
 }
 @media (prefers-reduced-motion:reduce){.cbot-m{animation:none}}
+.cbot-ai{display:block;margin-top:4px;color:var(--text);cursor:pointer}

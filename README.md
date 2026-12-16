@@ -96,7 +96,7 @@ css/casino*.css       # estilos del Casino (armazón + piezas comunes `.cg-*` en
 css/gacha-jp.css      # estilos de la pestaña Gacha (diseño japonés)
 css/album.css         # estilos de la pestaña Álbum
 css/mercado.css       # estilos de la pestaña Mercado
-css/oro.css           # tarjeta «Oro (XAU/USD)» del Mercado
+css/oro.css           # tarjeta «Oro (XAU/EUR)» del Mercado
 css/chatbot.css       # estilos del chat flotante de Chansey, enfermera de guardia
 css/destino.css       # estilos del botón del destino
 css/tipos.css         # estilos de la tabla de tipos interactiva (tipochart)
@@ -104,7 +104,7 @@ js/chatbot.js         # UI del chat flotante «Chansey, enfermera de guardia» (
 js/chatbot-logic.js   # lógica pura del bot (reglas por palabras clave, aviso 024/112); test: node scripts/test-chatbot.mjs
 js/destino.js         # botón del destino (probabilidad 1/100, mensajes y animación)
 js/destino-logic.js   # lógica pura del destino (`roll`, rng con crypto); test: node scripts/test-destino.mjs
-js/oro.js             # gráfico del oro en vivo (gold-api.com, SVG a mano, refresco 30 s solo con el Mercado visible; ~200 puntos en localStorage)
+js/oro.js             # precio spot del oro en euros (gold-api.com `/price/XAU/EUR`: €/onza, €/g, €/kg, rangos 15 min/1 h/todo, SVG a mano con crosshair; refresco 30 s solo con el Mercado visible; ~200 puntos en localStorage `pz-oro-eur`; no es el fixing LBMA)
 js/oro-logic.js       # lógica pura del oro (buffer, variación, validación); test: node scripts/test-oro.mjs
 css/apuestas.css      # estilos de las Apuestas deportivas
 css/juicios.css       # estilos de la pestaña Juicios (sala Ace Attorney)
@@ -437,4 +437,4 @@ Niveles y ubicaciones no salen en el listado: están en la ficha de cada entrena
 - **Plinko, bayas en la tragaperras y mínimos (casino):** nuevo juego **Plinko** (8/12/16 filas, riesgo bajo/medio/alto, RTP exacto 96,2-96,8 %, máx ×500, sin límite de bolas a la vez, Auto; `js/casino-plinko.js`, `js/casino-plinko-rules.js`, prueba `node scripts/plinko-test.mjs`). La tragaperras usa 7 bayas distintas (Zidra, Meloc, Safre, Frambu, Aranja, Pomaro, Latano) en vez de Pokémon, con leyenda mini siempre visible. Apuesta mínima 20 en Dados, Minas y Plinko; recarga gratis +500 ilimitada. `casino_coins` ya aplicada en Supabase. No hay subpestaña «Premios». Plinko y slots NO probados en navegador (solo `node --check` y tests de reglas). Plinko ampliado: tablero hasta 720 px con números grandes (13-20 px), leyenda bajo el tablero con valor y probabilidad de cada casilla, historial con chips grandes y sin texto inicial visible (solo para lectores de pantalla).
 
 ## Chatbot de apoyo moral
-Botón flotante (Chansey) abajo a la derecha: chat local por reglas de palabras clave (`js/chatbot-logic.js`, puro; UI en `js/chatbot.js`, estilos `css/chatbot.css`). Es un bot de frases, no un profesional; sin red, sin claves y sin guardar nada (historial solo en memoria). Si detecta malestar serio, abandona el humor y muestra el 024 (conducta suicida) y el 112. Test: `node scripts/test-chatbot.mjs`.
+Botón flotante (Chansey) abajo a la derecha: chat local por reglas de palabras clave (`js/chatbot-logic.js`, puro; UI en `js/chatbot.js`, estilos `css/chatbot.css`). Es un bot, no un profesional; sin guardar nada (historial solo en memoria). Las respuestas largas las genera una IA externa (Pollinations, `js/chatbot-ai.js`, sin clave): **tu mensaje se envía a su servidor**, no escribas datos personales. Límite gratuito de 1 respuesta cada 45 s; si no toca o falla, responde el bot de reglas. Los mensajes de malestar serio nunca se envían (siempre bot local). Interruptor «Usar IA» (recordado en localStorage) para quedarse solo en local. Si detecta malestar serio, abandona el humor y muestra el 024 (conducta suicida) y el 112. Test: `node scripts/test-chatbot.mjs`.

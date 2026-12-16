@@ -4,7 +4,7 @@ import { marketList, marketCancel, marketBuy, MARKET_MAX_PRICE, MARKET_MAX_LISTI
 import { QUICKSELL } from "./config.js";
 import { tierOf } from "./casino-gacha-logic.js";
 import { renderAlbum } from "./album.js";
-import { mountOro } from "./oro.js";
+import { mountOro } from "./oro.js?v=2";
 
 const SB = "https://assets.fakedex.es/fakedex/z/sprites/Battlers/";
 const f = { sub: "buy", q: "", shiny: false, sort: "new" };
