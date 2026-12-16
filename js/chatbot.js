@@ -1,7 +1,7 @@
 // UI del chatbot de apoyo moral (bot de frases local; nada sale del navegador ni se guarda).
 import { esc } from "./core.js";
 import { reply, estadoInicial } from "./chatbot-logic.js";
-import { askAI, canCall } from "./chatbot-ai.js";
+import { askAI, canCall } from "./chatbot-ai.js?v=2";
 
 const SPRITE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/113.png";   // Chansey
 const RAPIDAS = ["Se me ha muerto un Pokémon", "Un jefe me ha ganado", "Estoy de mala racha capturando"];
@@ -19,7 +19,7 @@ export function wireChatbot() {
     <section class="cbot-panel" id="cbotPanel" role="dialog" aria-modal="false" aria-labelledby="cbotName" hidden>
       <header class="cbot-head">${av}<div><b id="cbotName">Enfermera Joy, de guardia</b><small>Apoyo moral Nuzlocke</small></div>
         <button type="button" class="cbot-x" id="cbotClose" aria-label="Cerrar chat">&times;</button></header>
-      <p class="cbot-note">Soy un bot, no un profesional. Las respuestas largas las genera una IA externa (Pollinations); tu mensaje se envía a su servidor. No escribas datos personales. Los mensajes de malestar serio nunca se envían.</p>
+      <p class="cbot-note">Soy un bot, no un profesional. Las respuestas largas las genera una IA externa (Google Gemini); tu mensaje se envía a su servidor. No escribas datos personales. Los mensajes de malestar serio nunca se envían.</p>
       <div class="cbot-log" id="cbotLog" role="log" aria-live="polite"></div>
       <div class="cbot-quick" id="cbotQuick"></div>
       <form class="cbot-form" id="cbotForm" autocomplete="off">
