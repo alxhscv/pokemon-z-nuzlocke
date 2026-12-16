@@ -45,3 +45,56 @@ export function inRange(buf, ms, now = Date.now()) {
   const r = buf.filter((x) => x.t >= now - ms);
   return r.length ? r : buf.slice(-1);
 }
+
+// ---- Histórico por rangos (PAX Gold en EUR, CoinGecko) ----
+const D = 864e5;
+export const RANGES = [
+  { id: "1D", label: "1D", name: "hoy (24 h)", days: 1, ms: D },
+  { id: "5D", label: "5D", name: "5 días", days: 7, ms: 5 * D },
+  { id: "1M", label: "1M", name: "1 mes", days: 30, ms: 30 * D },
+  { id: "6M", label: "6M", name: "6 meses", days: 180, ms: 180 * D },
+  { id: "1A", label: "1A", name: "1 año", days: 365, ms: 365 * D },
+  { id: "live", label: "En vivo", name: "esta sesión", days: 0, ms: 0 },
+];
+export const HIST_TTL = 5 * 6e4, HIST_POINTS = 300;
+
+// respuesta de CoinGecko market_chart → [{t,p}] ordenados y sin duplicados; null si no sirve
+export function parseHist(j) {
+  if (!j || !Array.isArray(j.prices)) return null;
+  const ok = j.prices.filter((x) => Array.isArray(x) && Number.isFinite(x[0]) && x[0] > 0 && Number.isFinite(x[1]) && x[1] > 0 && x[1] < 1e6)
+    .map((x) => ({ t: x[0], p: x[1] })).sort((a, b) => a.t - b.t);
+  const out = ok.filter((x, i) => !i || x.t > ok[i - 1].t);
+  return out.length >= 2 ? out : null;
+}
+
+// reduce a ≤ max puntos conservando primero y último
+export function downsample(pts, max = HIST_POINTS) {
+  if (!Array.isArray(pts) || pts.length <= max) return pts || [];
+  const k = (pts.length - 1) / (max - 1);
+  return Array.from({ length: max }, (_, i) => pts[Math.round(i * k)]);
+}
+
+// puntos de la ventana `ms` que termina en el último punto (0 = todos)
+export function sliceRange(pts, ms) {
+  if (!Array.isArray(pts) || !pts.length || !ms) return pts || [];
+  const from = pts[pts.length - 1].t - ms;
+  return pts.filter((x) => x.t >= from);
+}
+
+// añade el precio spot actual como último punto si es posterior
+export const withLive = (pts, live) => (live && pts.length && live.t > pts[pts.length - 1].t ? [...pts, live] : pts);
+
+// etiqueta del eje X según el rango
+export function fmtAxis(t, id) {
+  const d = new Date(t);
+  if (id === "1D" || id === "live") return d.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
+  if (id === "6M") return d.toLocaleDateString("es", { month: "short" });
+  if (id === "1A") return d.toLocaleDateString("es", { month: "short", year: "2-digit" });
+  return d.toLocaleDateString("es", { day: "numeric", month: "short" });
+}
+
+// fecha + hora para el tooltip
+export function fmtTip(t, id) {
+  const o = { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", ...(id === "6M" || id === "1A" ? { year: "numeric" } : {}), ...(id === "live" ? { second: "2-digit" } : {}) };
+  return new Date(t).toLocaleString("es", o);
+}

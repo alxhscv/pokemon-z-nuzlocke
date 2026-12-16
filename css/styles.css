@@ -1229,6 +1229,11 @@ input[type=search]::-webkit-search-cancel-button,input::-ms-reveal,input::-ms-cl
 /* Shiny propio, cobertura de equipo, preparar jefe y calculadora de daño */
 .checkrow{display:flex;align-items:center;gap:8px;flex-direction:row}
 .checkrow input{width:auto}
+/* Checkbox/radio unificados: 24px, accent-color, foco visible, clic en todo el label */
+input[type=checkbox],input[type=radio]{width:24px;height:24px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--accent);cursor:pointer}
+input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px solid var(--focus);outline-offset:2px;box-shadow:none}
+.checkrow,.mk-chk,.mk-var label{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer;color:var(--txt)}
+.mk-var label{display:inline-flex;padding-right:6px}
 .sprite{position:relative}
 .shiny-mark{position:absolute;right:-4px;top:-4px;font-size:.9rem;line-height:1;filter:drop-shadow(0 0 2px var(--gold))}
 .cover{border:2px solid var(--edge);border-radius:var(--r-sm);padding:10px 12px;margin-bottom:14px;background:var(--surface)}

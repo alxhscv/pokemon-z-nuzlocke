@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { parseGold, pushPoint, sanitize, change, minsAgo, MAX_POINTS, perGram, perKg, inRange } from "../js/oro-logic.js";
+import { parseGold, pushPoint, sanitize, change, minsAgo, MAX_POINTS, perGram, perKg, inRange, RANGES, parseHist, downsample, sliceRange, withLive, fmtAxis, fmtTip } from "../js/oro-logic.js";
 
 const now = Date.parse("2026-01-01T00:00:00Z");
 assert.deepEqual(parseGold({ price: 3628.1, updatedAt: "2025-12-31T23:59:00Z" }, now), { t: now - 6e4, p: 3628.1 });
@@ -33,4 +33,26 @@ assert.equal(inRange(rb, 0, 100).length, 3);
 assert.equal(inRange(rb, 60, 100).length, 2);
 assert.deepEqual(inRange(rb, 1, 1000), [{ t: 100, p: 3 }]);   // nada en rango: último punto
 assert.deepEqual(inRange([], 5), []);
-console.log("test-oro OK");
+
+// histórico por rangos
+assert.deepEqual(parseHist({ prices: [[3, 30], [1, 10], [1, 11], [2, 20], ["x", 1], [4, -1], null, [5]] }), [{ t: 1, p: 10 }, { t: 2, p: 20 }, { t: 3, p: 30 }]);
+for (const bad of [null, {}, { prices: "x" }, { prices: [] }, { prices: [[1, 1]] }]) assert.equal(parseHist(bad), null);
+const big = Array.from({ length: 1000 }, (_, i) => ({ t: i, p: i + 1 }));
+const ds = downsample(big, 300);
+assert.equal(ds.length, 300); assert.equal(ds[0].t, 0); assert.equal(ds.at(-1).t, 999);
+assert.ok(ds.every((x, i) => !i || x.t > ds[i - 1].t));
+assert.equal(downsample(big.slice(0, 10), 300).length, 10);
+assert.deepEqual(sliceRange(big, 10).map((x) => x.t), Array.from({ length: 11 }, (_, i) => 989 + i));
+assert.equal(sliceRange(big, 0).length, 1000);
+assert.deepEqual(sliceRange([], 5), []);
+assert.equal(withLive(rb, { t: 200, p: 9 }).length, 4);
+assert.equal(withLive(rb, { t: 100, p: 9 }).length, 3);
+assert.equal(withLive([], { t: 1, p: 1 }).length, 0);
+const ch = change(sliceRange(big, 100));                                  // 900→1000
+assert.equal(ch.dir, 1); assert.ok(Math.abs(ch.pct - (100 / 900) * 100) < 1e-9);
+assert.deepEqual(RANGES.map((r) => r.id), ["1D", "5D", "1M", "6M", "1A", "live"]);
+const t0 = Date.parse("2026-03-05T14:07:00Z");
+assert.match(fmtAxis(t0, "1D"), /^\d{2}:\d{2}$/);
+assert.match(fmtAxis(t0, "5D"), /\d/); assert.match(fmtAxis(t0, "6M"), /^\p{L}+\.?$/u); assert.match(fmtAxis(t0, "1A"), /26/);
+assert.match(fmtTip(t0, "1M"), /\d{2}:\d{2}/); assert.match(fmtTip(t0, "1A"), /2026/);
+console.log("test-oro historico OK");

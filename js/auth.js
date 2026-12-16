@@ -3,7 +3,7 @@ import { reload, subscribe, unsubscribeAll } from "./data.js";
 import { resetPresence, startPresence, stopPresence } from "./presence.js";
 import { resetApuestas } from "./apuestas.js";
 import { stopBanners } from "./casino-banners.js";
-import { stopOro } from "./oro.js?v=2";
+import { stopOro } from "./oro.js?v=3";
 import { resetJuicios } from "./juicios.js";
 import { selectTab, showSkeletons } from "./shell.js";
 

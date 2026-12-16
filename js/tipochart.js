@@ -52,6 +52,7 @@ function paint() {
   root.querySelectorAll("[data-mode]").forEach((b) => { const on = b.dataset.mode === S.mode; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
   const pick = $("tiposPick"), res = $("tiposRes");
   pick.hidden = S.mode === "tabla";
+  $("tiposDialog").dataset.mode = S.mode;
   const sel = S.mode === "atk" ? [S.atk] : S.def;
   pick.innerHTML = S.mode === "tabla" ? "" : TIPOS.map((t) => `<button type="button" class="tchip t-${t}${sel.includes(t) ? " sel" : ""}" data-pick="${t}" aria-pressed="${sel.includes(t)}">${esc(nom(t))}</button>`).join("");
   if (S.mode === "def") {

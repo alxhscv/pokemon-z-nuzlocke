@@ -19,8 +19,7 @@ export function wireChatbot() {
     <section class="cbot-panel" id="cbotPanel" role="dialog" aria-modal="false" aria-labelledby="cbotName" hidden>
       <header class="cbot-head">${av}<div><b id="cbotName">Enfermera Joy, de guardia</b><small>Apoyo moral Nuzlocke</small></div>
         <button type="button" class="cbot-x" id="cbotClose" aria-label="Cerrar chat">&times;</button></header>
-      <p class="cbot-note">Soy un bot, no un profesional. Las respuestas largas las genera una IA externa (Pollinations); tu mensaje se envía a su servidor. No escribas datos personales. Los mensajes de malestar serio nunca se envían.
-        <label class="cbot-ai"><input type="checkbox" id="cbotAi"> Usar IA</label></p>
+      <p class="cbot-note">Soy un bot, no un profesional. Las respuestas largas las genera una IA externa (Pollinations); tu mensaje se envía a su servidor. No escribas datos personales. Los mensajes de malestar serio nunca se envían.</p>
       <div class="cbot-log" id="cbotLog" role="log" aria-live="polite"></div>
       <div class="cbot-quick" id="cbotQuick"></div>
       <form class="cbot-form" id="cbotForm" autocomplete="off">
@@ -49,9 +48,6 @@ export function wireChatbot() {
     bubble("bot", "¡Hola, entrenador! Soy Joy, la enfermera de guardia. No te curo los Pokémon caídos, pero sí el ánimo. ¿Qué tal vas?");
     quick.innerHTML = RAPIDAS.map((q) => `<button type="button" class="cbot-chip">${esc(q)}</button>`).join("");
   };
-  const aiBox = $("cbotAi");
-  try { aiBox.checked = localStorage.getItem("cbotAi") !== "0"; } catch { aiBox.checked = true; }
-  aiBox.onchange = () => { try { localStorage.setItem("cbotAi", aiBox.checked ? "1" : "0"); } catch {} };
   const hist = [];   // solo en memoria, sin casos serios
   let ctl = null;
   const send = async (txt) => {
@@ -67,7 +63,7 @@ export function wireChatbot() {
       const m = bubble("bot", text); if (grave) m.classList.add("cbot-care");
     };
     // serio (o seguimiento tras un caso serio): solo bot local, nada a la red
-    if (r.grave || st.serious || !aiBox.checked || !canCall(Date.now(), lastAsk)) {
+    if (r.grave || st.serious || !canCall(Date.now(), lastAsk)) {
       const wait = reduce.matches ? 0 : 500 + Math.random() * 400;
       return void setTimeout(() => show(r.text, r.grave), wait);
     }
