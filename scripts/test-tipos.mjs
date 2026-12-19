@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { TIPOS, mult } from "../js/tipos.js";
+import { TIPOS, mult, multEx, HABILIDADES } from "../js/tipos.js";
 
 assert.equal(TIPOS.length, 18);
 assert.equal(mult("agua", ["fuego"]), 2);
@@ -9,4 +9,15 @@ assert.equal(mult("agua", ["fuego", "roca"]), 4);
 assert.equal(mult("fuego", ["agua", "roca"]), 0.25);
 assert.equal(mult("hielo", ["dragon", "volador"]), 4);
 assert.equal(mult("normal", ["fantasma", "roca"]), 0);
+assert.equal(multEx("tierra", ["fuego"], { hab: "levitacion" }), 0);
+assert.equal(multEx("fuego", ["normal"], { hab: "piel-seca" }), 1.25);
+assert.equal(multEx("agua", ["fuego"], { hab: "piel-seca" }), 0);
+assert.equal(multEx("agua", ["fuego"], { hab: "filtro" }), 1.5);
+assert.equal(multEx("agua", ["fuego", "roca"], { hab: "filtro" }), 3);
+assert.equal(multEx("fuego", ["agua"], { hab: "filtro" }), 0.5);
+assert.equal(multEx("hada", ["normal"], { tera: "dragon" }), 2);
+assert.equal(multEx("hada", ["normal"], { tera: "hada" }), 1);
+assert.equal(multEx("veneno", ["normal", "volador"], { tera: "hada" }), 2);
+assert.equal(multEx("hada", ["dragon"], { tera: "xx" }), 2);
+assert.equal(new Set(HABILIDADES.map((h) => h.id)).size, HABILIDADES.length);
 console.log("test-tipos OK");

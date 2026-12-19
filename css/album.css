@@ -31,18 +31,6 @@
 #tiposDialog{width:min(96vw,860px);max-width:860px}
 .tipos-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .tipos-head h3{margin:0}
-.tipos-scroll{overflow:auto;max-height:68vh;max-height:68svh;border:2px solid var(--edge);border-radius:var(--r-sm)}
-.tipos-tbl{border-collapse:separate;border-spacing:0;font-size:.78rem;text-align:center}
-.tipos-tbl th,.tipos-tbl td{width:32px;min-width:32px;height:30px;padding:0;border:1px solid var(--line)}
-.tipos-tbl th{background:var(--tc,var(--edge));color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.7);position:sticky;z-index:2;font-weight:800;text-transform:capitalize}
-.tipos-tbl thead th{top:0}
-.tipos-tbl tbody th{left:0;min-width:78px;padding:0 6px;text-align:left}
-.tipos-tbl thead td{position:sticky;top:0;left:0;z-index:3;background:var(--surface)}
-.tipos-tbl .x2,.tipos-leg .x2{background:#2e9e4f;color:#fff;font-weight:900}
-.tipos-tbl .xh,.tipos-leg .xh{background:#e07a7a;color:#fff;font-weight:900}
-.tipos-tbl .x0,.tipos-leg .x0{background:#222;color:#fff;font-weight:900}
-.tipos-leg{margin:0;font-size:var(--fs-sm)}
-.tipos-leg i{display:inline-block;width:22px;text-align:center;font-style:normal;border-radius:4px;margin:0 4px 0 10px}
 
 /* Shiny en el álbum */
 .al-shn{color:#b8860b;white-space:nowrap}

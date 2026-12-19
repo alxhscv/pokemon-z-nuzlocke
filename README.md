@@ -18,7 +18,8 @@ una **tabla de rutas × jugadores** que muestra **qué capturó cada uno en cada
    luego lo mueves entre ⚔️ Equipo / 📦 Caja / ⚰️ Cementerio con los botones de su tarjeta (está en un
    único estado). La **zona de captura** no se escribe: se pone sola al registrar desde una celda de
    ruta. Llevas tus **medallas** (12, marcadas una a una). En tu **perfil** eliges nombre y un **avatar**.
-4. La app está en **15 pestañas** (rutas, seguimiento, payos, conectados, misiones, cementerio, ranking, casino, álbum, mercado, juicios, ruleta, dex, arena, perfil). En la cabecera, a la izquierda de «Fichar», el botón **«?»** abre la **tabla de tipos 18×18** (`js/tipochart.js`, usa `js/tipos.js`):
+4. La app está en **16 pestañas** (rutas, seguimiento, payos, conectados, misiones, cementerio, ranking, casino, álbum, mercado, juicios, ruleta, dex, arena, tipos, perfil). En la cabecera, a la izquierda de «Fichar», el botón **«?»** abre solo la **tabla básica de tipos 18×18** con leyenda (`js/tipochart.js`, usa `js/tipos.js`; sin modos Defensor/Atacante) y un enlace a la pestaña **Tipos**:
+   - **🧬 Tipos** — (`js/tipostab.js`, inspirada en [pkmn.help](https://www.pkmn.help/defense/solo/)) tres vistas: **Defensa · Solo** (1 o 2 tipos defensores, con **habilidad** y **teratipo** opcionales; el teratipo sustituye a los tipos; agrupa el daño recibido en ×4, ×2, ×1, ×½, ×¼, ×0 con `multEx()` y `HABILIDADES` de `js/tipos.js`), **Ataque** (un tipo atacante contra los 18: ×2, ×1, ×½, ×0) y **Equipo** (hasta 6 miembros de 1-2 tipos: tabla `cover()` de débiles/resisten/inmunes por tipo atacante y `blind()` con los tipos que el equipo no golpea súper eficaz). Se monta al primer uso (`mountTipos`).
    - **🗺️ Rutas** — matriz rutas × jugadores agrupada por zonas (plegables), con estado por casilla (**pendiente / sin encuentro / fallido / capturado**, clic en tu casilla para cambiarlo), progreso por jugador y del grupo, marca de tu siguiente ruta y filtros (pendientes, fallidas, solo mías).
    - **🎒 Seguimiento** — tus Pokémon en Equipo / Caja / Cementerio, con botones para moverlos.
    - **👥 Payos** — todas las cuentas (avatar, medallas visuales, equipo); clic en una abre su perfil.
@@ -90,7 +91,7 @@ Inicio/               # splash.jpeg + splash.wav de la intro
 img/logo.png          # logo original de PayoLocke Z (398×399, 189 KB; no se carga en la web)
 img/logo-128.png      # copia de 128×128 para la barra superior y la pantalla de acceso
 img/favicon-64.png    # copia de 64×64 para el favicon (generadas con Pillow; no es dependencia del proyecto)
-index.html            # una página (incluye la intro/telón inline) (login · app con 15 pestañas: rutas/seguimiento/payos/conectados/misiones/cementerio/ranking/casino/album/mercado/juicios/ruleta/dex/arena/perfil)
+index.html            # una página (incluye la intro/telón inline) (login · app con 16 pestañas: rutas/seguimiento/payos/conectados/misiones/cementerio/ranking/casino/album/mercado/juicios/ruleta/dex/arena/tipos/perfil)
 css/styles.css        # estilos (tokens CSS, tema oscuro por defecto + claro, estética Pokédex)
 css/casino*.css       # estilos del Casino (armazón + piezas comunes `.cg-*` en casino.css, blackjack, slots, ruleta, dados, minas)
 css/gacha-jp.css      # estilos de la pestaña Gacha (diseño japonés)
@@ -99,7 +100,7 @@ css/mercado.css       # estilos de la pestaña Mercado
 css/oro.css           # tarjeta «Oro (XAU/EUR)» del Mercado
 css/chatbot.css       # estilos del chat flotante de Chansey, enfermera de guardia
 css/destino.css       # estilos del botón del destino
-css/tipos.css         # estilos de la tabla de tipos interactiva (tipochart)
+css/tipos.css         # estilos de la tabla de tipos del «?» y de la pestaña Tipos
 js/chatbot.js         # UI del chat flotante «Chansey, enfermera de guardia» (bot local de frases)
 js/chatbot-logic.js   # lógica pura del bot (reglas por palabras clave, aviso 024/112); test: node scripts/test-chatbot.mjs
 js/destino.js         # botón del destino (probabilidad 1/100, mensajes y animación)
@@ -131,10 +132,11 @@ preview/juicios-demo.html  # demo estática de Juicios con datos simulados (?vis
 js/apuestas.js         # pestaña Apuestas deportivas del Casino (eventos, cupón, cuotas en vivo)
 js/casino-banners.js   # banners de parodia de casas de apuestas, solo dentro del Casino
 js/mercado.js         # pestaña Mercado: comprar / vender repetidos / mis anuncios (RPC market_*)
-js/tipochart.js       # tabla de tipos 18×18 (botón «?» de la cabecera; usa tipos.js)
+js/tipochart.js       # tabla básica de tipos 18×18 con leyenda (botón «?» de la cabecera; usa tipos.js; enlaza a la pestaña Tipos)
+js/tipostab.js        # pestaña «Tipos»: Defensa · Solo (habilidad y teratipo), Ataque y Equipo (cover/blind)
 js/info.js         # ventana de información (objeto con icono, habilidad, naturaleza) al pulsar un chip; lee data/info.json
 js/jefes.js        # ventana «Detalles» de un jefe: combates con equipo completo (sprite, tipos, nivel, objeto, habilidad, naturaleza, movimientos); lee data/jefes.json
-js/tipos.js      # tabla de tipos, cobertura de equipo y fórmula de daño (autotest: node js/tipos.js)
+js/tipos.js      # tabla de tipos, `HABILIDADES`/`multEx` (habilidad y teratipo), cobertura de equipo y fórmula de daño (autotest: node js/tipos.js)
 js/calc.js       # calculadora de daño (diálogo de la Pokédex)
 js/casino-gacha-logic.js # `TIERS` y `tierOf` (rarezas cosméticas de las animaciones del Gacha), sin DOM; la prueba es `node scripts/test-gacha.mjs`
 js/pokedex.js    # pestaña «Pokédex»: carga data/dex.json y movimientos (lazy), cuadrícula con filtros, ficha (stats, evolución, movimientos) y «Puede aprender»
@@ -168,7 +170,7 @@ supabase/missions_approval.sql # aprobación del admin: estado pending/approved/
 supabase/missions.sql # misiones: 3 tablas + RLS (la recompensa solo es legible al completar; seguro de re-ejecutar)
 supabase/presence.sql # fichaje: tabla `sessions` + funciones clock_ping/clock_out/presence_summary (seguro de re-ejecutar)
 supabase/admin.sql    # permisos de la cuenta admin + función para borrar usuarios (seguro de re-ejecutar)
-scripts/test-ranking.mjs · test-bj-rules.mjs · test-gacha.mjs · test-chatbot.mjs · test-destino.mjs · test-oro.mjs · test-tipos.mjs  # tests sin dependencias: `node scripts/<archivo>.mjs` (imprimen `ok`); test-gacha prueba `tierOf`, los demás el bot, el destino, el oro y la tabla de tipos
+scripts/test-ranking.mjs · test-bj-rules.mjs · test-gacha.mjs · test-chatbot.mjs · test-destino.mjs · test-oro.mjs · test-tipos.mjs  # tests sin dependencias: `node scripts/<archivo>.mjs` (imprimen `ok`); test-gacha prueba `tierOf`, los demás el bot, el destino, el oro y la tabla de tipos (incluye habilidades y teratipo)
 scripts/build_album_formas.py # genera data/album-formas.json (231 formas) desde PokeAPI
 scripts/gen-tiers-sql.mjs     # genera los arrays por rareza de `_do_pull` (album.sql) y `FORM_IDS` desde `TIERS`
 scripts/build_objetos.py      # genera data/info.json (objetos con icono y descripción, habilidades con descripción) desde Fakedex
@@ -182,7 +184,7 @@ scripts/build_pokemon_json.py  # regenera data/pokemon.json (nombres + tipos `t`
 ---
 
 ## Tabla de tipos interactiva
-Botón «?» → diálogo con modos **Tabla** (clic en un tipo atacante/defensor resalta su fila/columna y atenúa el resto), **Defensor** (1 o 2 tipos; lista de lo que le hace ×4, ×2, ×1, ×½, ×¼, ×0) y **Atacante** (a qué pega fuerte, débil o nada). Todo sale de `mult()` de `js/tipos.js` (datos verificados contra la tabla oficial de 18 tipos). El diálogo ocupa casi toda la ventana (hasta 1100 px de ancho y 96 vh) y la matriz se escala con `--c` (mínimo entre ancho y alto disponibles), así que no hace falta scroll en ningún modo; en Defensor/Atacante el diálogo ocupa 98 vh, se oculta la matriz y los resultados (×4…×0) se reparten en un grid de 3 columnas (2 en móvil) sin scroll. En móvil (≤600 px) las cabeceras de fila se abrevian a 3 letras y se abre por defecto en **Defensor**. Estilos en `css/tipos.css`; test: `node scripts/test-tipos.mjs`.
+Hay dos sitios. El botón **«?»** de la cabecera abre un diálogo con solo la **tabla 18×18** (`js/tipochart.js`: filas atacante, columnas defensor, celdas ×2 / ½ / 0, vacío = normal; leyenda debajo y enlace a la pestaña Tipos; en móvil las cabeceras se abrevian a 3 letras). La pestaña **Tipos** (`js/tipostab.js`) trae **Defensa · Solo** (1-2 tipos, habilidad y teratipo con `multEx()`/`HABILIDADES`), **Ataque** y **Equipo** (`cover()`/`blind()`), inspirada en pkmn.help. Todo sale de `mult()` de `js/tipos.js` (datos verificados contra la tabla oficial de 18 tipos). Estilos en `css/tipos.css`; test: `node scripts/test-tipos.mjs` (cubre habilidades y teratipo).
 
 ## Estilo
 
@@ -366,6 +368,7 @@ Tarjeta al pie de Perfil: 1 % de cerrar la web (`window.close()`; si el navegado
 
 ## Registro de arreglos
 
+- **Pestaña Tipos y «?» simplificado:** nueva pestaña **Tipos** (16 pestañas; `js/tipostab.js`, inspirada en pkmn.help) con Defensa · Solo (1-2 tipos, habilidad y teratipo vía `HABILIDADES`/`multEx` de `js/tipos.js`), Ataque y Equipo (`cover`/`blind`). El botón «?» de la cabecera pasa a abrir solo la tabla básica 18×18 con leyenda (se quitan los modos Defensor/Atacante) y enlaza a la nueva pestaña. `scripts/test-tipos.mjs` cubre habilidades y teratipo. Sin probar en navegador.
 - **Juicios: sprites locales y documentación:** los sprites de `img/juicios/` se prueban en orden webp, gif, png, en caja 4:3 `object-fit: cover`; poses `BAD` ignoradas (usan `idle`; incluye `phoenix/slam`); el recuadro y el centro del cuerpo de cada pose salen de `scripts/build_juicios_sprite_box.py` -> `data/juicios-sprite-box.json` (centra por el torso, no por un brazo extendido); `LEEME.md` y la demo documentadas (`img/juicios/descargar-consola.js` baja los sprites en local).
 - **Juicios, Apuestas deportivas y banners (diciembre 2026):** pestaña **⚖️ Juicios** estilo Ace Attorney con chat en vivo (propuesta con 2 aprobaciones, un juicio abierto a la vez, roles, objeciones, pruebas, veredicto; rediseño con sala pixel-art, bustos SVG y splash ¡PROTESTO!; demo estática en `preview/juicios-demo.html`, necesita servidor local por los módulos ES), subpestaña **Apuestas deportivas** del Casino (parimutuel con Fichas reales) y **banners de casas de apuestas de parodia** solo dentro del Casino (botón superior "Ocultar/Mostrar anuncios" que los desactiva todos; se guarda en localStorage, clave `pz_casino_ads_off`). Juicios: lobby y formulario tematizados como menús Ace Attorney (paneles marino/dorado con borde pixel, cabecera «Actas del tribunal · Court Records», expedientes de bordes duros, botones con bisel), tipografía pixel (Silkscreen/Pixelify Sans, ya cargadas por la web) solo dentro de `.jz`, e icono de pestaña en pixel art SVG (balanza) en lugar del emoji. Juicios retematizado Ace Attorney (splashes ¡PROTESTO! / ¡ESPERA! / ¡TOMA ESTO!, veredicto "No culpable"). `supabase/apuestas.sql` y `supabase/juicios.sql` ya aplicados en el Supabase del proyecto (re-ejecutables; en otro proyecto, ejecutarlos). La interfaz se revisó con capturas de Chrome headless sobre la demo, pero no contra Supabase real: si algo falla, empezar por `js/juicios.js` y `js/apuestas.js`.
 - **Shiny, garantía, duplicados y Mercado:** cada tirada tiene 1/64 de shiny (`SHINY_ODDS`); el Álbum marca con ★ dorada, sprite shiny y filtro «Shiny ★» (`album.shiny_cnt`). Garantía 保証: tras 30 tiradas (`PITY`) sin Legendario/Mítico, la siguiente es Legendario+ (`gacha_pity`; pool copiado en `album.sql`, regenerar si cambia `TIERS`). Nueva pestaña **Mercado** (15 pestañas con Juicios; `market`, `market_list/cancel/buy`, `js/mercado.js`, `css/mercado.css`) para vender repetidos por Fichas. Animación del Gacha mejorada con secuencia shiny 色違い y sello 保証発動. `supabase/album.sql` v2 ya aplicado en el Supabase del proyecto; en otro proyecto, ejecutarlo entero.
@@ -415,7 +418,7 @@ Tarjeta al pie de Perfil: 1 % de cerrar la web (`window.close()`; si el navegado
 ## Pendiente (última sesión)
 
 - **Chatbot con IA — falta la clave de Gemini.** La Edge Function `chat` ya está desplegada en Supabase (código en `supabase/functions/chat/index.ts`, cliente `js/chatbot-ai.js`), pero sin clave el chat responde solo con el bot de reglas. Para activarla: crear la clave en https://aistudio.google.com/apikey y añadirla en Supabase → Edge Functions → Secrets como `GEMINI_API_KEY` (la herramienta no pudo guardarla: «Storing keys is paused»). Luego recargar con Ctrl+F5 y probar el chat; si no responde, mirar los logs de la función.
-- **Sin probar en navegador:** tarjeta del oro (rangos 1D–1A, euros, PAX Gold vía CoinGecko), tabla de tipos sin scroll (Defensor/Atacante a 1366×768 y 375 px), checkboxes unificados, botón del destino y la llamada real a Gemini.
+- **Sin probar en navegador:** tarjeta del oro (rangos 1D–1A, euros, PAX Gold vía CoinGecko), tabla de tipos sin scroll, checkboxes unificados, botón del destino y la llamada real a Gemini. **La pestaña Tipos (`js/tipostab.js`) y el nuevo botón «?» (solo tabla básica) no se han visto en navegador** (solo `node --check` y `node scripts/test-tipos.mjs`).
 
 ## Combates importantes de Pokémon Z
 

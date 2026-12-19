@@ -1,51 +1,56 @@
-/* Tabla de tipos interactiva (js/tipochart.js) */
-.tipos-modes,.tipos-pick{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.tchip{display:inline-block;padding:2px 10px;margin:2px;border-radius:var(--r-pill,999px);background:var(--tc,var(--edge));color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.7);font:inherit;font-size:.8rem;font-weight:800;text-transform:capitalize;border:2px solid transparent}
-button.tchip{cursor:pointer;min-height:32px;opacity:.75}
-button.tchip.sel{opacity:1;border-color:var(--title,#fff);box-shadow:0 0 0 2px var(--edge)}
+/* Tabla de tipos del diálogo (js/tipochart.js) y pestaña Tipos (js/tipostab.js) */
+.tipos-scroll{overflow:auto;max-height:68vh;max-height:68svh;border:2px solid var(--edge);border-radius:var(--r-sm)}
+.tipos-tbl{border-collapse:separate;border-spacing:0;font-size:.78rem;text-align:center}
+.tipos-tbl th,.tipos-tbl td{width:32px;min-width:32px;height:30px;padding:0;border:1px solid var(--line)}
+.tipos-tbl th{background:var(--tc,var(--edge));color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.7);position:sticky;z-index:2;font-weight:800;text-transform:capitalize}
+.tipos-tbl thead th{top:0}
+.tipos-tbl tbody th{left:0;min-width:78px;padding:0 6px;text-align:left}
+.tipos-tbl thead td{position:sticky;top:0;left:0;z-index:3;background:var(--surface)}
+.tipos-tbl .x2,.tipos-leg .x2{background:#2e9e4f;color:#fff;font-weight:900}
+.tipos-tbl .xh,.tipos-leg .xh{background:#e07a7a;color:#fff;font-weight:900}
+.tipos-tbl .x0,.tipos-leg .x0{background:#222;color:#fff;font-weight:900}
+.tipos-leg{margin:0;font-size:var(--fs-sm)}
+.tipos-leg i{display:inline-block;width:22px;text-align:center;font-style:normal;border-radius:4px;margin:0 4px 0 10px}
+#tiposDialog .tchip,#tiposRoot .tchip{display:inline-block;padding:2px 10px;margin:2px;border-radius:var(--r-pill,999px);background:var(--tc,var(--edge));color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.7);font:inherit;font-size:.9rem;font-weight:800;text-transform:capitalize;border:2px solid transparent}
+#tiposRoot button.tchip{cursor:pointer;min-height:32px;opacity:.75}
+#tiposRoot button.tchip.sel{opacity:1;border-color:var(--title,#fff);box-shadow:0 0 0 2px var(--edge)}
 .tr-row{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin:4px 0}
 .tr-m{min-width:42px;font-weight:900}
-.tr-m.m4,.tr-m.m2{color:#2e9e4f}.tr-m.m05,.tr-m.m025{color:#e07a7a}.tr-m.m0{color:var(--muted)}
-.tipos-res{margin:4px 0}
-.tt-h{all:unset;box-sizing:border-box;display:block;width:100%;height:100%;min-height:30px;cursor:pointer;font-weight:800;text-transform:capitalize;text-align:inherit;padding:0 6px}
-.tt-h:focus-visible{outline:3px solid var(--focus,#fff);outline-offset:-3px}
-.tipos-tbl.hl td,.tipos-tbl.hl th{opacity:.35}
-.tipos-tbl.hl tr.on>*,.tipos-tbl.hl [data-c].on{opacity:1}
-.tipos-tbl.hl thead td{opacity:1}
-.tipos-tbl [aria-pressed="true"]{text-decoration:underline}
-@media (prefers-reduced-motion:no-preference){.tipos-tbl td,.tipos-tbl th{transition:opacity .15s}}
-/* Grande y sin scroll: el diálogo ocupa casi toda la ventana y la matriz se escala (--c) al ancho Y al alto disponibles */
+.tr-m.up{color:#2e9e4f}.tr-m.dn{color:#e07a7a}.tr-m.m0{color:var(--muted)}
+/* Diálogo: matriz grande sin scroll, escalada (--c) al ancho Y al alto disponibles */
 #tiposDialog{width:min(96vw,1100px);max-width:96vw;max-height:98vh;max-height:98dvh;overflow:auto}
 #tiposDialog[open]{display:flex;flex-direction:column}
-#tiposDialog[data-mode=def],#tiposDialog[data-mode=atk]{height:98vh;height:98dvh}
 #tiposDialog .tiposdlg{display:flex;flex-direction:column;gap:2px;flex:1;min-height:0;padding:8px 12px}
 #tiposBody{display:flex;flex-direction:column;flex:1;min-height:0}
-/* Defensor/Atacante: la matriz y la leyenda se ocultan, los resultados usan todo el alto */
-#tiposDialog[data-mode=def] :is(.tipos-scroll,.tipos-leg,.tiposdlg>p.muted),#tiposDialog[data-mode=atk] :is(.tipos-scroll,.tipos-leg,.tiposdlg>p.muted){display:none}
-#tiposDialog .tiposdlg>p.muted{margin:2px 0}
+#tiposDialog .tiposdlg>p.muted,#tiposDialog .tipos-more{margin:2px 0}
 #tiposDialog .tipos-scroll{overflow:visible;max-height:none;border:0;display:flex;justify-content:center}
 .tipos-tbl{--rh:96px;--c:clamp(14px,min((min(96vw,1100px) - 48px - var(--rh))/18,(100vh - 270px)/19),56px);table-layout:fixed;font-size:clamp(.6rem,calc(var(--c)*.42),1rem)}
 #tiposDialog .tipos-tbl th,#tiposDialog .tipos-tbl td{width:var(--c);min-width:0;height:var(--c);overflow:hidden}
-#tiposDialog .tipos-tbl tbody th,#tiposDialog .tipos-tbl thead td:first-child{width:var(--rh);min-width:0;font-size:max(.62rem,min(.9rem,calc(var(--c)*.42)))}
-#tiposDialog .tipos-tbl thead th .tt-h{padding:0;text-align:center}
-.tt-h .s{display:none}
-.tipos-res{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 14px;align-content:start;align-items:start}
-.tipos-res:empty{display:none}
-.tipos-res>p{grid-column:1/-1;margin:2px 0}
-.tipos-res .tr-row{margin:0;gap:0}
-.tr-m{flex-basis:100%;min-width:0;font-size:.85rem;line-height:1.2}
-.tipos-res .tchip{font-size:.78rem;padding:0 7px;margin:1px}
-.tchip{font-size:.9rem}
-.tipos-pick{gap:0;margin:2px 0}
-.tipos-pick .tchip{font-size:.8rem;padding:1px 8px;min-height:28px}
-.tipos-modes{margin:4px 0}
+#tiposDialog .tipos-tbl tbody th,#tiposDialog .tipos-tbl thead td:first-child{width:var(--rh);min-width:0;font-size:max(.62rem,min(.9rem,calc(var(--c)*.42)));text-transform:capitalize}
+#tiposDialog .tipos-tbl thead th{text-align:center;text-transform:capitalize}
+.tipos-tbl .s{display:none}
 #tiposDialog .tipos-leg{margin-top:6px;font-size:.95rem}
 @media (max-width:600px){
   .tipos-tbl{--rh:34px;--c:clamp(13px,min((96vw - 40px - var(--rh))/18,(100vh - 290px)/19),30px)}
-  .tt-h .f{display:none}.tt-h .s{display:inline}
-  .tchip{font-size:.78rem;padding:2px 7px}
-  .tipos-pick .tchip{font-size:.72rem;padding:1px 6px;min-height:26px}
-  .tipos-res{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px}
+  .tipos-tbl .f{display:none}.tipos-tbl .s{display:inline}
+  #tiposDialog .tchip,#tiposRoot .tchip{font-size:.78rem;padding:2px 7px}
   #tiposDialog .tiposdlg{padding:6px 8px}
   #tiposDialog .tipos-leg{font-size:.8rem}
 }
+
+/* Pestaña Tipos */
+.tt-subs,.tt-pick,.tt-opts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}
+.tt-pick{gap:0}
+.tt-opts label{display:flex;gap:6px;align-items:center}
+.tt-opts select{min-height:36px;max-width:100%}
+.tt-res{margin:8px 0}
+.tt-res .tr-row{gap:0}
+.tt-team{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:8px 0}
+.tt-mem{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.tt-mem select{min-height:34px;flex:1;min-width:0}
+.tt-cov{border-collapse:collapse;width:100%;max-width:560px}
+.tt-cov th,.tt-cov td{padding:3px 8px;text-align:center}
+.tt-cov th:first-child{text-align:left}
+.tt-cov .bad,.tt-note.bad{color:#e07a7a;font-weight:900}
+.tt-cov .ok,.tt-note.ok{color:#2e9e4f;font-weight:900}
+@media (max-width:600px){.tt-team{grid-template-columns:1fr}.tt-cov th,.tt-cov td{padding:2px 4px}}

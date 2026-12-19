@@ -24,10 +24,10 @@
   <link rel="stylesheet" href="css/casino.css?v=11" />
   <link rel="stylesheet" href="css/casino-gacha.css?v=6" />
   <link rel="stylesheet" href="css/gacha-jp.css?v=5" />
-  <link rel="stylesheet" href="css/album.css?v=4" />
+  <link rel="stylesheet" href="css/album.css?v=5" />
   <link rel="stylesheet" href="css/mercado.css?v=1" />
   <link rel="stylesheet" href="css/oro.css?v=3" />
-  <link rel="stylesheet" href="css/tipos.css?v=3" />
+  <link rel="stylesheet" href="css/tipos.css?v=5" />
   <link rel="stylesheet" href="css/casino-bj.css?v=1" />
   <link rel="stylesheet" href="css/casino-slots.css?v=7" />
   <link rel="stylesheet" href="css/casino-ruleta.css?v=1" />
@@ -218,6 +218,10 @@
           <img class="ticon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/rare-candy.png" alt="" width="30" height="30" onerror="this.style.visibility='hidden'">
           <span>Pokédex</span>
         </button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="tipos">
+          <img class="ticon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/black-glasses.png" alt="" width="30" height="30" onerror="this.style.visibility='hidden'">
+          <span>Tipos</span>
+        </button>
         <button class="tab" role="tab" aria-selected="false" data-tab="arena">
           <img class="ticon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/choice-band.png" alt="" width="30" height="30" onerror="this.style.visibility='hidden'">
           <span>Arena</span>
@@ -364,7 +368,13 @@
         <p class="dex-empty" id="pdEmpty" hidden>Ningún Pokémon coincide.</p>
       </div>
 
-      <!-- Perfil -->
+      <!-- Tipos -->
+      <div class="panel" id="panel-tipos" role="tabpanel" aria-label="Tipos" tabindex="0">
+        <header class="panel-head"><h2>Tipos</h2><p class="muted">Calculador de tipos: defensa (con habilidad y teratipo), ataque y cobertura de equipo.</p></header>
+        <div id="tiposRoot"></div>
+      </div>
+
+      <!-- Arena -->
       <div class="panel" id="panel-arena" role="tabpanel" aria-label="Arena" tabindex="0">
         <header class="panel-head"><h2>Arena</h2><p class="muted">Combates Pokémon Z con Showdown. <a href="https://pokemonz-showdown.pages.dev/" target="_blank" rel="noopener">Abrir en pestaña nueva</a></p></header>
         <iframe id="arenaFrame" class="arena-frame" title="Arena Pokémon Z Showdown" data-src="https://pokemonz-showdown.pages.dev/" allow="fullscreen; clipboard-write" referrerpolicy="no-referrer"></iframe>
@@ -571,6 +581,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=76"></script>
+  <script type="module" src="js/app.js?v=78"></script>
 </body>
 </html>

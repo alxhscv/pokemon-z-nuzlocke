@@ -8,6 +8,7 @@ import { startBanners, stopBanners } from "./casino-banners.js";
 import { mountJuicios, stopJuicios } from "./juicios.js";
 import { mountRuletaLocke, stopRuletaLocke } from "./ruleta-locke.js";
 import { loadDex } from "./pokedex.js";
+import { mountTipos } from "./tipostab.js?v=2";
 import { $, toast } from "./core.js";
 
 // pestañas
@@ -25,6 +26,7 @@ export function selectTab(name) {
   if (name === "ranking") renderRanking();
   if (name === "arena") { const f = $("arenaFrame"); if (!f.src) f.src = f.dataset.src; } // carga perezosa
   if (name === "dex") loadDex();
+  if (name === "tipos") mountTipos();
   if (name === "casino") { initCasino(); startBanners($("panel-casino")); } else { stopBanners(); stopCasino(); }   // los banners (broma) solo viven dentro del Casino
   if (name === "juicios") mountJuicios($("juiciosRoot")); else stopJuicios();
   if (name === "ruleta") mountRuletaLocke($("ruletaRoot")); else stopRuletaLocke();
