@@ -8,7 +8,7 @@ import { startBanners, stopBanners } from "./casino-banners.js";
 import { mountJuicios, stopJuicios } from "./juicios.js";
 import { mountRuletaLocke, stopRuletaLocke } from "./ruleta-locke.js";
 import { loadDex } from "./pokedex.js";
-import { mountTipos } from "./tipostab.js?v=2";
+import { mountTipos } from "./tipostab.js?v=3";
 import { $, toast } from "./core.js";
 
 // pestañas
