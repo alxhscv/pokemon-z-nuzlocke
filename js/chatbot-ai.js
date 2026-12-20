@@ -13,7 +13,13 @@ export function buildMessages(historial) {
   const h = (Array.isArray(historial) ? historial : [])
     .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
     .slice(-MAX_TURNS).map((m) => ({ role: m.role, content: m.content.slice(0, 300) }));
-  return [{ role: "system", content: SISTEMA }, ...h];
+  // Gemini exige empezar por user y alternar roles: se descartan los modelos iniciales y se fusionan los seguidos
+  const t = [];
+  for (const m of h) {
+    if (!t.length && m.role !== "user") continue;
+    if (t.at(-1)?.role === m.role) t.at(-1).content += "\n" + m.content; else t.push({ ...m });
+  }
+  return [{ role: "system", content: SISTEMA }, ...t];
 }
 
 // Devuelve texto limpio o null si vacío / con URLs / formato raro.
@@ -26,8 +32,20 @@ export function parseAIResponse(data) {
   return s;
 }
 
+export const RETRY_DOWN_MS = 60000;   // tras un fallo del servidor no se reintenta antes
+export const aiAvailable = (now, downAt) => !downAt || now - downAt >= RETRY_DOWN_MS;
+export const msUntilCall = (now, last) => (last ? Math.max(0, COOLDOWN_MS - (now - last)) : 0);
+// "rate" (429 o cadencia: no es caída), "down" (HTTP de error: 503/502/504...), "net" (red/timeout), "bad" (respuesta inservible)
+export function errKind(e) {
+  if (e?.status === 429 || e?.message === "cadencia") return "rate";
+  if (e?.status >= 400) return "down";
+  if (e?.name === "AbortError" || e instanceof TypeError) return "net";
+  return "bad";
+}
+
 let lastCall = 0;
-// Lanza si falla; la UI cae al bot de reglas. `signal` opcional (cierre del panel).
+export const msUntilNext = (now = Date.now()) => msUntilCall(now, lastCall);
+// Lanza si falla (con .status si fue HTTP); la UI cae al bot de reglas. `signal` opcional (cierre del panel).
 export async function askAI(historial, { signal, now = Date.now() } = {}) {
   if (!canCall(now, lastCall)) throw new Error("cadencia");
   lastCall = now;
@@ -35,7 +53,7 @@ export async function askAI(historial, { signal, now = Date.now() } = {}) {
   signal?.addEventListener("abort", () => ctl.abort(), { once: true });
   try {
     const r = await fetch(URL_AI, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY }, body: JSON.stringify({ messages: buildMessages(historial) }), signal: ctl.signal });
-    if (!r.ok) throw new Error("http " + r.status);
+    if (!r.ok) throw Object.assign(new Error("http " + r.status), { status: r.status });
     const out = parseAIResponse(await r.json());
     if (!out) throw new Error("respuesta no válida");
     return out;

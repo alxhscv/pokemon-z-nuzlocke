@@ -50,7 +50,7 @@ for (const t of ["", "   ", null, undefined, 42, {}, [], "😀😀", "\u0000", "
 }
 assert.ok(reply("hola", null, () => 5).text);
 // IA (sin red)
-import { buildMessages, parseAIResponse, canCall, COOLDOWN_MS } from "../js/chatbot-ai.js";
+import { buildMessages, parseAIResponse, canCall, COOLDOWN_MS, aiAvailable, RETRY_DOWN_MS, msUntilCall, errKind } from "../js/chatbot-ai.js";
 const hh = Array.from({ length: 20 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: "m" + i }));
 const bm = buildMessages([...hh, { role: "system", content: "x" }, null]);
 assert.equal(bm[0].role, "system"); assert.equal(bm.length, 7); assert.equal(bm.at(-1).content, "m19");
@@ -61,4 +61,17 @@ for (const bad of ["", "   ", "mira https://x.com", "entra en www.malo.es", "ve 
 assert.equal(parseAIResponse(null), null); assert.equal(parseAIResponse({}), null);
 assert.ok(ok("Frase corta. ".repeat(100)).length <= 500);
 assert.ok(canCall(1e6, 0)); assert.ok(!canCall(1000 + COOLDOWN_MS - 1, 1000)); assert.ok(canCall(1000 + COOLDOWN_MS, 1000));
+// estado de la IA y errores
+assert.ok(aiAvailable(5, 0)); assert.ok(!aiAvailable(1000 + RETRY_DOWN_MS - 1, 1000)); assert.ok(aiAvailable(1000 + RETRY_DOWN_MS, 1000));
+assert.equal(msUntilCall(5, 0), 0); assert.equal(msUntilCall(1000, 500), COOLDOWN_MS - 500); assert.equal(msUntilCall(1e6, 500), 0);
+for (const s of [502, 503, 504, 401]) assert.equal(errKind({ status: s }), "down", String(s));
+assert.equal(errKind({ status: 429 }), "rate");
+assert.equal(errKind(new TypeError("fetch")), "net"); assert.equal(errKind({ name: "AbortError" }), "net");
+assert.equal(errKind(new Error("respuesta no válida")), "bad");
 console.log("chatbot OK");
+// buildMessages: empieza por user y alterna
+const al = (a) => buildMessages(a).slice(1).map((m) => m.role[0] + m.content).join("|");
+assert.equal(al([{ role: "assistant", content: "a" }, { role: "user", content: "b" }]), "ub");
+assert.equal(al([{ role: "user", content: "a" }, { role: "user", content: "b" }, { role: "assistant", content: "c" }, { role: "user", content: "d" }]), "ua\nb|ac|ud");
+assert.equal(errKind(new Error("cadencia")), "rate");
+console.log("ok buildMessages");

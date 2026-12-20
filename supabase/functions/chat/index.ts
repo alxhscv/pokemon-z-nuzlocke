@@ -1,6 +1,6 @@
 // Proxy del chatbot (Enfermera Joy) hacia Google Gemini. La clave vive en el secreto GEMINI_API_KEY.
 const ORIGINS = ["https://alxhscv.github.io", "http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:5500", "http://127.0.0.1:5500"];
-const MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
+const MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite";
 const SISTEMA = "Eres la Enfermera Joy, de guardia en una web de Pokémon Nuzlocke. Responde siempre en español, cercana y con humor, con referencias a Pokémon y al Nuzlocke. Máximo 2-3 frases cortas. No des consejos médicos ni psicológicos y no finjas ser una profesional: eres un bot de apoyo moral. No incluyas enlaces.";
 const hits = new Map<string, number[]>();
 
@@ -31,9 +31,16 @@ Deno.serve(async (req) => {
 
   let body: { messages?: { role?: string; content?: string }[] };
   try { body = await req.json(); } catch { return json({ error: "json" }, 400, o); }
-  const turns = (Array.isArray(body.messages) ? body.messages : [])
+  const raw = (Array.isArray(body.messages) ? body.messages : [])
     .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
     .slice(-6).map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content!.slice(0, 300) }] }));
+  // Gemini exige empezar por user y alternar: se quitan los model iniciales y se fusionan los seguidos
+  const turns: { role: string; parts: { text: string }[] }[] = [];
+  for (const m of raw) {
+    if (!turns.length && m.role !== "user") continue;
+    const last = turns[turns.length - 1];
+    if (last?.role === m.role) last.parts[0].text += "\n" + m.parts[0].text; else turns.push(m);
+  }
   if (!turns.length || turns[turns.length - 1].role !== "user") return json({ error: "empty" }, 400, o);
 
   try {
@@ -43,7 +50,7 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SISTEMA }] },
         contents: turns,
-        generationConfig: { maxOutputTokens: 300, temperature: 0.9, thinkingConfig: { thinkingBudget: 0 } },
+        generationConfig: { maxOutputTokens: 300, temperature: 0.9 },
       }),
       signal: AbortSignal.timeout(12000),
     });
