@@ -20,8 +20,9 @@ export function wireChatbot() {
     <section class="cbot-panel" id="cbotPanel" role="dialog" aria-modal="false" aria-labelledby="cbotName" hidden>
       <header class="cbot-head">${av}<div><b id="cbotName">Enfermera Joy, de guardia</b><small id="cbotAI" class="cbot-ai" role="status">IA: se comprueba al escribir</small></div>
         <button type="button" class="cbot-new" id="cbotNew" title="Borrar la conversación y empezar de nuevo">Nueva</button>
+        <button type="button" class="cbot-info" id="cbotInfo" aria-expanded="false" aria-controls="cbotNote" aria-label="Información sobre privacidad" title="Información sobre privacidad">i</button>
         <button type="button" class="cbot-x" id="cbotClose" aria-label="Cerrar chat">&times;</button></header>
-      <p class="cbot-note">Soy un bot, no un profesional. Las respuestas largas las genera una IA externa (Google Gemini); tu mensaje se envía a su servidor. No escribas datos personales. Los mensajes de malestar serio nunca se envían.</p>
+      <p class="cbot-note" id="cbotNote" hidden>Soy un bot, no un profesional. Las respuestas las genera una IA externa (Google Gemini); tu mensaje se envía a su servidor. No escribas datos personales. Los mensajes de malestar serio nunca se envían.</p>
       <div class="cbot-log" id="cbotLog" role="log" aria-live="polite"></div>
       <div class="cbot-quick" id="cbotQuick"></div>
       <form class="cbot-form" id="cbotForm" autocomplete="off">
@@ -129,6 +130,7 @@ export function wireChatbot() {
   fab.onclick = () => setOpen(panel.hidden);
   $("cbotClose").onclick = () => setOpen(false);
   $("cbotNew").onclick = reset;
+  $("cbotInfo").onclick = (e) => { const n = $("cbotNote"); n.hidden = !n.hidden; e.currentTarget.setAttribute("aria-expanded", String(!n.hidden)); };
   $("cbotForm").onsubmit = (e) => { e.preventDefault(); send(input.value); };
   input.addEventListener("input", updCount);
   quick.onclick = (e) => { const b = e.target.closest(".cbot-chip:not(.cbot-retry)"); if (b) send(b.textContent); };

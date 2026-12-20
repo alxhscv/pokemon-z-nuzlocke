@@ -12,6 +12,9 @@ body:has(.cb-pop) .cbot-fab{display:none}
 .cbot-head div{flex:1;display:flex;flex-direction:column;line-height:1.2}
 .cbot-head small{opacity:.8}
 .cbot-x{width:var(--tap);height:var(--tap);border:0;background:transparent;color:inherit;font-size:1.6rem;cursor:pointer}
+.cbot-note[hidden]{display:none}
+.cbot-info{width:28px;height:28px;flex:none;border:1px solid currentColor;border-radius:50%;background:transparent;color:inherit;font:italic 700 .9rem Georgia,serif;cursor:pointer}
+.cbot-info:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .cbot-note{margin:0;padding:6px 10px;font-size:var(--fs-xs);color:var(--muted);background:var(--surface2);border-bottom:1px solid var(--line)}
 .cbot-log{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
 .cbot-m{max-width:85%;padding:8px 10px;border-radius:var(--r-lg);font-size:var(--fs-sm);line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;animation:cbotIn .2s var(--ease)}
