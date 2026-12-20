@@ -1,7 +1,7 @@
 // UI del chatbot de apoyo moral (Enfermera Joy). IA (Gemini) con caída a un bot de frases local; nada se guarda.
 import { esc } from "./core.js";
 import { reply, estadoInicial } from "./chatbot-logic.js?v=4";
-import { askAI, aiAvailable, msUntilNext, errKind } from "./chatbot-ai.js?v=4";
+import { askAI, aiAvailable, msUntilNext, errKind } from "./chatbot-ai.js?v=6";
 
 const SPRITE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/113.png";   // Chansey
 const RAPIDAS = ["Se me ha muerto un Pokémon", "Un jefe me ha ganado", "Estoy de mala racha capturando"];

@@ -14,7 +14,7 @@ body:has(.cb-pop) .cbot-fab{display:none}
 .cbot-x{width:var(--tap);height:var(--tap);border:0;background:transparent;color:inherit;font-size:1.6rem;cursor:pointer}
 .cbot-note{margin:0;padding:6px 10px;font-size:var(--fs-xs);color:var(--muted);background:var(--surface2);border-bottom:1px solid var(--line)}
 .cbot-log{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
-.cbot-m{max-width:85%;padding:8px 10px;border-radius:var(--r-lg);font-size:var(--fs-sm);line-height:1.4;overflow-wrap:anywhere;animation:cbotIn .2s var(--ease)}
+.cbot-m{max-width:85%;padding:8px 10px;border-radius:var(--r-lg);font-size:var(--fs-sm);line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;animation:cbotIn .2s var(--ease)}
 .cbot-bot{align-self:flex-start;background:var(--surface2);border:1px solid var(--line)}
 .cbot-user{align-self:flex-end;background:var(--accent);color:#fff}
 .cbot-care{border:2px solid var(--ok);background:var(--surface)}

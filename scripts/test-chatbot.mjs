@@ -56,10 +56,13 @@ const bm = buildMessages([...hh, { role: "system", content: "x" }, null]);
 assert.equal(bm[0].role, "system"); assert.equal(bm.length, 7); assert.equal(bm.at(-1).content, "m19");
 assert.equal(buildMessages(undefined).length, 1);
 const ok = (c) => parseAIResponse({ choices: [{ message: { content: c } }] });
-assert.equal(ok("  Hola\n entrenador. "), "Hola entrenador.");
-for (const bad of ["", "   ", "mira https://x.com", "entra en www.malo.es", "ve a pagina.com ya", null, 5]) assert.equal(ok(bad), null, String(bad));
+assert.equal(ok("  Hola\n entrenador. "), "Hola\nentrenador.");
+for (const bad of ["", "   ", "mira https://x.com", "entra en www.malo.es", null, 5]) assert.equal(ok(bad), null, String(bad));
+assert.equal(ok("usa node.js o main.es"), "usa node.js o main.es");   // dominios sueltos: texto normal
+assert.equal(ok("Esto es **negrita** y *cursiva*."), "Esto es negrita y cursiva.");
+assert.equal(ok("Pasos:\n* uno\n* dos"), "Pasos:\n• uno\n• dos");
 assert.equal(parseAIResponse(null), null); assert.equal(parseAIResponse({}), null);
-assert.ok(ok("Frase corta. ".repeat(100)).length <= 500);
+assert.ok(ok("Frase corta. ".repeat(100)).length <= 1500);
 assert.ok(canCall(1e6, 0)); assert.ok(!canCall(1000 + COOLDOWN_MS - 1, 1000)); assert.ok(canCall(1000 + COOLDOWN_MS, 1000));
 // estado de la IA y errores
 assert.ok(aiAvailable(5, 0)); assert.ok(!aiAvailable(1000 + RETRY_DOWN_MS - 1, 1000)); assert.ok(aiAvailable(1000 + RETRY_DOWN_MS, 1000));
