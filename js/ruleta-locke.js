@@ -71,12 +71,10 @@ function build() {
       <div class="rl-wheelbox" id="rlBox">
         <div class="rl-rim" aria-hidden="true">${Array.from({ length: 48 }, (_, i) => `<span style="--i:${i}"></span>`).join("")}</div>
         <canvas id="rlWheel" class="rl-wheel" width="1500" height="1500" aria-hidden="true"></canvas>
-        <div class="rl-gloss" aria-hidden="true"></div>
         <div class="rl-ptr" id="rlPtr" aria-hidden="true"></div>
-        <div class="rl-hub" aria-hidden="true">Z</div>
+        <button type="button" class="rl-hub" id="rlSpin" aria-label="Girar la ruleta (gasta 1 ticket)"><img src="${new URL("../img/logo-128.png", import.meta.url).href}" alt="" draggable="false"><span class="rl-tap" aria-hidden="true">¡PULSA!</span></button>
       </div>
-      <button type="button" class="btn primary rl-spin" id="rlSpin">🎡 GIRAR · 1 🎟</button>
-      <p id="rlLive" class="rl-live muted" role="status" aria-live="polite">Pulsa Girar para obtener un drop.</p>
+      <p id="rlLive" class="rl-sr" role="status" aria-live="polite"></p>
     </section>
     <section class="rl-box rl-all" aria-label="Todos los drops posibles">
       <h3>📖 Todos los drops posibles <small class="muted">(${cat.drops.length}) · el porcentaje es la probabilidad de cada uno</small></h3>
@@ -110,9 +108,10 @@ function drawer(w) {
 function tkUi() {
   const chip = q("rlTk"), btn = q("rlSpin"); if (!chip || !btn) return;
   chip.innerHTML = APP.user ? `🎟 <b>${S.tk ?? "…"}</b> tickets` : "Inicia sesión para usar tickets";
-  btn.disabled = S.spinning || !(S.tk > 0);
-  if (!S.spinning && !(S.tk > 0)) say(!APP.user ? "Inicia sesión para usar tickets." : S.tk === null ? "Tickets no disponibles (¿falta supabase/tickets.sql?)." : "Necesitas un ticket: consigue misiones aceptadas.");
+  const ok = !S.spinning && S.tk > 0;
+  btn.classList.toggle("off", !ok); btn.setAttribute("aria-disabled", String(!ok));
 }
+const noTicket = () => !APP.user ? "Inicia sesión para usar tickets." : S.tk === null ? "Tickets no disponibles (¿falta supabase/tickets.sql?)." : "Necesitas un ticket: consigue misiones aceptadas.";
 export async function refreshTickets() {
   if (!S) return;
   const root = S.root;
@@ -181,10 +180,11 @@ function lists() {
 async function spin() {
   if (S.spinning) return;
   tone({ f: 300, dur: .01, vol: .0001 });   // despierta el AudioContext en el gesto
-  if (!APP.user) return tkUi();
-  const btn = q("rlSpin"); btn.disabled = true; S.spinning = true;   // sin doble clic mientras el servidor cobra
+  if (!APP.user || !(S.tk > 0)) { toast(noTicket(), true); return; }
+  S.spinning = true; tkUi();   // sin doble clic mientras el servidor cobra
   const { data, error } = await db.rpc("rl_spend");
   if (error) { S.spinning = false; toast(error.message, true); return refreshTickets(); }
+  tkUi();
   S.tk = data;
   clearHit(); if (S.hi >= 0) { S.hi = -1; draw(); }
   const seg = S.seg, win = pickW(seg, (s) => s.pw), drop = win.d;   // cada drop con su probabilidad
