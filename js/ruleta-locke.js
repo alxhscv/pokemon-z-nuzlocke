@@ -1,11 +1,12 @@
-// Pestaña «Ruleta Locke»: ruleta de reglas/drops para el Nuzlocke. Reglas en localStorage; solo girar Randomlocke usa Supabase (tickets: rl_tickets / rl_spend).
+// Pestaña «Ruleta Locke»: una sola ruleta (Randomlocke) con 5 rarezas y todos sus drops visibles. Reglas en localStorage; girar gasta 1 ticket (Supabase: rl_tickets / rl_spend).
 import { esc, db, S as APP, toast } from "./core.js";
 import { tone, noise, bell, shinyFanfare, isMuted, setMuted } from "./casino-audio.js";
 import { TIERS } from "./casino-gacha-logic.js";
 
-const LS = { hist: "rlHist", act: "rlActive", used: "rlUsed", nr: "rlNoRepeat", cat: "rlCat" };
+const LS = { hist: "rlHist", act: "rlActive" };
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const okR = (x) => x && Number.isInteger(x.r) && x.r >= 0 && x.r <= 4 && typeof x.n === "string";   // descarta restos de la versión con varias ruletas
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const TAU = Math.PI * 2;
 // azar criptográfico en [0,1)
@@ -19,47 +20,52 @@ let S = null;   // estado de la vista montada
 export async function mountRuletaLocke(root) {
   if (!root) return;
   if (S && S.root === root) { refreshTickets(); return; }   // al volver a la pestaña, saldo al día
-  S = { tk: null, root, cats: [], cat: load(LS.cat, "all"), noRepeat: !!load(LS.nr, false), hist: load(LS.hist, []), act: load(LS.act, []), used: load(LS.used, []), seg: [], rot: 0, spinning: false, raf: 0 };
+  S = { tk: null, root, cat: null, hist: load(LS.hist, []).filter(okR), act: load(LS.act, []).filter(okR), seg: [], rot: 0, spinning: false, raf: 0 };
   root.innerHTML = `<div class="rl"><p class="muted">Cargando la ruleta…</p></div>`;
-  try { S.cats = (await (await fetch(new URL("../data/ruleta-locke.json?v=2", import.meta.url))).json()).cats; }
+  try { S.cat = (await (await fetch(new URL("../data/ruleta-locke.json?v=3", import.meta.url))).json()).cats[0]; }
   catch (e) { root.innerHTML = `<div class="rl"><p class="muted">No se pudo cargar data/ruleta-locke.json.</p></div>`; S = null; return; }
-  if (S.cat !== "all" && !S.cats.some((c) => c.id === S.cat)) S.cat = "all";
   build();
 }
 
 function build() {
-  const { root, cats } = S;
+  const { root, cat } = S;
+  const total = cat.drops.reduce((t, d) => t + d.w, 0);
+  const tiers = TIERS.map((t, r) => { const ds = cat.drops.filter((d) => d.r === r); const w = ds.reduce((x, d) => x + d.w, 0); return { r, t, ds, pct: w / total * 100 }; });
   root.innerHTML = `<div class="rl">
     <div class="rl-bar">
-      <label class="rl-sel"><span>Ruleta</span><select id="rlCat">${[`<option value="all">🎡 Todas (por categoría)</option>`, ...cats.map((c) => `<option value="${esc(c.id)}">${esc(c.i)} ${esc(c.n)}</option>`)].join("")}</select></label>
-      <button type="button" class="btn rl-tg" id="rlNr" aria-pressed="false"></button>
-      <button type="button" class="btn rl-tg" id="rlMute" aria-pressed="false"></button>
-      <span class="rl-tickets" id="rlTk" title="Tickets: se ganan con misiones aceptadas"></span>
+      <span class="rl-title">🎡 Ruleta Randomlocke · Pokémon Z</span>
+      <span class="rl-bar-r"><button type="button" class="btn rl-tg" id="rlMute" aria-pressed="false"></button>
+      <span class="rl-tickets" id="rlTk" title="Tickets: se ganan con misiones aceptadas"></span></span>
     </div>
     <div class="rl-main">
-      <div class="rl-stage">
+      <section class="rl-box rl-stage" aria-label="Ruleta">
         <div class="rl-wheelbox">
           <div class="rl-ptr" id="rlPtr" aria-hidden="true"></div>
           <canvas id="rlWheel" class="rl-wheel" width="800" height="800" aria-hidden="true"></canvas>
           <div class="rl-hub" aria-hidden="true">Z</div>
         </div>
-        <button type="button" class="btn primary rl-spin" id="rlSpin">🎡 Girar</button>
+        <button type="button" class="btn primary rl-spin" id="rlSpin">🎡 Girar (1 🎟)</button>
         <p id="rlLive" class="rl-live muted" role="status" aria-live="polite">Pulsa Girar para obtener un drop.</p>
-      </div>
+        <ul class="rl-leg" aria-label="Probabilidad de cada rareza">${tiers.map((x) => `<li style="--c:${x.t.color}"><i></i>${esc(x.t.name)} <b>${x.pct.toFixed(1).replace(".", ",")} %</b></li>`).join("")}</ul>
+      </section>
       <aside class="rl-side">
         <section class="rl-box"><h3>📌 Reglas activas</h3><ul id="rlAct" class="rl-list"></ul></section>
         <section class="rl-box"><div class="rl-hh"><h3>🕘 Últimas tiradas</h3><button type="button" class="btn" id="rlClear">Borrar</button></div><ul id="rlHist" class="rl-list"></ul></section>
       </aside>
     </div>
+    <section class="rl-box rl-all" aria-label="Todos los drops posibles">
+      <h3>📖 Todos los drops posibles <small class="muted">(${cat.drops.length})</small></h3>
+      ${tiers.map((x) => `<div class="rl-grp" style="--c:${x.t.color}">
+        <h4><i></i>${esc(x.t.name)} <span>${x.pct.toFixed(1).replace(".", ",")} % · ${x.ds.length} drops · ${(x.pct / x.ds.length).toFixed(2).replace(".", ",")} % cada uno</span></h4>
+        <ul class="rl-cat-list">${x.ds.map((d) => `<li class="rl-cd" data-n="${esc(d.n)}"><span class="rl-ic">${esc(d.i)}</span><span class="rl-tx"><b>${esc(d.n)}</b><small>${esc(d.d)}</small></span></li>`).join("")}</ul>
+      </div>`).join("")}
+    </section>
     <div id="rlOv" class="rl-ov" hidden></div>
   </div>`;
   const $ = (id) => root.querySelector("#" + id);
-  $("rlCat").value = S.cat;
-  $("rlCat").onchange = (e) => { if (S.spinning) { e.target.value = S.cat; return; } S.cat = e.target.value; save(LS.cat, S.cat); draw(); refreshTickets(); };
-  $("rlNr").onclick = () => { if (S.spinning) return; S.noRepeat = !S.noRepeat; save(LS.nr, S.noRepeat); toggles(); draw(); };
   $("rlMute").onclick = () => { setMuted(!isMuted()); toggles(); };
   $("rlSpin").onclick = spin;
-  $("rlClear").onclick = () => { S.hist = []; S.used = []; save(LS.hist, []); save(LS.used, []); lists(); draw(); say("Historial borrado."); };
+  $("rlClear").onclick = () => { S.hist = []; save(LS.hist, []); lists(); say("Historial borrado."); };
   root.addEventListener("click", (e) => {
     const b = e.target.closest("[data-rm]"); if (b) { const i = +b.dataset.rm; const r = S.act[i]; S.act.splice(i, 1); save(LS.act, S.act); lists(); say(b.dataset.how === "ok" ? `Regla cumplida: ${r.n}.` : `Regla descartada: ${r.n}.`); }
   });
@@ -67,14 +73,12 @@ function build() {
 }
 
 const q = (id) => S.root.querySelector("#" + id);
-const RK = () => S.cat === "randomlocke";
-// chip de tickets y estado del botón Girar (Randomlocke exige 1 ticket)
+// chip de tickets y estado del botón Girar (cada giro exige 1 ticket)
 function tkUi() {
   const chip = q("rlTk"), btn = q("rlSpin"); if (!chip || !btn) return;
   chip.innerHTML = APP.user ? `🎟 <b>${S.tk ?? "…"}</b> tickets` : "Inicia sesión para usar tickets";
-  btn.textContent = RK() ? "🎡 Girar (1 🎟)" : "🎡 Girar";
-  btn.disabled = S.spinning || (RK() && !(S.tk > 0));
-  if (RK() && !S.spinning && !(S.tk > 0)) say(!APP.user ? "Inicia sesión para usar tickets." : S.tk === null ? "Tickets no disponibles (¿falta supabase/tickets.sql?)." : "Necesitas un ticket: consigue misiones aceptadas.");
+  btn.disabled = S.spinning || !(S.tk > 0);
+  if (!S.spinning && !(S.tk > 0)) say(!APP.user ? "Inicia sesión para usar tickets." : S.tk === null ? "Tickets no disponibles (¿falta supabase/tickets.sql?)." : "Necesitas un ticket: consigue misiones aceptadas.");
 }
 export async function refreshTickets() {
   if (!S) return;
@@ -85,19 +89,13 @@ export async function refreshTickets() {
 const say = (t) => { const l = q("rlLive"); if (l) l.textContent = t; };
 
 function toggles() {
-  const nr = q("rlNr"), mu = q("rlMute");
-  nr.setAttribute("aria-pressed", String(S.noRepeat)); nr.textContent = S.noRepeat ? "🚫 No repetir drop" : "🔁 Repetir drop";
-  nr.title = S.noRepeat ? "Un drop ya salido no vuelve a salir hasta borrar el historial" : "Los drops pueden repetirse";
+  const mu = q("rlMute");
   mu.setAttribute("aria-pressed", String(isMuted())); mu.textContent = isMuted() ? "🔇 Silenciado" : "🔊 Sonido";
 }
 
-// segmentos de la rueda actual (ángulos proporcionales al peso, así lo que ves es lo que hay)
+// la rueda tiene un trozo por rareza, con el ángulo proporcional a su probabilidad (lo que ves es lo que hay)
 function segments() {
-  if (S.cat === "all") return S.cats.filter((c) => c.id !== "randomlocke").map((c) => ({ w: 1, label: c.n, i: c.i, color: c.c, cat: c }));
-  const c = S.cats.find((x) => x.id === S.cat);
-  let pool = c.drops.map((d) => ({ w: d.w, label: d.n, i: d.i, color: c.c, cat: c, drop: d, shade: 1.25 - d.r * .2 }));
-  if (S.noRepeat) { const left = pool.filter((p) => !S.used.includes(c.id + ":" + p.drop.n)); if (left.length) pool = left; }
-  return pool;
+  return TIERS.map((t, r) => { const ds = S.cat.drops.filter((d) => d.r === r); return { w: ds.reduce((x, d) => x + d.w, 0), label: t.name, color: t.color, r, ds }; }).filter((x) => x.w > 0);
 }
 
 function draw() {
@@ -106,21 +104,18 @@ function draw() {
   g.clearRect(0, 0, N, N);
   let a = 0;
   seg.forEach((s, i) => {
-    s.a0 = a; a += s.w / tot * TAU; s.a1 = a;
+    s.a0 = a; a += s.w / tot * TAU; s.a1 = a; s.i = "";
     const m = (s.a0 + s.a1) / 2, span = s.a1 - s.a0;
     g.beginPath(); g.moveTo(cx, cx); g.arc(cx, cx, R, s.a0 - Math.PI / 2, s.a1 - Math.PI / 2); g.closePath();
     const gr = g.createRadialGradient(cx, cx, R * .15, cx, cx, R);
-    const base = s.shade ? mix(s.color, s.shade) : s.color;
-    gr.addColorStop(0, mix(s.color, .55)); gr.addColorStop(1, s.shade && s.shade > 1 ? mix(s.color, s.shade) : base);
+    gr.addColorStop(0, mix(s.color, .55)); gr.addColorStop(1, s.color);
     g.fillStyle = gr; g.fill(); g.lineWidth = 3; g.strokeStyle = "rgba(10,14,28,.85)"; g.stroke();
-    // etiqueta radial: icono siempre (si cabe), texto si el trozo es ancho
+    // etiqueta radial: nombre de la rareza y su porcentaje
     g.save(); g.translate(cx, cx); g.rotate(m - Math.PI / 2);
     const arcW = span * R * .8;
-    if (arcW > 26) {
-      g.textBaseline = "middle"; g.textAlign = "center";
-      g.font = `${Math.min(46, arcW * .75)}px system-ui,"Segoe UI Emoji","Apple Color Emoji",sans-serif`; g.fillText(s.i, R * .87, 0);
-      if (arcW > 70) { g.fillStyle = "#fff"; g.shadowColor = "rgba(0,0,0,.8)"; g.shadowBlur = 4; g.font = `800 ${Math.min(25, arcW * .24)}px Nunito,system-ui,sans-serif`; g.textAlign = "right"; fit(g, s.label, R * .5, R * .74, 0); }
-    }
+    g.textBaseline = "middle"; g.fillStyle = s.r === 0 || s.r === 3 ? "#10131f" : "#fff"; g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 4;
+    if (arcW > 150) { g.textAlign = "right"; g.font = `900 ${Math.min(34, arcW * .17)}px Nunito,system-ui,sans-serif`; fit(g, `${s.label.toUpperCase()} ${(s.w / tot * 100).toFixed(1).replace(".", ",")}%`, R * .7, R * .9, 0); }
+    else if (arcW > 40) { g.textAlign = "center"; g.font = `900 ${Math.min(26, arcW * .5)}px Nunito,system-ui,sans-serif`; g.fillText(`${(s.w / tot * 100).toFixed(1).replace(".", ",")}%`, R * .74, 0); }
     g.restore();
   });
   // aro exterior con luces
@@ -138,7 +133,7 @@ function lists() {
   q("rlAct").innerHTML = S.act.length ? S.act.map((r, i) => `<li class="rl-it r${r.r}"><span class="rl-ic">${esc(r.i)}</span><span class="rl-tx"><b>${esc(r.n)}</b><small>${esc(r.d)}</small></span>
     <span class="rl-bt"><button type="button" class="btn" data-rm="${i}" data-how="ok" title="Marcar como cumplida">✔ Cumplida</button><button type="button" class="btn" data-rm="${i}" data-how="no" title="Descartar la regla">✖ Descartar</button></span></li>`).join("")
     : `<li class="muted rl-empty">Sin reglas activas. Al salir un drop puedes añadirlo aquí.</li>`;
-  q("rlHist").innerHTML = S.hist.length ? S.hist.map((h) => `<li class="rl-it r${h.r}"><span class="rl-ic">${esc(h.i)}</span><span class="rl-tx"><b>${esc(h.n)}</b><small>${esc(h.cat)} · ${esc(TIERS[h.r].name)} · ${ago(h.ts)}</small></span></li>`).join("")
+  q("rlHist").innerHTML = S.hist.length ? S.hist.map((h) => `<li class="rl-it r${h.r}"><span class="rl-ic">${esc(h.i)}</span><span class="rl-tx"><b>${esc(h.n)}</b><small>${esc(TIERS[h.r].name)} · ${ago(h.ts)}</small></span></li>`).join("")
     : `<li class="muted rl-empty">Aún no has girado.</li>`;
   q("rlClear").disabled = !S.hist.length;
 }
@@ -147,27 +142,22 @@ function lists() {
 async function spin() {
   if (S.spinning) return;
   tone({ f: 300, dur: .01, vol: .0001 });   // despierta el AudioContext en el gesto
-  if (RK()) {
-    if (!APP.user) return tkUi();
-    const btn0 = q("rlSpin"); btn0.disabled = true; S.spinning = true;   // sin doble clic mientras el servidor cobra
-    const { data, error } = await db.rpc("rl_spend");
-    S.spinning = false;
-    if (error) { toast(error.message, true); return refreshTickets(); }
-    S.tk = data;
-  }
-  draw();   // reconstruye (por si «No repetir» cambió el reparto)
+  if (!APP.user) return tkUi();
+  const btn = q("rlSpin"); btn.disabled = true; S.spinning = true;   // sin doble clic mientras el servidor cobra
+  const { data, error } = await db.rpc("rl_spend");
+  if (error) { S.spinning = false; toast(error.message, true); return refreshTickets(); }
+  S.tk = data;
+  clearHit();
   const seg = S.seg;
-  const win = pickW(seg, (s) => s.w);
-  const cat = win.cat, free = cat.drops.filter((d) => !S.noRepeat || !S.used.includes(cat.id + ":" + d.n)), drop = win.drop || pickW(free.length ? free : cat.drops, (d) => d.w);
+  const win = pickW(seg, (s) => s.w), drop = win.ds[Math.floor(rnd() * win.ds.length)];   // rareza por probabilidad, drop equiprobable dentro de ella
   const target = win.a0 + (win.a1 - win.a0) * (.12 + rnd() * .76);   // punto del trozo que queda bajo la aguja
   const cur = ((S.rot % TAU) + TAU) % TAU;
   let delta = ((-target - cur) % TAU + TAU) % TAU;
   const quick = reduced(), spins = quick ? 0 : 5 + Math.floor(rnd() * 3), dur = quick ? 500 : 5200 + rnd() * 1800;
   delta += spins * TAU;
-  const from = S.rot, t0 = performance.now(), ptr = q("rlPtr"), btn = q("rlSpin");
-  S.spinning = true; btn.disabled = true; q("rlCat").disabled = true; q("rlNr").disabled = true;
+  const from = S.rot, t0 = performance.now(), ptr = q("rlPtr");
   say("Girando…"); let last = segAt(from);
-  // desaceleración: easeOutQuint suave, la aguja se frena al final como una ruleta real
+  // desaceleración: la aguja se frena al final como una ruleta real
   const ease = (x) => 1 - Math.pow(1 - x, 4.2);
   const frame = (now) => {
     const x = Math.min(1, (now - t0) / dur), r = from + delta * ease(x);
@@ -177,20 +167,22 @@ async function spin() {
       last = idx; tone({ f: 1500 + rnd() * 200, dur: .035, type: "square", vol: .035 }); noise({ dur: .03, vol: .05, hz: 3500, q: 2 });
       if (!quick) { ptr.classList.remove("kick"); void ptr.offsetWidth; ptr.classList.add("kick"); }
     }
-    if (x < 1) S.raf = requestAnimationFrame(frame); else done(cat, drop);
+    if (x < 1) S.raf = requestAnimationFrame(frame); else done(S.cat, drop);
   };
   S.raf = requestAnimationFrame(frame);
 }
+const clearHit = () => S.root.querySelectorAll(".rl-cd.hit").forEach((e) => e.classList.remove("hit"));
 function segAt(rot) { const a = (((-rot) % TAU) + TAU) % TAU; const i = S.seg.findIndex((s) => a >= s.a0 && a < s.a1); return i < 0 ? 0 : i; }
 
 function done(cat, drop) {
-  S.spinning = false; q("rlCat").disabled = false; q("rlNr").disabled = false; tkUi();
+  S.spinning = false; tkUi();
   S.rot = ((S.rot % TAU) + TAU) % TAU;
   const r = drop.r, tier = TIERS[r];
-  S.hist.unshift({ i: drop.i, n: drop.n, d: drop.d, r, cat: cat.n, ts: Date.now() }); S.hist.length = Math.min(S.hist.length, 20);
-  S.used.push(cat.id + ":" + drop.n); save(LS.hist, S.hist); save(LS.used, S.used);
+  S.hist.unshift({ i: drop.i, n: drop.n, d: drop.d, r, ts: Date.now() }); S.hist.length = Math.min(S.hist.length, 20);
+  save(LS.hist, S.hist);
+  const hit = [...S.root.querySelectorAll(".rl-cd")].find((e) => e.dataset.n === drop.n); if (hit) hit.classList.add("hit");
   lists();
-  say(`Resultado: ${drop.n}. Categoría ${cat.n}. Rareza ${tier.name}. ${drop.d}`);
+  say(`Resultado: ${drop.n}. Rareza ${tier.name}. ${drop.d}`);
   sfx(r); showCard(cat, drop);
 }
 

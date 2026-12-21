@@ -1,0 +1,34 @@
+NORMAL 
+Captura extra → Captura extra en la siguiente ruta.
+Crafter → Puedes craftear y usar un amuleto.
+Quita-Objetos → Le quitas los ítems a un pokémon rival hasta pasarse el próximo regente.
+Anulación → Vetas el movimiento del pokémon de un rival a elección hasta el próximo regente.
+Regalo envenenado → Eliges el objeto a un rival para el próximo boss.
+Segunda oportunidad → Puedes rechazar tu próximo encuentro y capturar el siguiente. (puedes pasar del primero e ir a por el segundo pokémon de ruta, pero si no te gusta el segundo te jodes).
+A primera línea → Eliges qué Pokémon deberá sacar primero un rival en el próximo boss.
+RARO
+Revivir → Revivir un pokemon aleatorio de todos tus muertos
+Cazador furtivo → Captura extra en la ruta que tu quieras
+Embargo → Eliges a un rival para bloquearle 3 slots de ítem en el equipo hasta pasarse el siguiente boss. (solo puedes llevar equipado 3 items en el equipo)
+Baneo → Vetas un pokémon de alguien a elección hasta pasarse el siguiente boss.
+Piedra Eterna → Impides que un Pokémon rival evolucione hasta el siguiente regente. 
+Destierro → uno de tus Pokémon del equipo, elegido aleatoriamente, queda en el PC hasta pasarse al siguiente regente. 
+ÉPICO
+Pena de muerte →Le matas un pokemon de forma random a alguien.
+Condón → Escudo para un pokemon (random)
+Purga →Se te muere un pokemon random del pc
+Confiscación → Le anulas un objeto a un rival (deberá estar en un pokemon del pc, preferiblemente uno muerto y no podrá volver a usarse).
+Reciclaje → Recuperas un objeto que se te haya sido anulado. (en caso que no tengas un objeto anulado vuelves a tirar la ruleta de temáticas)
+Doble tirada → tiras dos veces en la categoría rara y aplicas ambos efectos. 
+LEGENDARIO
+Sentencia de muerte →Matas un pokémon a dedo de alguien
+Hiper Condón → escudo para cualquier cosa legendaria o menor (solo dura hasta la ruleta del siguiente regente) 
+Max. Revivir →Revivir un pokémon a elección
+Veta-Tipo →Vetas un tipo pokémon a un rival hasta pasarse el proximo regente
+Sacrificio equivalente → puedes sacrificar tres Pokémon vivos para revivir otro a elección. 
+MÍTICO
+Sin piedad →Liberas un pokémon de un rival a elección.
+Ruleta rusa → se te muere un pokemon random del equipo que tenías después de pasarte el regente.
+Triple o nada → vuelves a tirar la ruleta y lo que te toque tiene un x3 en su efecto. (en caso que toque un perjuicio a un rival, se deberá repartir entre más jugadores)
+Judiada histórica→ puedes apropiarte de un beneficio que consiga otro jugador en la siguiente ronda. (el jugador deberá estar presente en la ruleta del rival)
+Voluntad divina → eliges cualquier efecto de la ruleta de categoría legendaria o inferior.
