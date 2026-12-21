@@ -157,3 +157,22 @@ begin
 end $$;
 revoke all on function public.cancel_mission(uuid) from public, anon;
 grant execute on function public.cancel_mission(uuid) to authenticated;
+
+-- ============================================================
+--  Desaceptar (solo admin): una misión aprobada vuelve a «pendiente», se retiran el ticket y las fichas que dio.
+--  Si el ticket ya se había gastado en la ruleta, el saldo de tickets se queda en 0 (no baja de 0). Seguro de re-ejecutar.
+-- ============================================================
+create or replace function public.admin_unapprove_mission(mid uuid, uid uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_coins int;
+begin
+  if not public.is_admin() then raise exception 'solo el admin'; end if;
+  update mission_completions set status = 'pending', decided_at = null, ticket = false
+   where mission_id = mid and user_id = uid and status = 'approved';
+  if not found then raise exception 'la misión no estaba aceptada'; end if;
+  delete from mission_votes where mission_id = mid and user_id = uid;
+  select reward_coins into v_coins from mission_rewards where mission_id = mid;
+  if coalesce(v_coins, 0) > 0 then update wallets set coins = greatest(0, coins - v_coins) where user_id = uid; end if;
+end $$;
+revoke all on function public.admin_unapprove_mission(uuid, uuid) from public, anon;
+grant execute on function public.admin_unapprove_mission(uuid, uuid) to authenticated;

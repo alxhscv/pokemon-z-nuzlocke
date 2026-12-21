@@ -1064,6 +1064,7 @@ input[type=search]::-webkit-search-cancel-button,input::-ms-reveal,input::-ms-cl
 .mreqs h3{margin:0 0 8px;color:var(--title)}
 .mreqs ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .mreqs li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px;background:var(--surface2);border-radius:var(--r)}
+.mreq-h2{margin:16px 0 8px;font-size:var(--fs-md,1rem)}
 .mreq-btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .mreqs li>span:first-child{min-width:0;overflow-wrap:anywhere}
 .mreq-votes{font-size:var(--fs-sm);font-weight:600;color:var(--muted);white-space:nowrap}

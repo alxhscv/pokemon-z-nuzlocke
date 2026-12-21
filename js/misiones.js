@@ -17,7 +17,7 @@ export async function loadMissions() {
   const [m, r, c, v] = await Promise.all([
     db.from("missions").select("id,title,description").order("created_at"),
     db.from("mission_rewards").select("mission_id,reward_text,reward_item,reward_coins"),
-    db.from("mission_completions").select("mission_id,user_id,status"),
+    db.from("mission_completions").select("mission_id,user_id,status,decided_at"),
     db.from("mission_votes").select("mission_id,user_id,voter_id,approve"),
   ]);
   if (!S.user) return;
@@ -47,7 +47,12 @@ export function renderMissions() {
       : `<button type="button" class="btn sm primary" data-vote="${esc(m.id)}" ${a}>Aceptar</button><button type="button" class="btn sm danger" data-reject="${esc(m.id)}" ${a}>Rechazar</button>`;
     return `<li><span><b>${esc(nameOf(c.user_id))}</b> pide <b>${esc(m.title)}</b></span><span class="mreq-votes">${yes}/2 aceptan · ${no}/2 rechazan</span><span class="mreq-btns">${btns}</span></li>`;
   }).join("");
-  const reqs = pendOpen ? `<section class="card mreqs" id="mpend"><h3>Pendientes de aceptar (${pending.length})</h3>${lis ? `<ul>${lis}</ul>` : `<p class="muted">No hay misiones pendientes.</p>`}</section>` : "";
+  // solo el admin: últimas aceptadas, para poder desaceptar una por error
+  const okLis = !S.isAdmin ? "" : completions.filter((c) => c.status === "approved" && c.decided_at).sort((a, b) => b.decided_at.localeCompare(a.decided_at)).slice(0, 12).map((c) => {
+    const m = missions.find((x) => x.id === c.mission_id); if (!m) return "";
+    return `<li><span><b>${esc(nameOf(c.user_id))}</b> · <b>${esc(m.title)}</b></span><span class="mreq-votes">${esc(new Date(c.decided_at).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" }))}</span><span class="mreq-btns"><button type="button" class="btn sm danger" data-unok="${esc(m.id)}" data-u="${esc(c.user_id)}">Desaceptar</button></span></li>`;
+  }).join("");
+  const reqs = pendOpen ? `<section class="card mreqs" id="mpend"><h3>Pendientes de aceptar (${pending.length})</h3>${lis ? `<ul>${lis}</ul>` : `<p class="muted">No hay misiones pendientes.</p>`}${S.isAdmin ? `<h3 class="mreq-h2">Aceptadas recientemente</h3>${okLis ? `<ul>${okLis}</ul>` : `<p class="muted">Aún no has aceptado ninguna.</p>`}` : ""}</section>` : "";
   $("missionList").innerHTML = reqs + missions.map((m) => {
     const done = mine.has(m.id), rw = rewards.get(m.id), s = st.get(m.id);
     const n = completions.filter((c) => c.mission_id === m.id && c.status === "approved").length;
@@ -105,6 +110,16 @@ export async function cancelMission(mid) {
   const { error } = await db.rpc("cancel_mission", { mid });
   if (error) return toast(error.message, true);
   await loadMissions(); toast("Petición cancelada.");
+}
+// el admin deshace una aceptación (vuelve a pendiente, se retiran ticket y fichas); si era un Regente, también se retira la medalla
+export async function unapproveMission(mid, uid) {
+  const m = missions.find((x) => x.id === mid), nm = S.players.find((p) => p.user_id === uid)?.profiles?.display_name || "el jugador";
+  if (!(await ask(`¿Desaceptar «${m?.title || "la misión"}» de ${nm}? Vuelve a Pendientes y se le retiran las fichas y el ticket${medalOf(m?.title) ? " y la medalla" : ""}.`, "Desaceptar"))) return;
+  const { error } = await db.rpc("admin_unapprove_mission", { mid, uid });
+  if (error) return toast(error.message, true);
+  const n = medalOf(m?.title), pl = n && S.players.find((p) => p.user_id === uid);
+  if (pl && hasMedal(pl.badges, n)) { const r = await db.from("players").update({ badges: (pl.badges || 0) & ~(1 << (n - 1)) }).eq("id", pl.id); if (r.error) toast("Desaceptada, pero no se pudo quitar la medalla: " + r.error.message, true); else reload(); }
+  await loadMissions(); refreshTickets(); toast("Misión desaceptada: vuelve a Pendientes.");
 }
 // medalla del Regente derrotado, en la partida actual del jugador (el admin puede editar `players`, ver supabase/admin.sql); si ya la tenía no hace nada
 async function grantMedal(m, uid) {
@@ -168,6 +183,7 @@ export function wireMissions() {
     if (b.dataset.reject) voteMission(b.dataset.reject, b.dataset.u, false);
     if (b.dataset.unvote) unvoteMission(b.dataset.unvote, b.dataset.u);
     if (b.dataset.cancel) cancelMission(b.dataset.cancel);
+    if (b.dataset.unok) unapproveMission(b.dataset.unok, b.dataset.u);
     if (b.dataset.edit) openMission(missions.find((m) => m.id === b.dataset.edit));
   };
   $("missionsHead").onclick = (e) => {
