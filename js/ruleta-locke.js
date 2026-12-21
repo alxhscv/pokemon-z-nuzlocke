@@ -1,4 +1,4 @@
-// Pestaña «Ruleta Locke»: una sola ruleta (Randomlocke) donde cada drop tiene su trozo, mezclados, con el ángulo proporcional a su probabilidad.
+// Pestaña «Ruleta Locke»: una sola ruleta (Randomlocke) donde cada drop tiene su trozo (todos iguales y mezclados, para poder leerlos); la probabilidad la decide el peso, no el tamaño.
 // Reglas activas y últimas tiradas van en un cajón aparte. Girar gasta 1 ticket (Supabase: rl_tickets / rl_spend).
 import { esc, db, S as APP, toast } from "./core.js";
 import { tone, noise, bell, shinyFanfare, isMuted, setMuted } from "./casino-audio.js";
@@ -15,6 +15,9 @@ const rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
 const pickW = (arr, wf) => { let t = arr.reduce((s, x) => s + wf(x), 0) * rnd(); for (const x of arr) { t -= wf(x); if (t < 0) return x; } return arr[arr.length - 1]; };
 const hex2rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const mix = (h, k) => { const [r, g, b] = hex2rgb(h); return `rgb(${[r, g, b].map((v) => Math.min(255, Math.round(v * k))).join(",")})`; };   // k<1 oscurece, k>1 aclara
+// icono pixel-art (sprites de objetos en img/ruleta); si falta, el emoji
+const imgUrl = (n) => /^[a-z0-9-]+$/.test(n || "") ? new URL(`../img/ruleta/${n}.png`, import.meta.url).href : "";
+const ico = (x) => imgUrl(x.img) ? `<img class="rl-px" src="${imgUrl(x.img)}" alt="" width="32" height="32" loading="lazy">` : esc(x.i);
 const pc = (x) => x.toFixed(2).replace(".", ",") + " %";
 
 // mezcla los drops y evita, si se puede, que dos de la misma rareza queden pegados
@@ -37,10 +40,11 @@ export async function mountRuletaLocke(root) {
   if (S && S.root === root) { refreshTickets(); return; }   // al volver a la pestaña, saldo al día
   S = { tk: null, root, cat: null, order: [], tot: 0, hi: -1, dr: null, hist: load(LS.hist, []).filter(okR), act: load(LS.act, []).filter(okR), seg: [], rot: 0, spinning: false, raf: 0 };
   root.innerHTML = `<div class="rl"><p class="muted">Cargando la ruleta…</p></div>`;
-  try { S.cat = (await (await fetch(new URL("../data/ruleta-locke.json?v=4", import.meta.url))).json()).cats[0]; }
+  try { S.cat = (await (await fetch(new URL("../data/ruleta-locke.json?v=5", import.meta.url))).json()).cats[0]; }
   catch (e) { root.innerHTML = `<div class="rl"><p class="muted">No se pudo cargar data/ruleta-locke.json.</p></div>`; S = null; return; }
   S.tot = S.cat.drops.reduce((t, d) => t + d.w, 0);
   S.order = shuffle(S.cat.drops);
+  S.imgs = {}; await Promise.all(S.cat.drops.map((d) => new Promise((ok) => { const u = imgUrl(d.img); if (!u) return ok(); const im = new Image(); im.onload = () => { S.imgs[d.n] = im; ok(); }; im.onerror = ok; im.src = u; })));
   build();
 }
 
@@ -76,7 +80,7 @@ function build() {
     </section>
     <section class="rl-box rl-all" aria-label="Todos los drops posibles">
       <h3>📖 Todos los drops posibles <small class="muted">(${cat.drops.length}) · el porcentaje es la probabilidad de cada uno</small></h3>
-      <ul class="rl-cat-list">${sorted.map((d) => `<li class="rl-cd" data-n="${esc(d.n)}" style="--c:${TIERS[d.r].color}"><span class="rl-ic">${esc(d.i)}</span><span class="rl-tx"><b>${esc(d.n)}</b><small>${esc(d.d)}</small></span><em>${pc(share(d))}</em></li>`).join("")}</ul>
+      <ul class="rl-cat-list">${sorted.map((d) => `<li class="rl-cd" data-n="${esc(d.n)}" style="--c:${TIERS[d.r].color}"><span class="rl-ic">${ico(d)}</span><span class="rl-tx"><b>${esc(d.n)}</b><small>${esc(d.d)}</small></span><em>${pc(share(d))}</em></li>`).join("")}</ul>
     </section>
     <div id="rlOv" class="rl-ov" hidden></div>
   </div>`;
@@ -122,12 +126,12 @@ function toggles() {
   mu.setAttribute("aria-pressed", String(isMuted())); mu.textContent = isMuted() ? "🔇" : "🔊"; mu.title = isMuted() ? "Silenciado: pulsa para activar el sonido" : "Sonido activado: pulsa para silenciar";
 }
 
-// un trozo por drop, en orden mezclado; el ángulo es proporcional a su probabilidad
-function segments() { return S.order.map((d) => ({ d, w: d.w, color: TIERS[d.r].color })); }
+// un trozo por drop, todos del mismo tamaño y en orden mezclado (la probabilidad va aparte, en el peso)
+function segments() { return S.order.map((d) => ({ d, w: 1, pw: d.w, color: TIERS[d.r].color })); }
 
 function draw() {
   const cv = q("rlWheel"), g = cv.getContext("2d"), N = cv.width, R = N / 2 - 4, cx = N / 2;
-  const seg = S.seg = segments(), tot = S.tot;
+  const seg = S.seg = segments(), tot = seg.length;
   g.clearRect(0, 0, N, N);
   let a = 0;
   seg.forEach((s, i) => {
@@ -144,12 +148,12 @@ function draw() {
     g.beginPath(); g.moveTo(cx, cx); g.arc(cx, cx, R, s.a0 - Math.PI / 2, s.a1 - Math.PI / 2); g.closePath(); g.lineWidth = 3; g.strokeStyle = "rgba(8,11,24,.9)"; g.stroke();
     // etiqueta radial: icono y nombre si caben; solo icono si el trozo es estrecho
     g.translate(cx, cx); g.rotate(m - Math.PI / 2);
-    const arcW = span * R * .66, light = s.d.r === 0 || s.d.r === 3, fs = Math.min(34, arcW * .46);
+    const light = s.d.r === 0 || s.d.r === 3, fs = 31, im = S.imgs[s.d.n];
     g.textBaseline = "middle"; g.fillStyle = light ? "#0e1120" : "#fff"; g.shadowColor = light ? "rgba(255,255,255,.35)" : "rgba(0,0,0,.6)"; g.shadowBlur = 5;
-    if (fs >= 14) {
-      g.textAlign = "center"; g.font = `${fs * 1.35}px system-ui,"Segoe UI Emoji","Apple Color Emoji",sans-serif`; g.fillText(s.d.i, R * .9, 0);
-      g.textAlign = "right"; g.font = `900 ${fs}px Nunito,system-ui,sans-serif`; fit(g, s.d.n, R * .9 - fs * 1.2 - R * .2, R * .9 - fs * 1.2, 0);
-    } else if (arcW >= 15) { g.textAlign = "center"; g.font = `${Math.min(30, arcW * .85)}px system-ui,"Segoe UI Emoji","Apple Color Emoji",sans-serif`; g.fillText(s.d.i, R * .9, 0); }
+    g.textAlign = "center";
+    if (im) { g.imageSmoothingEnabled = false; g.shadowColor = "rgba(0,0,0,.55)"; g.shadowBlur = 6; g.drawImage(im, R * .9 - fs * 1.3, -fs * 1.3, fs * 2.6, fs * 2.6); g.shadowBlur = 5; }
+    else { g.font = `${fs * 1.5}px system-ui,"Segoe UI Emoji","Apple Color Emoji",sans-serif`; g.fillText(s.d.i, R * .9 - fs * .2, 0); }
+    g.textAlign = "right"; g.font = `900 ${fs}px Nunito,system-ui,sans-serif`; fit(g, s.d.n, R * .9 - fs * 1.4 - R * .2, R * .9 - fs * 1.4, 0);
     g.restore();
   });
   // anillo interior junto al centro
@@ -165,10 +169,10 @@ function fit(g, text, maxW, x, y) { // recorta con … si no cabe
 
 const ago = (ts) => { const m = Math.round((Date.now() - ts) / 6e4); return m < 1 ? "ahora" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; };
 function lists() {
-  q("rlAct").innerHTML = S.act.length ? S.act.map((r, i) => `<li class="rl-it r${r.r | 0}"><span class="rl-ic">${esc(r.i)}</span><span class="rl-tx"><b>${esc(r.n)}</b><small>${esc(r.d)}</small></span>
+  q("rlAct").innerHTML = S.act.length ? S.act.map((r, i) => `<li class="rl-it r${r.r | 0}"><span class="rl-ic">${ico(r)}</span><span class="rl-tx"><b>${esc(r.n)}</b><small>${esc(r.d)}</small></span>
     <span class="rl-bt"><button type="button" class="btn" data-rm="${i}" data-how="ok" title="Marcar como cumplida">✔ Cumplida</button><button type="button" class="btn" data-rm="${i}" data-how="no" title="Descartar la regla">✖ Descartar</button></span></li>`).join("")
     : `<li class="muted rl-empty">Sin reglas activas. Al salir un drop puedes añadirlo aquí.</li>`;
-  q("rlHist").innerHTML = S.hist.length ? S.hist.map((h) => `<li class="rl-it r${h.r | 0}"><span class="rl-ic">${esc(h.i)}</span><span class="rl-tx"><b>${esc(h.n)}</b><small>${esc(ago(h.ts))}</small></span></li>`).join("")
+  q("rlHist").innerHTML = S.hist.length ? S.hist.map((h) => `<li class="rl-it r${h.r | 0}"><span class="rl-ic">${ico(h)}</span><span class="rl-tx"><b>${esc(h.n)}</b><small>${esc(ago(h.ts))}</small></span></li>`).join("")
     : `<li class="muted rl-empty">Aún no has girado.</li>`;
   q("rlClear").disabled = !S.hist.length; q("rlActN").textContent = S.act.length;
 }
@@ -183,7 +187,7 @@ async function spin() {
   if (error) { S.spinning = false; toast(error.message, true); return refreshTickets(); }
   S.tk = data;
   clearHit(); if (S.hi >= 0) { S.hi = -1; draw(); }
-  const seg = S.seg, win = pickW(seg, (s) => s.w), drop = win.d;   // cada drop con su probabilidad
+  const seg = S.seg, win = pickW(seg, (s) => s.pw), drop = win.d;   // cada drop con su probabilidad
   const target = win.a0 + (win.a1 - win.a0) * (.15 + rnd() * .7);   // punto del trozo que queda bajo la aguja
   const cur = ((S.rot % TAU) + TAU) % TAU;
   let delta = ((-target - cur) % TAU + TAU) % TAU;
@@ -212,7 +216,7 @@ function done(cat, drop, idx) {
   S.spinning = false; tkUi();
   S.rot = ((S.rot % TAU) + TAU) % TAU;
   const r = drop.r;
-  S.hist.unshift({ i: drop.i, n: drop.n, d: drop.d, r, ts: Date.now() }); S.hist.length = Math.min(S.hist.length, 20);
+  S.hist.unshift({ i: drop.i, img: drop.img, n: drop.n, d: drop.d, r, ts: Date.now() }); S.hist.length = Math.min(S.hist.length, 20);
   save(LS.hist, S.hist);
   S.hi = idx; draw();   // el trozo ganador se ilumina y el resto se atenúa
   const hit = [...S.root.querySelectorAll(".rl-cd")].find((e) => e.dataset.n === drop.n); if (hit) hit.classList.add("hit");
@@ -237,7 +241,7 @@ function showCard(cat, drop) {
     <canvas class="rl-conf" aria-hidden="true"></canvas>
     <div class="rl-flash" aria-hidden="true"></div>
     <div class="rl-cat">${esc(cat.i)} ${esc(cat.n)}</div>
-    <div class="rl-big" aria-hidden="true">${esc(drop.i)}</div>
+    <div class="rl-big" aria-hidden="true">${imgUrl(drop.img) ? `<img class="rl-px" src="${imgUrl(drop.img)}" alt="" width="96" height="96">` : esc(drop.i)}</div>
     <h3 id="rlCT">${esc(drop.n)}</h3>
     <span class="rl-tier" style="--c:${col}">${pc(share(drop))}</span>
     <p>${esc(drop.d)}</p>
@@ -248,7 +252,7 @@ function showCard(cat, drop) {
   document.addEventListener("keydown", key);
   ov.onclick = (e) => { if (e.target === ov) close(); };
   ov.querySelector("#rlOk").onclick = close; ov.querySelector("#rlOk").focus();
-  ov.querySelector("#rlAdd").onclick = (e) => { S.act.unshift({ i: drop.i, n: drop.n, d: drop.d, r: drop.r }); save(LS.act, S.act); lists(); say(`Regla activa añadida: ${drop.n}.`); close(); };
+  ov.querySelector("#rlAdd").onclick = (e) => { S.act.unshift({ i: drop.i, img: drop.img, n: drop.n, d: drop.d, r: drop.r }); save(LS.act, S.act); lists(); say(`Regla activa añadida: ${drop.n}.`); close(); };
   if (!rm) confetti(ov.querySelector(".rl-conf"), drop.r, col);
 }
 
