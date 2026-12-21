@@ -384,7 +384,7 @@ export function mountGacha(root) {
       <div class="jg-ctl">
         <div class="jg-purse"><span class="jg-yen" aria-hidden="true">円</span><div><small>Tus fichas</small><b class="jg-coins">0</b></div>
           <button type="button" class="jg-snd" aria-pressed="false">Sonido</button></div>
-        ${admin ? "" : `<div class="jg-refill-row"><button type="button" class="jg-link jg-refill">Refill de fichas (+100)</button><small class="jg-refill-tag">pruebas · se quitará</small></div>`}<!-- TEMPORAL: quitar el refill -->
+        ${admin ? "" : `<div class="jg-refill-row"><button type="button" class="jg-link jg-refill">Refill de fichas (hasta 100)</button><small class="jg-refill-tag">pruebas · se quitará</small></div>`}<!-- TEMPORAL: quitar el refill -->
         <div class="jg-spins"><button type="button" class="jg-spin"><span class="jg-sk" lang="ja">回す</span><span class="jg-sl">GIRAR · <span class="jg-cost">${ALBUM_COST}</span> fichas</span></button>
         <button type="button" class="jg-spin jg-spin10"><span class="jg-sk" lang="ja">十連</span><span class="jg-sl">TIRAR x10 · <span class="jg-cost">${COST10}</span> fichas</span></button></div>
         <p class="jg-why" role="status"></p>
@@ -491,7 +491,7 @@ export function mountGacha(root) {
   const rf = $(".jg-refill");
   if (rf) rf.onclick = async () => {
     rf.disabled = true;
-    try { S.wallets[S.user.id] = await refillFichas(); render(); toast("+100 fichas", false, true); }
+    try { S.wallets[S.user.id] = await refillFichas(); render(); toast("Fichas recargadas hasta 100", false, true); }
     catch (err) { toast(err?.message || "No se pudo hacer el refill", true); }
     finally { rf.disabled = false; }
   };

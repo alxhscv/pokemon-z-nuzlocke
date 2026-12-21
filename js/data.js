@@ -15,7 +15,7 @@ let channel = null, rsChannel = null, pfChannel = null, rtTimer = null;
 // ===================== datos + render =====================
 export async function reload() {
   if (!S.user || !S.run) return;
-  const [plr, { data: en }, { data: rs }, bt, wl, alb, pt, mk, be, cc] = await Promise.all([
+  const [plr, { data: en, error: enErr }, { data: rs, error: rsErr }, bt, wl, alb, pt, mk, be, cc] = await Promise.all([
     db.from("players").select("id, user_id, badges, profiles(display_name, color, avatar, banner, motto)").eq("run_id", S.run.id).order("created_at"),
     db.from("entries").select().eq("run_id", S.run.id).order("created_at"),
     db.from("route_status").select("user_id,route,status"),
@@ -44,8 +44,10 @@ export async function reload() {
   if (tv && !tv.error && !tr.error && !te.error) { S.trialVotes = tv.data; S.trialRoles = tr.data; S.trialEvidence = te.data; }
   if (bo && !bo.error && !bb.error && !S.betting) { S.betEvents = be.data || []; S.betOptions = bo.data || []; S.bets = bb.data || []; }   // si falla (p. ej. SQL sin aplicar) se conserva lo anterior
   const pl = plr.data;
-  S.players = pl || []; S.entries = en || []; S.routeStatus = rs || [];
-  S.battles = bt.data || [];
+  if (!plr.error) S.players = pl || [];   // si una consulta falla se conserva lo anterior en vez de vaciar la pantalla
+  if (!enErr) S.entries = en || [];
+  if (!rsErr) S.routeStatus = rs || [];
+  if (!bt.error) S.battles = bt.data || [];
   if (!mk.error) S.market = mk.data || [];
   if (!alb.error && !S.pulling) S.album = new Map((alb.data || []).map((r) => [r.n, { c: r.cnt, s: r.shiny_cnt }]));   // si falla la consulta (o hay tirada en curso) se conserva el álbum anterior
   if (!pt.error && !S.pulling) S.pity = pt.data?.pity || 0;

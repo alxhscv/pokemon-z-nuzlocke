@@ -1,4 +1,6 @@
 -- ============================================================
+--  ⚠ NO re-ejecutar este archivo en una base ya migrada: restaura las políticas antiguas (completions_insert, rewards_read) y
+--  quita las seguras de missions_approval.sql / tickets.sql. Si lo haces, vuelve a ejecutar missions_approval.sql y tickets.sql después.
 --  Misiones. Ejecutar UNA vez en Supabase → SQL Editor, DESPUÉS de schema.sql y admin.sql
 --  (usa is_admin()). Seguro de re-ejecutar (no borra datos).
 -- ============================================================

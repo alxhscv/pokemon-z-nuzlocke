@@ -51,8 +51,13 @@ revoke all on public.admin_links, public.admin_mode from anon, authenticated;   
 insert into public.admin_links(email) values ('alex@users.pokez') on conflict do nothing;
 
 -- admin = la cuenta admin, o una cuenta vinculada con el modo admin activado
+grant select on public.admin_links, public.admin_mode to anon, authenticated;
+drop policy if exists admin_links_own on public.admin_links;
+drop policy if exists admin_mode_own on public.admin_mode;
+create policy admin_links_own on public.admin_links for select to authenticated using (email = (select auth.jwt() ->> 'email'));
+create policy admin_mode_own  on public.admin_mode  for select to authenticated using (user_id = (select auth.uid()));
 create or replace function public.is_admin()
-returns boolean language sql stable security definer set search_path = public as $$
+returns boolean language sql stable security invoker set search_path = public as $$
   select coalesce(auth.jwt() ->> 'email', '') = 'admin@users.pokez'
       or exists (select 1 from admin_mode m join admin_links l on l.email = auth.jwt() ->> 'email' where m.user_id = (select auth.uid()));
 $$;
