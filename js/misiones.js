@@ -18,7 +18,7 @@ export async function loadMissions() {
     db.from("missions").select("id,title,description").order("created_at"),
     db.from("mission_rewards").select("mission_id,reward_text,reward_item,reward_coins"),
     db.from("mission_completions").select("mission_id,user_id,status"),
-    db.from("mission_votes").select("mission_id,user_id,voter_id"),
+    db.from("mission_votes").select("mission_id,user_id,voter_id,approve"),
   ]);
   if (!S.user) return;
   if (m.error || c.error || v.error) return toast("No se pudieron cargar las misiones" + (v.error ? " (¿falta ejecutar supabase/tickets.sql?)" : ""), true);
@@ -39,12 +39,13 @@ export function renderMissions() {
   const lis = pending.map((c) => {
     const m = missions.find((x) => x.id === c.mission_id); if (!m) return "";
     const vs = votes.filter((v) => v.mission_id === c.mission_id && v.user_id === c.user_id), a = `data-u="${esc(c.user_id)}"`;
+    const mine = vs.find((v) => v.voter_id === S.user.id), yes = vs.filter((v) => v.approve).length, no = vs.length - yes;
     const btns = S.isAdmin ? `<button type="button" class="btn sm primary" data-ok="${esc(m.id)}" ${a}>Aceptar</button><button type="button" class="btn sm danger" data-no="${esc(m.id)}" ${a}>Rechazar</button>`
-      : c.user_id === S.user.id ? `<span class="wait-tag">Esperando…</span>`
+      : c.user_id === S.user.id ? `<span class="wait-tag">Esperando…</span><button type="button" class="btn sm" data-cancel="${esc(m.id)}">Cancelar petición</button>`
       : medalOf(m.title) ? `<span class="wait-tag">Solo el admin</span>`   // la medalla edita `players`, solo el admin puede
-      : vs.some((v) => v.voter_id === S.user.id) ? `<span class="done-tag">Ya aceptaste</span>`
-      : `<button type="button" class="btn sm primary" data-vote="${esc(m.id)}" ${a}>Aceptar</button>`;
-    return `<li><span><b>${esc(nameOf(c.user_id))}</b> pide <b>${esc(m.title)}</b></span><span class="mreq-votes">${vs.length}/2 aceptaciones</span><span class="mreq-btns">${btns}</span></li>`;
+      : mine ? `<span class="${mine.approve ? "done-tag" : "no-tag"}">${mine.approve ? "Aceptaste" : "Rechazaste"}</span><button type="button" class="btn sm" data-unvote="${esc(m.id)}" ${a}>Deshacer</button>`
+      : `<button type="button" class="btn sm primary" data-vote="${esc(m.id)}" ${a}>Aceptar</button><button type="button" class="btn sm danger" data-reject="${esc(m.id)}" ${a}>Rechazar</button>`;
+    return `<li><span><b>${esc(nameOf(c.user_id))}</b> pide <b>${esc(m.title)}</b></span><span class="mreq-votes">${yes}/2 aceptan · ${no}/2 rechazan</span><span class="mreq-btns">${btns}</span></li>`;
   }).join("");
   const reqs = pendOpen ? `<section class="card mreqs" id="mpend"><h3>Pendientes de aceptar (${pending.length})</h3>${lis ? `<ul>${lis}</ul>` : `<p class="muted">No hay misiones pendientes.</p>`}</section>` : "";
   $("missionList").innerHTML = reqs + missions.map((m) => {
@@ -58,7 +59,7 @@ export function renderMissions() {
     const ico = boss ? `<img src="${esc(boss.img)}" alt="" width="64" height="64" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'mfallback'}))">` : `<span class="mfallback"></span>`;
     const action = S.isAdmin ? `<button type="button" class="btn ghost" data-edit="${esc(m.id)}">Editar</button>`
       : done ? `<span class="done-tag">Completada</span>`
-      : s === "pending" ? `<span class="wait-tag">Pendiente</span>`
+      : s === "pending" ? `<span class="wait-tag">Pendiente</span><button type="button" class="btn ghost" data-cancel="${esc(m.id)}">Cancelar petición</button>`
       : `<button type="button" class="btn primary" data-done="${esc(m.id)}" data-retry="${s === "rejected" ? 1 : 0}">${s === "rejected" ? "Reintentar" : "Aceptar"}</button>`;
     const desc = (m.description || "").split(". Equipo:")[0];   // el equipo se ve en «Detalles»
     return `<article class="mrow${done ? " done" : ""}${mn ? " gym" : ""}">
@@ -80,14 +81,30 @@ export async function completeMission(id, retry = false) {
   await loadMissions();
   toast("Petición enviada. Espera a que la acepte el admin o 2 jugadores.", false, true);
 }
-// un jugador acepta la petición de otro; al 2.º voto el servidor la aprueba (ticket + fichas)
-export async function voteMission(mid, uid) {
-  const m = missions.find((x) => x.id === mid);
-  if (!(await ask(`¿Confirmas que este jugador ha hecho «${m?.title || "la misión"}»?`, "Aceptar"))) return;
-  const { data, error } = await db.rpc("vote_mission", { mid, uid });
+// un jugador acepta o rechaza la petición de otro; con 2 aceptaciones el servidor la aprueba (ticket + fichas) y con 2 rechazos la rechaza
+export async function voteMission(mid, uid, ok = true) {
+  const m = missions.find((x) => x.id === mid), t = m?.title || "la misión";
+  if (!(await ask(ok ? `¿Confirmas que este jugador ha hecho «${t}»?` : `¿Rechazar la petición de «${t}»? Con 2 rechazos se le deniega.`, ok ? "Aceptar" : "Rechazar"))) return;
+  const { data, error } = await db.rpc("vote_mission", { mid, uid, ok });
   if (error) return toast(error.message, true);
   await loadMissions(); refreshTickets();
-  toast(data >= 2 ? "¡Misión aceptada por 2 jugadores! Ticket y fichas entregados." : `Voto registrado (${data}/2).`, false, data >= 2);
+  if (data.st === "approved") toast("¡Misión aceptada por 2 jugadores! Ticket y fichas entregados.", false, true);
+  else if (data.st === "rejected") toast("Petición rechazada por 2 jugadores.");
+  else toast(`Voto registrado (${data.a}/2 aceptan · ${data.r}/2 rechazan). Puedes deshacerlo en Pendientes.`);
+}
+// quita mi voto mientras la petición siga pendiente
+export async function unvoteMission(mid, uid) {
+  const { error } = await db.rpc("unvote_mission", { mid, uid });
+  if (error) return toast(error.message, true);
+  await loadMissions(); toast("Voto retirado.");
+}
+// el jugador cancela su propia petición pendiente
+export async function cancelMission(mid) {
+  const m = missions.find((x) => x.id === mid);
+  if (!(await ask(`¿Cancelar tu petición de «${m?.title || "esta misión"}»? Podrás volver a pedirla.`, "Cancelar petición"))) return;
+  const { error } = await db.rpc("cancel_mission", { mid });
+  if (error) return toast(error.message, true);
+  await loadMissions(); toast("Petición cancelada.");
 }
 // medalla del Regente derrotado, en la partida actual del jugador (el admin puede editar `players`, ver supabase/admin.sql); si ya la tenía no hace nada
 async function grantMedal(m, uid) {
@@ -148,6 +165,9 @@ export function wireMissions() {
     if (b.dataset.ok) decideMission(b.dataset.ok, b.dataset.u, true);
     if (b.dataset.no) decideMission(b.dataset.no, b.dataset.u, false);
     if (b.dataset.vote) voteMission(b.dataset.vote, b.dataset.u);
+    if (b.dataset.reject) voteMission(b.dataset.reject, b.dataset.u, false);
+    if (b.dataset.unvote) unvoteMission(b.dataset.unvote, b.dataset.u);
+    if (b.dataset.cancel) cancelMission(b.dataset.cancel);
     if (b.dataset.edit) openMission(missions.find((m) => m.id === b.dataset.edit));
   };
   $("missionsHead").onclick = (e) => {

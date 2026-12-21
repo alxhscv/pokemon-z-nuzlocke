@@ -108,3 +108,52 @@ begin
 end $$;
 revoke all on function public.rl_spend() from public, anon;
 grant execute on function public.rl_spend() to authenticated;
+
+-- ============================================================
+--  Rechazo por 2 jugadores, deshacer voto y cancelar la propia petición. Seguro de re-ejecutar.
+--  Cada jugador tiene un solo voto por petición (aceptar o rechazar); puede cambiarlo o quitarlo mientras siga pendiente.
+-- ============================================================
+alter table public.mission_votes add column if not exists approve boolean not null default true;
+
+drop function if exists public.vote_mission(uuid, uuid);
+create or replace function public.vote_mission(mid uuid, uid uuid, ok boolean default true)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := (select auth.uid()); na int; nr int; st text := 'pending';
+begin
+  if me is null or me = uid then raise exception 'no puedes votar tu propia misión'; end if;
+  if not (public.is_admin() or exists (select 1 from players where user_id = me)) then raise exception 'solo jugadores'; end if;
+  perform 1 from mission_completions where mission_id = mid and user_id = uid and status = 'pending' for update;
+  if not found then raise exception 'la petición ya no está pendiente'; end if;
+  insert into mission_votes(mission_id, user_id, voter_id, approve) values (mid, uid, me, ok)
+  on conflict (mission_id, user_id, voter_id) do update set approve = excluded.approve;
+  select count(*) filter (where approve), count(*) filter (where not approve) into na, nr from mission_votes where mission_id = mid and user_id = uid;
+  if na >= 2 then perform public._approve_mission(mid, uid); st := 'approved';
+  elsif nr >= 2 then
+    update mission_completions set status = 'rejected', decided_at = now() where mission_id = mid and user_id = uid and status = 'pending';
+    delete from mission_votes where mission_id = mid and user_id = uid; st := 'rejected';
+  end if;
+  return jsonb_build_object('a', na, 'r', nr, 'st', st);
+end $$;
+revoke all on function public.vote_mission(uuid, uuid, boolean) from public, anon;
+grant execute on function public.vote_mission(uuid, uuid, boolean) to authenticated;
+
+-- quita mi voto mientras la petición siga pendiente
+create or replace function public.unvote_mission(mid uuid, uid uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform 1 from mission_completions where mission_id = mid and user_id = uid and status = 'pending';
+  if not found then raise exception 'la petición ya no está pendiente'; end if;
+  delete from mission_votes where mission_id = mid and user_id = uid and voter_id = (select auth.uid());
+end $$;
+revoke all on function public.unvote_mission(uuid, uuid) from public, anon;
+grant execute on function public.unvote_mission(uuid, uuid) to authenticated;
+
+-- el jugador cancela su propia petición pendiente (se borra, con sus votos)
+create or replace function public.cancel_mission(mid uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  delete from mission_completions where mission_id = mid and user_id = (select auth.uid()) and status = 'pending';
+  if not found then raise exception 'no tienes esa petición pendiente'; end if;
+end $$;
+revoke all on function public.cancel_mission(uuid) from public, anon;
+grant execute on function public.cancel_mission(uuid) to authenticated;
