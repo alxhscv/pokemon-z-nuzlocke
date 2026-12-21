@@ -1,5 +1,5 @@
-// Pestaña «Ruleta Locke»: ruleta de reglas/drops para el Nuzlocke. Todo local (localStorage), sin Fichas ni Supabase.
-import { esc } from "./core.js";
+// Pestaña «Ruleta Locke»: ruleta de reglas/drops para el Nuzlocke. Reglas en localStorage; solo girar Randomlocke usa Supabase (tickets: rl_tickets / rl_spend).
+import { esc, db, S as APP, toast } from "./core.js";
 import { tone, noise, bell, shinyFanfare, isMuted, setMuted } from "./casino-audio.js";
 import { TIERS } from "./casino-gacha-logic.js";
 
@@ -18,10 +18,10 @@ let S = null;   // estado de la vista montada
 
 export async function mountRuletaLocke(root) {
   if (!root) return;
-  if (S && S.root === root) return;
-  S = { root, cats: [], cat: load(LS.cat, "all"), noRepeat: !!load(LS.nr, false), hist: load(LS.hist, []), act: load(LS.act, []), used: load(LS.used, []), seg: [], rot: 0, spinning: false, raf: 0 };
+  if (S && S.root === root) { refreshTickets(); return; }   // al volver a la pestaña, saldo al día
+  S = { tk: null, root, cats: [], cat: load(LS.cat, "all"), noRepeat: !!load(LS.nr, false), hist: load(LS.hist, []), act: load(LS.act, []), used: load(LS.used, []), seg: [], rot: 0, spinning: false, raf: 0 };
   root.innerHTML = `<div class="rl"><p class="muted">Cargando la ruleta…</p></div>`;
-  try { S.cats = (await (await fetch(new URL("../data/ruleta-locke.json?v=1", import.meta.url))).json()).cats; }
+  try { S.cats = (await (await fetch(new URL("../data/ruleta-locke.json?v=2", import.meta.url))).json()).cats; }
   catch (e) { root.innerHTML = `<div class="rl"><p class="muted">No se pudo cargar data/ruleta-locke.json.</p></div>`; S = null; return; }
   if (S.cat !== "all" && !S.cats.some((c) => c.id === S.cat)) S.cat = "all";
   build();
@@ -34,6 +34,7 @@ function build() {
       <label class="rl-sel"><span>Ruleta</span><select id="rlCat">${[`<option value="all">🎡 Todas (por categoría)</option>`, ...cats.map((c) => `<option value="${esc(c.id)}">${esc(c.i)} ${esc(c.n)}</option>`)].join("")}</select></label>
       <button type="button" class="btn rl-tg" id="rlNr" aria-pressed="false"></button>
       <button type="button" class="btn rl-tg" id="rlMute" aria-pressed="false"></button>
+      <span class="rl-tickets" id="rlTk" title="Tickets: se ganan con misiones aceptadas"></span>
     </div>
     <div class="rl-main">
       <div class="rl-stage">
@@ -54,7 +55,7 @@ function build() {
   </div>`;
   const $ = (id) => root.querySelector("#" + id);
   $("rlCat").value = S.cat;
-  $("rlCat").onchange = (e) => { if (S.spinning) { e.target.value = S.cat; return; } S.cat = e.target.value; save(LS.cat, S.cat); draw(); };
+  $("rlCat").onchange = (e) => { if (S.spinning) { e.target.value = S.cat; return; } S.cat = e.target.value; save(LS.cat, S.cat); draw(); refreshTickets(); };
   $("rlNr").onclick = () => { if (S.spinning) return; S.noRepeat = !S.noRepeat; save(LS.nr, S.noRepeat); toggles(); draw(); };
   $("rlMute").onclick = () => { setMuted(!isMuted()); toggles(); };
   $("rlSpin").onclick = spin;
@@ -62,10 +63,25 @@ function build() {
   root.addEventListener("click", (e) => {
     const b = e.target.closest("[data-rm]"); if (b) { const i = +b.dataset.rm; const r = S.act[i]; S.act.splice(i, 1); save(LS.act, S.act); lists(); say(b.dataset.how === "ok" ? `Regla cumplida: ${r.n}.` : `Regla descartada: ${r.n}.`); }
   });
-  toggles(); lists(); draw();
+  toggles(); lists(); draw(); refreshTickets();
 }
 
 const q = (id) => S.root.querySelector("#" + id);
+const RK = () => S.cat === "randomlocke";
+// chip de tickets y estado del botón Girar (Randomlocke exige 1 ticket)
+function tkUi() {
+  const chip = q("rlTk"), btn = q("rlSpin"); if (!chip || !btn) return;
+  chip.innerHTML = APP.user ? `🎟 <b>${S.tk ?? "…"}</b> tickets` : "Inicia sesión para usar tickets";
+  btn.textContent = RK() ? "🎡 Girar (1 🎟)" : "🎡 Girar";
+  btn.disabled = S.spinning || (RK() && !(S.tk > 0));
+  if (RK() && !S.spinning && !(S.tk > 0)) say(!APP.user ? "Inicia sesión para usar tickets." : S.tk === null ? "Tickets no disponibles (¿falta supabase/tickets.sql?)." : "Necesitas un ticket: consigue misiones aceptadas.");
+}
+export async function refreshTickets() {
+  if (!S) return;
+  const root = S.root;
+  if (APP.user) { const { data, error } = await db.rpc("rl_tickets"); S.tk = error ? null : data; } else S.tk = null;
+  if (S && S.root === root) tkUi();
+}
 const say = (t) => { const l = q("rlLive"); if (l) l.textContent = t; };
 
 function toggles() {
@@ -77,7 +93,7 @@ function toggles() {
 
 // segmentos de la rueda actual (ángulos proporcionales al peso, así lo que ves es lo que hay)
 function segments() {
-  if (S.cat === "all") return S.cats.map((c) => ({ w: 1, label: c.n, i: c.i, color: c.c, cat: c }));
+  if (S.cat === "all") return S.cats.filter((c) => c.id !== "randomlocke").map((c) => ({ w: 1, label: c.n, i: c.i, color: c.c, cat: c }));
   const c = S.cats.find((x) => x.id === S.cat);
   let pool = c.drops.map((d) => ({ w: d.w, label: d.n, i: d.i, color: c.c, cat: c, drop: d, shade: 1.25 - d.r * .2 }));
   if (S.noRepeat) { const left = pool.filter((p) => !S.used.includes(c.id + ":" + p.drop.n)); if (left.length) pool = left; }
@@ -128,9 +144,17 @@ function lists() {
 }
 
 // ---------- giro ----------
-function spin() {
+async function spin() {
   if (S.spinning) return;
   tone({ f: 300, dur: .01, vol: .0001 });   // despierta el AudioContext en el gesto
+  if (RK()) {
+    if (!APP.user) return tkUi();
+    const btn0 = q("rlSpin"); btn0.disabled = true; S.spinning = true;   // sin doble clic mientras el servidor cobra
+    const { data, error } = await db.rpc("rl_spend");
+    S.spinning = false;
+    if (error) { toast(error.message, true); return refreshTickets(); }
+    S.tk = data;
+  }
   draw();   // reconstruye (por si «No repetir» cambió el reparto)
   const seg = S.seg;
   const win = pickW(seg, (s) => s.w);
@@ -160,7 +184,7 @@ function spin() {
 function segAt(rot) { const a = (((-rot) % TAU) + TAU) % TAU; const i = S.seg.findIndex((s) => a >= s.a0 && a < s.a1); return i < 0 ? 0 : i; }
 
 function done(cat, drop) {
-  S.spinning = false; q("rlSpin").disabled = false; q("rlCat").disabled = false; q("rlNr").disabled = false;
+  S.spinning = false; q("rlCat").disabled = false; q("rlNr").disabled = false; tkUi();
   S.rot = ((S.rot % TAU) + TAU) % TAU;
   const r = drop.r, tier = TIERS[r];
   S.hist.unshift({ i: drop.i, n: drop.n, d: drop.d, r, cat: cat.n, ts: Date.now() }); S.hist.length = Math.min(S.hist.length, 20);

@@ -3,23 +3,26 @@ import { $, S, confetti, db, esc, hasMedal, itemTag, medalImg, toast } from "./c
 import { reload } from "./data.js";
 import { ask } from "./dex.js";
 import { medalOf, openBoss, wireBoss } from "./jefes.js";
+import { refreshTickets } from "./ruleta-locke.js";
 
 // ===================== misiones =====================
 // La recompensa vive en otra tabla (mission_rewards) con RLS: el servidor solo la entrega al completar la misión.
 export const REWARD_ITEMS = [["poke-ball", "Poké Ball"], ["great-ball", "Super Ball"], ["ultra-ball", "Ultra Ball"], ["master-ball", "Master Ball"], ["premier-ball", "Honor Ball"], ["potion", "Poción"], ["revive", "Revivir"], ["rare-candy", "Caramelo Raro"], ["exp-share", "Repartir Exp."], ["lucky-egg", "Huevo Suerte"], ["tm-normal", "MT"], ["escape-rope", "Cuerda Huida"], ["sun-stone", "Piedra Solar"], ["old-amber", "Ámbar Viejo"], ["town-map", "Mapa"]];
 export const LOCK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>`;
-export let missions = [], rewards = new Map(), completions = [], missionId = null;
+export let missions = [], rewards = new Map(), completions = [], votes = [], missionId = null;
+let pendOpen = false;   // panel «Pendientes» abierto; sobrevive a renderMissions
 const bosses = new Map();   // título de misión → jefe (data/jefes.json, ver scripts/build_jefes.py)
 export async function loadMissions() {
   if (!bosses.size) await fetch("data/jefes.json").then((r) => r.json()).then((l) => l.forEach((b) => bosses.set(b.k, b))).catch(() => {});
-  const [m, r, c] = await Promise.all([
+  const [m, r, c, v] = await Promise.all([
     db.from("missions").select("id,title,description").order("created_at"),
     db.from("mission_rewards").select("mission_id,reward_text,reward_item,reward_coins"),
     db.from("mission_completions").select("mission_id,user_id,status"),
+    db.from("mission_votes").select("mission_id,user_id,voter_id"),
   ]);
   if (!S.user) return;
-  if (m.error) return toast("No se pudieron cargar las misiones", true);
-  missions = m.data || []; rewards = new Map((r.data || []).map((x) => [x.mission_id, x])); completions = c.data || [];
+  if (m.error || c.error || v.error) return toast("No se pudieron cargar las misiones" + (v.error ? " (¿falta ejecutar supabase/tickets.sql?)" : ""), true);
+  missions = m.data || []; rewards = new Map((r.data || []).map((x) => [x.mission_id, x])); completions = c.data || []; votes = v.data || [];
   renderMissions();
 }
 export function renderMissions() {
@@ -28,20 +31,28 @@ export function renderMissions() {
   const mine = new Set([...st].filter(([, s]) => s === "approved").map(([m]) => m));
   const total = missions.length;
   const pending = completions.filter((c) => c.status === "pending");
+  const pendBtn = `<button type="button" class="btn" id="pendBtn" aria-expanded="${pendOpen}" aria-controls="mpend">Pendientes <span class="pend-badge">${pending.length}</span></button>`;
   $("missionsHead").innerHTML = S.isAdmin
-    ? `<button type="button" class="btn primary" id="newMissionBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nueva misión</span></button>`
-    : `<div class="mprogress"><span><b>${mine.size}</b>/${total} completadas</span><div class="bar" role="progressbar" aria-label="Misiones completadas" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${mine.size}"><i style="width:${total ? (mine.size / total) * 100 : 0}%"></i></div></div>`;
+    ? pendBtn + `<button type="button" class="btn primary" id="newMissionBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nueva misión</span></button>`
+    : `<div class="mprogress"><span><b>${mine.size}</b>/${total} completadas</span><div class="bar" role="progressbar" aria-label="Misiones completadas" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${mine.size}"><i style="width:${total ? (mine.size / total) * 100 : 0}%"></i></div></div>` + pendBtn;
   const nameOf = (uid) => S.players.find((p) => p.user_id === uid)?.profiles?.display_name || "???";
-  const reqs = S.isAdmin && pending.length ? `<section class="card mreqs"><h3>Peticiones pendientes (${pending.length})</h3><ul>${pending.map((c) => {
+  const lis = pending.map((c) => {
     const m = missions.find((x) => x.id === c.mission_id); if (!m) return "";
-    return `<li><span><b>${esc(nameOf(c.user_id))}</b> pide <b>${esc(m.title)}</b></span><span class="mreq-btns"><button type="button" class="btn sm primary" data-ok="${esc(m.id)}" data-u="${esc(c.user_id)}">Aceptar</button><button type="button" class="btn sm danger" data-no="${esc(m.id)}" data-u="${esc(c.user_id)}">Rechazar</button></span></li>`;
-  }).join("")}</ul></section>` : "";
+    const vs = votes.filter((v) => v.mission_id === c.mission_id && v.user_id === c.user_id), a = `data-u="${esc(c.user_id)}"`;
+    const btns = S.isAdmin ? `<button type="button" class="btn sm primary" data-ok="${esc(m.id)}" ${a}>Aceptar</button><button type="button" class="btn sm danger" data-no="${esc(m.id)}" ${a}>Rechazar</button>`
+      : c.user_id === S.user.id ? `<span class="wait-tag">Esperando…</span>`
+      : medalOf(m.title) ? `<span class="wait-tag">Solo el admin</span>`   // la medalla edita `players`, solo el admin puede
+      : vs.some((v) => v.voter_id === S.user.id) ? `<span class="done-tag">Ya aceptaste</span>`
+      : `<button type="button" class="btn sm primary" data-vote="${esc(m.id)}" ${a}>Aceptar</button>`;
+    return `<li><span><b>${esc(nameOf(c.user_id))}</b> pide <b>${esc(m.title)}</b></span><span class="mreq-votes">${vs.length}/2 aceptaciones</span><span class="mreq-btns">${btns}</span></li>`;
+  }).join("");
+  const reqs = pendOpen ? `<section class="card mreqs" id="mpend"><h3>Pendientes de aceptar (${pending.length})</h3>${lis ? `<ul>${lis}</ul>` : `<p class="muted">No hay misiones pendientes.</p>`}</section>` : "";
   $("missionList").innerHTML = reqs + missions.map((m) => {
     const done = mine.has(m.id), rw = rewards.get(m.id), s = st.get(m.id);
     const n = completions.filter((c) => c.mission_id === m.id && c.status === "approved").length;
     const reward = rw
       ? `<span class="mrw open">${rw.reward_item ? itemTag(rw.reward_item) : ""}${esc(rw.reward_text)}</span>`
-      : `<span class="mrw locked">${LOCK}Premio oculto hasta que te lo acepten</span>`;
+      : `<span class="mrw locked">${LOCK}Premio oculto hasta que te la acepten</span>`;
     const boss = bosses.get(m.title), mn = medalOf(m.title);
     const medal = mn ? `<span class="mrw medalrw" title="Al aceptarla recibes la Medalla ${mn}"><img src="${medalImg(MEDALS[mn - 1])}" alt="" width="20" height="20" onerror="this.style.visibility='hidden'">Medalla ${mn}</span>` : "";
     const ico = boss ? `<img src="${esc(boss.img)}" alt="" width="64" height="64" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'mfallback'}))">` : `<span class="mfallback"></span>`;
@@ -61,13 +72,22 @@ export function renderMissions() {
 // el jugador PIDE la misión; el premio llega cuando el admin la acepta (admin_decide_mission)
 export async function completeMission(id, retry = false) {
   const m = missions.find((x) => x.id === id);
-  if (!m || !(await ask(`¿Pedir la recompensa de «${m.title}»? El admin la revisará y, si la acepta, recibirás el premio.`, "Pedir"))) return;
+  if (!m || !(await ask(`¿Pedir la recompensa de «${m.title}»? La aceptará el admin o 2 jugadores y recibirás el premio y 1 ticket de ruleta.`, "Pedir"))) return;
   const q = retry ? db.from("mission_completions").update({ status: "pending" }).eq("mission_id", id).eq("user_id", S.user.id)
                   : db.from("mission_completions").insert({ mission_id: id, user_id: S.user.id });
   const { error } = await q;
   if (error && error.code !== "23505") return toast(error.message, true);
   await loadMissions();
-  toast("Petición enviada. Espera a que el admin la revise.", false, true);
+  toast("Petición enviada. Espera a que la acepte el admin o 2 jugadores.", false, true);
+}
+// un jugador acepta la petición de otro; al 2.º voto el servidor la aprueba (ticket + fichas)
+export async function voteMission(mid, uid) {
+  const m = missions.find((x) => x.id === mid);
+  if (!(await ask(`¿Confirmas que este jugador ha hecho «${m?.title || "la misión"}»?`, "Aceptar"))) return;
+  const { data, error } = await db.rpc("vote_mission", { mid, uid });
+  if (error) return toast(error.message, true);
+  await loadMissions(); refreshTickets();
+  toast(data >= 2 ? "¡Misión aceptada por 2 jugadores! Ticket y fichas entregados." : `Voto registrado (${data}/2).`, false, data >= 2);
 }
 // medalla del Regente derrotado, en la partida actual del jugador (el admin puede editar `players`, ver supabase/admin.sql); si ya la tenía no hace nada
 async function grantMedal(m, uid) {
@@ -83,8 +103,8 @@ export async function decideMission(mid, uid, approve) {
   const { error } = await db.rpc("admin_decide_mission", { mid, uid, approve });
   if (error) return toast(error.message, true);
   const n = approve ? await grantMedal(m, uid) : null;   // los Regentes dan además su medalla
-  await loadMissions();
-  toast(approve ? `Petición aceptada. Fichas entregadas.${n ? ` Medalla ${n} entregada.` : ""}` : "Petición rechazada.", false, approve);
+  await loadMissions(); refreshTickets();
+  toast(approve ? `Petición aceptada. Fichas y 1 ticket entregados.${n ? ` Medalla ${n} entregada.` : ""}` : "Petición rechazada.", false, approve);
   if (n) { confetti(); reload(); }
 }
 export function openMission(m = null) {
@@ -109,7 +129,7 @@ export async function saveMission() {
   await loadMissions();
 }
 export async function deleteMission() {
-  if (!missionId || !(await ask("¿Seguro que quieres borrar esta misión? Se pierden también las completadas.", "Borrar"))) return;
+  if (!missionId || !(await ask("¿Seguro que quieres borrar esta misión? Se pierden también las completadas y los tickets que dieron.", "Borrar"))) return;
   const { error } = await db.from("missions").delete().eq("id", missionId);
   if (error) return toast(error.message, true);
   $("missionDialog").close(); await loadMissions();
@@ -127,8 +147,12 @@ export function wireMissions() {
     if (b.dataset.boss) openBoss(bosses.get(b.dataset.boss));
     if (b.dataset.ok) decideMission(b.dataset.ok, b.dataset.u, true);
     if (b.dataset.no) decideMission(b.dataset.no, b.dataset.u, false);
+    if (b.dataset.vote) voteMission(b.dataset.vote, b.dataset.u);
     if (b.dataset.edit) openMission(missions.find((m) => m.id === b.dataset.edit));
   };
-  $("missionsHead").onclick = (e) => { if (e.target.closest("#newMissionBtn")) openMission(); };
+  $("missionsHead").onclick = (e) => {
+    if (e.target.closest("#newMissionBtn")) openMission();
+    if (e.target.closest("#pendBtn")) { pendOpen = !pendOpen; renderMissions(); }
+  };
 }
 

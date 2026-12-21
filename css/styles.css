@@ -1064,7 +1064,14 @@ input[type=search]::-webkit-search-cancel-button,input::-ms-reveal,input::-ms-cl
 .mreqs h3{margin:0 0 8px;color:var(--title)}
 .mreqs ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .mreqs li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px;background:var(--surface2);border-radius:var(--r)}
-.mreq-btns{display:flex;gap:8px}
+.mreq-btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mreqs li>span:first-child{min-width:0;overflow-wrap:anywhere}
+.mreq-votes{font-size:var(--fs-sm);font-weight:600;color:var(--muted);white-space:nowrap}
+#missionsHead{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3)}
+#missionsHead .mprogress{flex:1 1 220px}
+.pend-badge{display:inline-flex;align-items:center;justify-content:center;min-width:1.5em;height:1.5em;margin-left:6px;padding:0 6px;border-radius:99px;background:var(--gold);color:#1b1b1b;font-weight:800;font-size:.85em;line-height:1}
+#pendBtn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (max-width:600px){#missionsHead>.btn{flex:1 1 100%}.mreqs li{align-items:flex-start}.mreq-btns{width:100%}.mreq-btns .btn{flex:1 1 40%}}
 .wait-tag,.no-tag{font-weight:800;display:inline-flex;align-items:center}
 .wait-tag{color:var(--muted)}
 .wait-tag::before{content:"";width:10px;height:10px;margin-right:6px;background:var(--led-y);border:2px solid #1b1b1b;border-radius:50%}

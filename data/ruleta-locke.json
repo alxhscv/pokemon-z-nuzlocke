@@ -96,6 +96,37 @@
       { "i": "🧹", "n": "Limpieza", "d": "Libera a tu peor Pokémon (el que elijas) y elige una Bendición sin tirar.", "w": 4, "r": 3 },
       { "i": "🌪️", "n": "Caos total", "d": "Elige cualquier regla de otra categoría de esta ruleta y aplícala ahora mismo.", "w": 4, "r": 4 },
       { "i": "🍀", "n": "Día de suerte", "d": "No pasa nada. Respira, sigue jugando.", "w": 30, "r": 0 }
+    ]},
+    { "id": "randomlocke", "n": "Randomlocke", "i": "🎡", "c": "#12b5a6", "drops": [
+      { "i": "🎯", "n": "Captura extra", "d": "Captura extra en la siguiente ruta.", "w": 6.457, "r": 0 },
+      { "i": "🔨", "n": "Crafter", "d": "Puedes craftear y usar un amuleto.", "w": 6.457, "r": 0 },
+      { "i": "🧤", "n": "Quita-Objetos", "d": "Le quitas los ítems a un Pokémon rival hasta pasar el próximo regente.", "w": 6.457, "r": 0 },
+      { "i": "🔇", "n": "Anulación", "d": "Vetas el movimiento de un Pokémon rival, a tu elección, hasta el próximo regente.", "w": 6.457, "r": 0 },
+      { "i": "🎁", "n": "Regalo envenenado", "d": "Eliges el objeto de un rival para el próximo boss.", "w": 6.457, "r": 0 },
+      { "i": "🔁", "n": "Segunda oportunidad", "d": "Puedes rechazar tu próximo encuentro y capturar el siguiente (si el segundo tampoco te gusta, te quedas con él).", "w": 6.457, "r": 0 },
+      { "i": "🥇", "n": "A primera línea", "d": "Eliges qué Pokémon debe sacar primero un rival en el próximo boss.", "w": 6.457, "r": 0 },
+      { "i": "💖", "n": "Revivir", "d": "Revives un Pokémon aleatorio de todos tus muertos.", "w": 4.483, "r": 1 },
+      { "i": "🏹", "n": "Cazador furtivo", "d": "Captura extra en la ruta que tú quieras.", "w": 4.483, "r": 1 },
+      { "i": "🚫", "n": "Embargo", "d": "Eliges a un rival y le bloqueas 3 slots de ítem del equipo hasta pasar el siguiente boss (solo podrá llevar 3 ítems equipados).", "w": 4.483, "r": 1 },
+      { "i": "⛔", "n": "Baneo", "d": "Vetas un Pokémon de un rival, a tu elección, hasta pasar el siguiente boss.", "w": 4.483, "r": 1 },
+      { "i": "🪨", "n": "Piedra Eterna", "d": "Impides que un Pokémon rival evolucione hasta el siguiente regente.", "w": 4.483, "r": 1 },
+      { "i": "🏝", "n": "Destierro", "d": "Uno de tus Pokémon del equipo, elegido al azar, queda en el PC hasta pasar el siguiente regente.", "w": 4.483, "r": 1 },
+      { "i": "☠", "n": "Pena de muerte", "d": "Matas un Pokémon al azar de un rival.", "w": 3.05, "r": 2 },
+      { "i": "🛡", "n": "Condón", "d": "Escudo para un Pokémon tuyo al azar.", "w": 3.05, "r": 2 },
+      { "i": "🧹", "n": "Purga", "d": "Se te muere un Pokémon al azar del PC.", "w": 3.05, "r": 2 },
+      { "i": "📦", "n": "Confiscación", "d": "Anulas un objeto a un rival (debe estar en un Pokémon del PC, preferiblemente muerto; no podrá volver a usarse).", "w": 3.05, "r": 2 },
+      { "i": "♻", "n": "Reciclaje", "d": "Recuperas un objeto que te hayan anulado. Si no tienes ninguno, vuelves a tirar esta ruleta.", "w": 3.05, "r": 2 },
+      { "i": "🎲", "n": "Doble tirada", "d": "Tiras dos veces en la categoría Raro y aplicas ambos efectos.", "w": 3.05, "r": 2 },
+      { "i": "⚰", "n": "Sentencia de muerte", "d": "Matas un Pokémon a tu elección de un rival.", "w": 1.54, "r": 3 },
+      { "i": "🔰", "n": "Hiper Condón", "d": "Escudo para cualquier cosa de rareza Legendario o inferior (dura solo hasta la ruleta del siguiente regente).", "w": 1.54, "r": 3 },
+      { "i": "✨", "n": "Max. Revivir", "d": "Revives un Pokémon a tu elección.", "w": 1.54, "r": 3 },
+      { "i": "🌀", "n": "Veta-Tipo", "d": "Vetas un tipo Pokémon a un rival hasta pasar el próximo regente.", "w": 1.54, "r": 3 },
+      { "i": "🩸", "n": "Sacrificio equivalente", "d": "Puedes sacrificar tres Pokémon vivos para revivir otro a tu elección.", "w": 1.54, "r": 3 },
+      { "i": "🕊", "n": "Sin piedad", "d": "Liberas un Pokémon de un rival, a tu elección.", "w": 0.38, "r": 4 },
+      { "i": "🔫", "n": "Ruleta rusa", "d": "Se te muere un Pokémon al azar del equipo que tenías tras pasar el regente.", "w": 0.38, "r": 4 },
+      { "i": "3️⃣", "n": "Triple o nada", "d": "Vuelves a tirar la ruleta y lo que toque tiene efecto x3 (si es un perjuicio a un rival, se reparte entre más jugadores).", "w": 0.38, "r": 4 },
+      { "i": "🃏", "n": "Judiada histórica", "d": "Te apropias de un beneficio que consiga otro jugador en la siguiente ronda (ese jugador debe estar presente en tu ruleta).", "w": 0.38, "r": 4 },
+      { "i": "👑", "n": "Voluntad divina", "d": "Eliges cualquier efecto de la ruleta de rareza Legendario o inferior.", "w": 0.38, "r": 4 }
     ]}
   ]
 }

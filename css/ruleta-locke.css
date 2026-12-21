@@ -14,7 +14,9 @@
 .rl-ptr.kick{animation:rlKick .12s ease-out}
 @keyframes rlKick{0%{transform:rotate(-24deg)}100%{transform:rotate(0)}}
 .rl-spin{font-size:1.2rem;min-height:52px;padding:10px 34px;letter-spacing:.04em}
-.rl-spin:disabled{opacity:.6;cursor:wait}
+.rl-spin:disabled{opacity:.55;cursor:not-allowed;filter:grayscale(.5)}
+.rl-tickets{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:var(--surface2);color:var(--txt);font-weight:600}
+.rl-tickets b{font-weight:800;color:var(--title)}
 .rl-live{margin:0;text-align:center;max-width:44ch;min-height:2.6em}
 #ruletaRoot .rl-side{display:grid;gap:var(--sp-4,16px)}
 .rl-box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
