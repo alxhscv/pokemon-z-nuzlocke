@@ -43,6 +43,11 @@ function wireEvents() {
   $("meChip").onclick = () => { if (!S.isAdmin) selectTab("perfil"); };
   $("userChip").onclick = (e) => { e.stopPropagation(); toggleMenu(); };
   $("menuProfile").onclick = () => { closeMenu(); selectTab("perfil"); };
+  $("menuMode").onclick = async () => {   // alterna modo admin / normal (se guarda en el servidor) y recarga para rehacer la interfaz
+    const { error } = await db.rpc("admin_mode_set", { on_: !S.isAdmin });
+    if (error) return toast(error.message, true);
+    location.reload();
+  };
   $("menuIntro").onclick = async () => {
     const on = localStorage.getItem("intro") === "0";   // el nuevo valor es el contrario del actual
     const { error } = await db.from("app_settings").upsert({ key: "intro_enabled", value: on });

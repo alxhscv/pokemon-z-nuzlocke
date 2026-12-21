@@ -62,8 +62,12 @@ export async function afterLogin() {
   const { data } = await db.auth.getUser();
   S.user = data.user;
   if (!S.user) { await db.auth.signOut(); return showAuth(); }   // sesión caducada/ inválida → al login
-  S.isAdmin = S.user.email === ADMIN_EMAIL;
-  if (S.isAdmin) S.profile = { display_name: "Admin", avatar: null };   // sin perfil ni fila en S.players: invisible para el resto
+  S.isAdmin = S.user.email === ADMIN_EMAIL; S.canToggleAdmin = false;
+  if (!S.isAdmin) {   // cuenta vinculada al admin (p. ej. alex): puede alternar modo admin / normal; el servidor guarda el modo
+    const { data: md } = await db.rpc("admin_mode_get");
+    if (md?.linked) { S.canToggleAdmin = true; S.isAdmin = !!md.on; }
+  }
+  if (S.user.email === ADMIN_EMAIL) S.profile = { display_name: "Admin", avatar: null };   // sin perfil ni fila en S.players: invisible para el resto
   else {
     let { data: prof } = await db.from("profiles").select().eq("id", S.user.id).maybeSingle();
     if (!prof) ({ data: prof } = await db.from("profiles").insert({ id: S.user.id, display_name: S.user.email.split("@")[0] }).select().single());
@@ -80,7 +84,7 @@ export function resetToAuth() {
   unsubscribeAll();
   stopPresence();
   resetPresence();
-  S.user = S.profile = S.run = S.myPlayer = null; S.isAdmin = false; S.payoUid = null; S.players = []; S.entries = [];
+  S.user = S.profile = S.run = S.myPlayer = null; S.isAdmin = false; S.canToggleAdmin = false; S.payoUid = null; S.players = []; S.entries = [];
   stopBanners(); stopOro(); resetApuestas(); resetJuicios();
   S.trials = []; S.trialVotes = []; S.trialRoles = []; S.trialEvidence = [];
   S.betEvents = []; S.betOptions = []; S.bets = []; S.betting = false;
