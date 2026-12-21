@@ -460,3 +460,17 @@ Botón flotante abajo a la derecha (icono local `img/joy.png`); el aviso de priv
 - **Admin edita perfiles (2026-12-22):** en la ficha de cada payo el admin puede cambiar **nombre, frase y avatar** (botón «Guardar perfil»), banner, medallas, Pokémon, **clave** y **eliminar** el usuario. Causa de que antes no guardara nada: en la base de datos real faltaban las políticas `profiles_admin`, `players_admin` y `entries_admin` de `supabase/admin.sql` (el UPDATE no daba error pero no cambiaba filas); ya aplicadas, y la web avisa si vuelve a pasar. Sin probar en navegador.
 - **Alex vinculado al admin (2026-12-22):** la cuenta `alex` puede alternar entre **modo admin** y **modo normal** desde el menú de usuario («Modo: Admin/Normal»; recarga la página). El modo se guarda en el servidor: tablas `admin_links` (cuentas vinculadas, ahora `alex@users.pokez`) y `admin_mode` (modo activado), RPC `admin_mode_get` / `admin_mode_set` y `is_admin()` ampliada (cuenta admin, o vinculada con el modo activado), todo en `supabase/admin.sql` y ya aplicado. En modo normal Alex es un jugador más y no tiene ningún permiso de admin. Para vincular otra cuenta: `insert into admin_links values ('<usuario>@users.pokez')`. Probado `is_admin()` por SQL; la interfaz sin probar en navegador.
 - **Endurecimiento (2026-12-22):** refill de fichas limitado, `gacha_pull(n)` revocado, `is_admin()` invoker (+ políticas de lectura propia en `admin_links`/`admin_mode`), `search_path` fijo en `_trial_characters`, `reload()` ya no vacía listas si falla una consulta, aviso en `missions.sql`. Aplicado en Supabase y en los `.sql` del repo.
+
+## Pendiente (apuntado 2026-12-22)
+- [ ] **Probar en el navegador** (nada de esto se ha visto con sesión real): giro de la Ruleta Locke con ticket; Misiones (rechazo por 2, deshacer voto, cancelar petición, desaceptar); Perfil → Cambiar contraseña; ficha de payo como admin (guardar perfil, cambiar clave, eliminar); interruptor «Modo: Admin/Normal» de Alex; refill de fichas limitado.
+- [ ] **Probar con 2 cuentas de jugador** el flujo de votos de misiones (aceptar/rechazar con 2 distintos).
+- [ ] **Activar «Leaked password protection»** en el panel de Supabase (Auth → Passwords); no se puede por SQL.
+- [ ] **Medallas editables por el propio jugador** (`players.badges` por la API): arreglar con permisos por columna sin romper la edición del admin.
+- [ ] **Ruleta Locke:** el resultado se sortea en el navegador (el servidor solo cobra el ticket); mover el sorteo a una función del servidor si se quiere a prueba de trampas.
+- [ ] **Recarga durante el giro de la ruleta:** el ticket ya está cobrado y se pierde el resultado; decidir si se acepta o se guarda el resultado en el servidor.
+- [ ] Limpiar usuarios de prueba (`clitest…`, `asd`, `123`, `TEST`) y el de nombre ofensivo desde el panel de admin.
+- [ ] Decidir si se quita el refill de fichas temporal (`supabase/fichas_refill.sql`, botón del Gacha) cuando haya otra forma de ganar fichas.
+- [ ] Si algo no se ve tras un despliegue: Ctrl+F5 (`shell.js` importa `ruleta-locke.js` sin número de versión).
+- [ ] Sprites de Ace Attorney (Juicios): solo en local, no se suben (`img/juicios/` en `.gitignore`).
+- Claves de `admin` y `alex`: en `SECRETS.md` (fuera de git).
+
