@@ -101,3 +101,16 @@ export async function saveProfile() {
   S.profile = { ...S.profile, display_name: name, color: BRAND, avatar, motto };
   toast("¡Perfil guardado!", false, true);
 }
+
+// el jugador cambia su propia clave: se comprueba la actual y luego Supabase Auth guarda la nueva (hash)
+export async function changePassword() {
+  const old = $("pwOld").value, n1 = $("pwNew").value, n2 = $("pwNew2").value;
+  if (n1.length < 6) return toast("La clave nueva necesita al menos 6 caracteres.", true);
+  if (n1 !== n2) return toast("Las dos claves nuevas no coinciden.", true);
+  if (n1 === old) return toast("La clave nueva es igual a la actual.", true);
+  const chk = await db.auth.signInWithPassword({ email: S.user.email, password: old });
+  if (chk.error) return toast("La clave actual no es correcta.", true);
+  const { error } = await db.auth.updateUser({ password: n1 });
+  if (error) return toast(error.message, true);
+  $("pwForm").reset(); toast("¡Clave cambiada!", false, true);
+}

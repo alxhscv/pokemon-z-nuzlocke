@@ -29,3 +29,15 @@ end;
 $$;
 revoke all on function public.admin_delete_user(uuid) from public, anon;
 grant execute on function public.admin_delete_user(uuid) to authenticated;
+
+-- el admin pone una clave nueva a un usuario (se guarda con hash bcrypt; mínimo 6 caracteres). Seguro de re-ejecutar.
+create or replace function public.admin_set_password(uid uuid, pass text)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not public.is_admin() then raise exception 'solo el admin'; end if;
+  if length(coalesce(pass, '')) < 6 then raise exception 'la clave necesita al menos 6 caracteres'; end if;
+  update auth.users set encrypted_password = extensions.crypt(pass, extensions.gen_salt('bf')), updated_at = now() where id = uid;
+  if not found then raise exception 'usuario no encontrado'; end if;
+end $$;
+revoke all on function public.admin_set_password(uuid, text) from public, anon;
+grant execute on function public.admin_set_password(uuid, text) to authenticated;

@@ -54,10 +54,13 @@ export function openPayo(uid) {
     admin.innerHTML = `<input id="payoRename" maxlength="20" value="${esc(name)}" aria-label="Nombre visible">
       <button type="button" class="btn ghost" id="payoRenameBtn">Renombrar</button>
       <select id="payoBannerSel" aria-label="Banner">${BANNERS.map((b) => `<option value="${b.id}">${esc(b.name)}</option>`).join("")}</select>
+      <input id="payoPass" type="text" minlength="6" maxlength="72" placeholder="Nueva clave" autocomplete="off" aria-label="Nueva clave del usuario">
+      <button type="button" class="btn ghost" id="payoPassBtn">Cambiar clave</button>
       <button type="button" class="btn danger" id="payoDelBtn">Eliminar usuario</button>`;
     $("payoBannerSel").value = bannerOf(pl.profiles).id;
     $("payoBannerSel").onchange = (e) => setBanner(uid, e.target.value);
     $("payoRenameBtn").onclick = () => renamePlayer(uid);
+    $("payoPassBtn").onclick = () => setPassword(uid);
     $("payoDelBtn").onclick = () => deletePlayer(uid);
   }
   fillPayo(pl);
@@ -91,6 +94,16 @@ export async function renamePlayer(uid) {
   const { error } = await db.from("profiles").update({ display_name: name }).eq("id", uid);
   if (error) return toast(error.message, true);
   toast("¡Nombre cambiado!", false, true);
+}
+// el admin pone una clave nueva a un jugador (RPC admin_set_password); la clave se guarda con hash, no se puede volver a leer
+export async function setPassword(uid) {
+  const pass = $("payoPass").value;
+  if (pass.length < 6) return toast("La clave necesita al menos 6 caracteres.", true);
+  const name = S.players.find((p) => p.user_id === uid)?.profiles?.display_name || "este usuario";
+  if (!(await ask(`¿Cambiar la clave de ${name} a «${pass}»? Anótala: no se podrá volver a ver.`, "Cambiar"))) return;
+  const { error } = await db.rpc("admin_set_password", { uid, pass });
+  if (error) return toast(error.message, true);
+  $("payoPass").value = ""; toast("Clave cambiada.", false, true);
 }
 export async function deletePlayer(uid) {
   const name = S.players.find((p) => p.user_id === uid)?.profiles?.display_name || "este usuario";
