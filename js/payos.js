@@ -1,5 +1,5 @@
 import { MEDALS, BANNERS } from "./config.js";
-import { $, S, SVG, avatarSrc, bannerHTML, bannerOf, byId, confetti, countMedals, db, emptyState, esc, hasMedal, isPhoto, medalImg, playerIcon, sprite, toast } from "./core.js";
+import { $, S, SVG, byName, avatarSrc, bannerHTML, bannerOf, byId, confetti, countMedals, db, emptyState, esc, hasMedal, isPhoto, medalImg, playerIcon, sprite, toast } from "./core.js";
 import { presence } from "./presence.js";
 import { medalsHTML, monCard, monCardRO, wireMons } from "./mons.js";
 import { setBanner } from "./perfil.js";
@@ -51,8 +51,11 @@ export function openPayo(uid) {
   admin.classList.toggle("hidden", !S.isAdmin);
   if (S.isAdmin) {
     const name = pl.profiles?.display_name || "";
-    admin.innerHTML = `<input id="payoRename" maxlength="20" value="${esc(name)}" aria-label="Nombre visible">
-      <button type="button" class="btn ghost" id="payoRenameBtn">Renombrar</button>
+    const pr = pl.profiles || {}, av = pr.avatar ? (isPhoto(pr.avatar) ? pr.avatar : (byId.get(+pr.avatar)?.n || "")) : "";
+    admin.innerHTML = `<input id="payoRename" maxlength="20" value="${esc(name)}" aria-label="Nombre visible" placeholder="Nombre">
+      <input id="payoMotto" maxlength="40" value="${esc(pr.motto || "")}" aria-label="Frase" placeholder="Frase">
+      <input id="payoAvatar" value="${esc(av)}" aria-label="Avatar (nombre de Pokémon o URL)" placeholder="Avatar: Pokémon o URL">
+      <button type="button" class="btn ghost" id="payoRenameBtn">Guardar perfil</button>
       <select id="payoBannerSel" aria-label="Banner">${BANNERS.map((b) => `<option value="${b.id}">${esc(b.name)}</option>`).join("")}</select>
       <input id="payoPass" type="text" minlength="6" maxlength="72" placeholder="Nueva clave" autocomplete="off" aria-label="Nueva clave del usuario">
       <button type="button" class="btn ghost" id="payoPassBtn">Cambiar clave</button>
@@ -88,12 +91,18 @@ export function fillPayo(pl) {
   $("payoBody").innerHTML = sect(SVG.team, "Equipo", "team") + sect(SVG.box, "Caja", "box") + sect(SVG.dead, "Cementerio", "dead");
   if (S.isAdmin) wireMons($("payoBody"));
 }
+// el admin edita nombre, frase y avatar de otro jugador (política profiles_admin de supabase/admin.sql)
 export async function renamePlayer(uid) {
   const name = $("payoRename").value.trim();
   if (!name) return toast("¡Dime un nombre, entrenador!", true);
-  const { error } = await db.from("profiles").update({ display_name: name }).eq("id", uid);
+  const av = $("payoAvatar").value.trim(), pid = byName.get(av.toLowerCase());
+  const avatar = /^https?:\/\//i.test(av) ? av : pid ? String(pid) : null;
+  if (av && !avatar) return toast("Avatar: escribe el nombre de un Pokémon o una URL https://…", true);
+  const { data, error } = await db.from("profiles").update({ display_name: name, motto: $("payoMotto").value.trim().slice(0, 40) || null, avatar }).eq("id", uid).select("id");
   if (error) return toast(error.message, true);
-  toast("¡Nombre cambiado!", false, true);
+  if (!data?.length) return toast("No se guardó: falta la política admin de profiles (ejecuta supabase/admin.sql).", true);
+  toast("¡Perfil actualizado!", false, true);
+  await reload();
 }
 // el admin pone una clave nueva a un jugador (RPC admin_set_password); la clave se guarda con hash, no se puede volver a leer
 export async function setPassword(uid) {
