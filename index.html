@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Pixelify+Sans:wght@400..700&family=Silkscreen&display=swap" />
   <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
-  <link rel="stylesheet" href="css/styles.css?v=25" />
+  <link rel="stylesheet" href="css/styles.css?v=26" />
   <link rel="stylesheet" href="css/destino.css?v=1" />
   <link rel="stylesheet" href="css/themes.css?v=4" />
   <link rel="stylesheet" href="css/casino.css?v=11" />
@@ -126,11 +126,12 @@
         <svg class="icon-sun hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>
         <span id="themeName">Oscuro</span>
       </button>
+      <!-- ids menuMode/menuModeName: los usan app.js y data.js (el span oculto recibe el texto que ya no se muestra) -->
+      <button class="btn ghost admin-toggle hidden" id="menuMode" aria-pressed="false" title="Activar o desactivar el modo admin">Admin<span id="menuModeName" hidden></span></button>
       <div class="usermenu">
         <button class="me-chip small" id="userChip" aria-haspopup="menu" aria-expanded="false" title="Menú de usuario"></button>
         <div class="menu hidden" id="userMenu" role="menu">
           <button class="menu-item" role="menuitem" id="menuProfile">Mi perfil</button>
-          <button class="menu-item hidden" role="menuitem" id="menuMode">Modo: <b id="menuModeName">Normal</b></button>
           <button class="menu-item" role="menuitem" id="menuTheme">Tema: <b id="menuThemeName">Oscuro</b></button>
           <button class="menu-item hidden" role="menuitem" id="menuIntro">Intro: <b id="menuIntroName">…</b></button>
           <hr>
@@ -595,6 +596,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=83"></script>
+  <script type="module" src="js/app.js?v=84"></script>
 </body>
 </html>

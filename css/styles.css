@@ -1348,3 +1348,37 @@ dialog{overflow-x:hidden;max-height:calc(100vh - 24px);max-height:calc(100dvh - 
 #infoBody h3{display:flex;align-items:center;gap:8px;margin:2px 0 8px}
 .alist{margin:8px 0 0;padding-left:18px;display:grid;gap:8px}
 .bstats b.none{font-weight:500;color:var(--muted)}
+
+/* ───────── Modo admin (html[data-admin], lo pone shell.js) ───────── */
+/* html:root[...] gana a los temas claro/oscuro y a los data-skin de themes.css */
+html:root[data-admin]{
+  color-scheme:dark;
+  --bg:#06120B; --surface:#0E2216; --surface2:#163020; --line:#2A5A3C; --edge:#4C9468; --bar:#030A06;
+  --txt:#E8F7ED; --muted:#A9CDB6; --dex:#93BBA2; --title:#8CF0B4;
+  --brand:#4BE08A; --accent:#15703A; --accent-d:#0E532A; --accent-l:#2FBF6B; --red-soft:#3A1B18;
+  --link:#7FE3C0; --focus:#FFD23F; --ok:#52C58A; --danger:#F07AA8; --danger-d:#E0529A;
+  --shell:#0A2E1A; --shell-d:#06190E; --case:#163020; --hl:#4BE08A; --lens:#2FA563; --lens-d:#1F7A47; --blue:#2FA563;
+  --box-bg:var(--surface2); --box-ink:var(--txt); --box-line:var(--edge); --box-mut:var(--muted); --box-in:var(--surface);
+  --sh-1:0 2px 0 #000; --sh-2:0 4px 0 #000; --r-sm:0px; --r:0px; --r-lg:0px;
+}
+html:root[data-admin][data-theme="light"]{
+  color-scheme:light;
+  --bg:#E3F3E8; --surface:#FFFFFF; --surface2:#D3EBDB; --line:#9CCBAC; --edge:#3F8059; --bar:#0A2E1A;
+  --txt:#0C2014; --muted:#2F5240; --dex:#3D604D; --title:#0B4A25;
+  --brand:#15703A; --red-soft:#FBE4DF; --link:#0B6B55; --focus:#0B4A25; --ok:#1A6B3D; --danger:#A8195F; --danger-d:#8E0F57;
+  --sh-1:0 2px 0 var(--edge); --sh-2:0 4px 0 rgba(11,46,26,.35);
+}
+html:root[data-admin] body{background-image:repeating-linear-gradient(45deg,transparent 0 18px,color-mix(in srgb,var(--accent-l) 8%,transparent) 18px 36px)}
+html[data-admin] .topbar{background:repeating-linear-gradient(135deg,var(--shell) 0 22px,var(--shell-d) 22px 44px);border-bottom:5px solid #FFD23F;margin-bottom:16px}
+html[data-admin] .topbar::after{content:"MODO ADMIN";position:absolute;left:50%;bottom:-3px;transform:translate(-50%,50%);
+  background:#FFD23F;color:#111;border:2px solid #111;padding:0 12px;font:400 .75rem/1.5 var(--display);letter-spacing:.12em;white-space:nowrap;pointer-events:none}
+html[data-admin] .brand-text small{color:#B9F2CF}
+html[data-admin] .tab{font-family:var(--retro)}
+html[data-admin] :is(.card,.col,.routes-wrap,.routes-bar,.friend,.mon,.mission){border-color:var(--edge);border-top:4px solid var(--accent-l)}
+html[data-admin] .btn:not(.ghost,.icon){border:2px solid var(--edge)}
+@media (max-width:640px){html[data-admin] .tabs{border-top:4px solid #FFD23F}}
+
+/* botón «Admin» de la cabecera: apagado como el resto, verde al encender */
+.topbar .btn.admin-toggle{font-weight:800}
+.topbar .btn.admin-toggle[aria-pressed="true"]{background:#15803D;border-color:#8CF0B4}
+@media (max-width:480px){.topbar:has(#menuMode:not(.hidden)) .brand-text{display:none}}   /* sin sitio para nombre y botón */

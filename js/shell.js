@@ -9,7 +9,15 @@ import { mountJuicios, stopJuicios } from "./juicios.js";
 import { mountRuletaLocke, stopRuletaLocke } from "./ruleta-locke.js";
 import { loadDex } from "./pokedex.js";
 import { mountTipos } from "./tipostab.js?v=3";
-import { $, toast } from "./core.js";
+import { $, S, toast } from "./core.js";
+
+// modo admin: atributo en <html> y botón de la cabecera. #userInfo cambia de clase al entrar y al cerrar sesión, con S ya actualizado
+function syncAdmin() {
+  document.documentElement.toggleAttribute("data-admin", S.isAdmin);
+  $("menuMode").classList.toggle("hidden", !S.canToggleAdmin);
+  $("menuMode").setAttribute("aria-pressed", String(S.isAdmin));
+}
+if ($("userInfo")) new MutationObserver(syncAdmin).observe($("userInfo"), { attributes: true, attributeFilter: ["class"] });
 
 // pestañas
 export function selectTab(name) {
