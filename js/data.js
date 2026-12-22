@@ -26,7 +26,7 @@ export async function reload() {
     db.from("market").select().eq("status", "active").order("created_at", { ascending: false }).limit(500),
     db.from("bet_events").select().order("created_at", { ascending: false }).limit(60),
     db.from("casino_coins").select("user_id,coins").then((r) => r, () => ({ error: true })),
-    db.from("password_requests").select("user_id,created_at").order("created_at"),
+    db.from("password_requests").select("user_id,created_at,forgot,username").order("created_at"),
   ]);
   let bo, bb;
   if (!be.error && !S.betting) {   // opciones y apuestas solo de los eventos cargados

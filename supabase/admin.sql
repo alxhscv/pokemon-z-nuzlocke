@@ -87,9 +87,11 @@ create table if not exists public.password_requests (
   old_hash text not null,   -- clave vigente al pedir: si cambia antes de aprobar, la petición ya no vale
   created_at timestamptz not null default now()
 );
+alter table public.password_requests add column if not exists forgot boolean not null default false;   -- pedida sin sesión
+alter table public.password_requests add column if not exists username text;   -- para que el admin vea de quién es aunque no tenga perfil
 alter table public.password_requests enable row level security;
 revoke all on public.password_requests from anon, authenticated;
-grant select (user_id, created_at) on public.password_requests to authenticated;
+grant select (user_id, created_at, forgot, username) on public.password_requests to authenticated;
 drop policy if exists password_requests_read on public.password_requests;
 create policy password_requests_read on public.password_requests for select to authenticated using (user_id = (select auth.uid()) or public.is_admin());
 do $$ begin alter publication supabase_realtime add table public.password_requests; exception when duplicate_object then null; end $$;
@@ -101,8 +103,25 @@ begin
   if not exists (select 1 from auth.users where id = auth.uid() and encrypted_password = crypt(old_pass, encrypted_password)) then raise exception 'la clave actual no es correcta'; end if;
   if length(coalesce(new_pass, '')) < 6 then raise exception 'la clave necesita al menos 6 caracteres'; end if;
   if new_pass = old_pass then raise exception 'la clave nueva es igual a la actual'; end if;
-  insert into password_requests(user_id, hash, old_hash) select id, crypt(new_pass, gen_salt('bf', 10)), encrypted_password from auth.users where id = auth.uid()
-    on conflict (user_id) do update set hash = excluded.hash, old_hash = excluded.old_hash, created_at = now();
+  insert into password_requests(user_id, hash, old_hash, username) select id, crypt(new_pass, gen_salt('bf', 10)), encrypted_password, split_part(email, '@', 1) from auth.users where id = auth.uid()
+    on conflict (user_id) do update set hash = excluded.hash, old_hash = excluded.old_hash, username = excluded.username, forgot = false, created_at = now();
+end $$;
+
+-- sin sesión (clave olvidada): cualquiera puede pedirlo, así que nunca pisa una petición pendiente y el admin confirma quién es
+create or replace function public.request_password_reset(username text, new_pass text)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+declare
+  uname text := regexp_replace(lower(coalesce(username, '')), '[^a-z0-9._-]', '', 'g');   -- igual que uname2email en js/core.js
+  mail text := uname || '@users.pokez';
+  u record;
+begin
+  if mail = 'admin@users.pokez' or exists (select 1 from admin_links where email = mail) then raise exception 'esa cuenta no se puede recuperar desde aquí'; end if;
+  if length(coalesce(new_pass, '')) < 6 then raise exception 'la clave necesita al menos 6 caracteres'; end if;
+  select id, encrypted_password into u from auth.users where email = mail;
+  if not found then raise exception 'no existe ningún entrenador con ese nombre'; end if;
+  insert into password_requests(user_id, hash, old_hash, forgot, username) values (u.id, crypt(new_pass, gen_salt('bf', 10)), u.encrypted_password, true, uname)
+    on conflict (user_id) do nothing;
+  if not found then raise exception 'ya hay una petición pendiente, habla con el admin'; end if;
 end $$;
 
 create or replace function public.admin_resolve_password(uid uuid, ok boolean)
@@ -119,3 +138,5 @@ begin
 end $$;
 revoke all on function public.request_password_change(text, text), public.admin_resolve_password(uuid, boolean) from public, anon;
 grant execute on function public.request_password_change(text, text), public.admin_resolve_password(uuid, boolean) to authenticated;
+revoke all on function public.request_password_reset(text, text) from public;
+grant execute on function public.request_password_reset(text, text) to anon, authenticated;

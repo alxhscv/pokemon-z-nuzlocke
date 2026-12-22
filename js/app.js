@@ -1,5 +1,5 @@
 import { $, S, byId, byName, db, toast, albumReady } from "./core.js";
-import { afterLogin, doAuth, resetToAuth, showAuth, toggleAuthMode, updateAuthAvatarPreview } from "./auth.js";
+import { afterLogin, doAuth, resetToAuth, showAuth, showForgot, toggleAuthMode, updateAuthAvatarPreview } from "./auth.js";
 import { stopPresence, toggleClock } from "./presence.js";
 import { applyThemeIcon, closeMenu, selectTab, toggleMenu, toggleTheme } from "./shell.js";
 import { cellAction } from "./rutas.js";
@@ -34,8 +34,9 @@ async function init() {
 
 function wireEvents() {
   $("authSubmit").onclick = doAuth;
-  $("authPass").onkeydown = $("authUser").onkeydown = (e) => { if (e.key === "Enter") doAuth(); };
+  $("authPass").onkeydown = $("authPass2").onkeydown = $("authUser").onkeydown = (e) => { if (e.key === "Enter") doAuth(); };
   $("switchMode").onclick = (e) => { e.preventDefault(); toggleAuthMode(); };
+  $("forgotLink").onclick = (e) => { e.preventDefault(); showForgot(); };
   $("authAvatar").oninput = updateAuthAvatarPreview;
   showIntroState();
   db.from("app_settings").select("value").eq("key", "intro_enabled").maybeSingle().then(({ data }) => { if (data) { localStorage.setItem("intro", data.value ? "1" : "0"); showIntroState(); } });

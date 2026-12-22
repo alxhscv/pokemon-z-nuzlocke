@@ -7,11 +7,12 @@ import { stopOro } from "./oro.js?v=3";
 import { resetJuicios } from "./juicios.js";
 import { selectTab, showSkeletons } from "./shell.js";
 
-let signupMode = false;
+let signupMode = false, forgotMode = false;
 
 // ===================== auth =====================
-export function showAuth() { signupMode = false; applyAuthMode(); $("userInfo").classList.add("hidden"); show("auth"); }
-export function toggleAuthMode() { signupMode = !signupMode; applyAuthMode(); }
+export function showAuth() { signupMode = forgotMode = false; applyAuthMode(); $("userInfo").classList.add("hidden"); show("auth"); }
+export function toggleAuthMode() { signupMode = !signupMode && !forgotMode; forgotMode = false; applyAuthMode(); }
+export function showForgot() { forgotMode = true; signupMode = false; applyAuthMode(); $("authUser").focus(); }
 export function applyAuthMode() {
   $("authTitle").textContent = signupMode ? "Nueva partida" : "Continuar partida";
   $("authSub").textContent = signupMode ? "Elige tu nombre, tu clave y tu avatar." : "Escribe tu nombre y tu clave.";
@@ -20,6 +21,18 @@ export function applyAuthMode() {
   $("switchMode").textContent = signupMode ? "Continuar" : "Nueva partida";
   $("avatarField").classList.toggle("hidden", !signupMode);
   $("authAvatarPreview").classList.toggle("hidden", !signupMode);
+  if (forgotMode) {
+    $("authTitle").textContent = "Recuperar clave";
+    $("authSub").textContent = "Escribe tu nombre y la clave nueva. El admin tiene que aprobarla.";
+    $("authSubmit").textContent = "Enviar petición";
+    $("switchText").textContent = "¿Ya la recuerdas?";
+    $("switchMode").textContent = "Continuar";
+  }
+  $("authPassLabel").textContent = forgotMode ? "Clave nueva" : "Clave secreta";
+  $("authPass").autocomplete = forgotMode || signupMode ? "new-password" : "current-password";
+  $("authPass").value = $("authPass2").value = "";
+  $("pass2Field").classList.toggle("hidden", !forgotMode);
+  $("forgotRow").classList.toggle("hidden", forgotMode || signupMode);
   if (signupMode) updateAuthAvatarPreview();
 }
 export function updateAuthAvatarPreview() {
@@ -34,9 +47,17 @@ export async function doAuth() {
   const pass = $("authPass").value;
   if (!uname) return toast("¡Dime tu nombre, entrenador!", true);
   if (pass.length < 6) return toast("La clave necesita al menos 6 caracteres.", true);
+  if (forgotMode && pass !== $("authPass2").value) return toast("Las dos claves no coinciden.", true);
+  if ($("authSubmit").disabled) return;   // Enter repetido
   const email = uname2email(uname);
   $("authSubmit").disabled = true;
   try {
+    if (forgotMode) {
+      const { error } = await db.rpc("request_password_reset", { username: uname, new_pass: pass });
+      if (error) return toast(error.message, true);
+      showAuth();
+      return toast("Petición enviada: avisa al admin", false, true);
+    }
     if (signupMode) {
       const { data, error } = await db.auth.signUp({ email, password: pass });
       if (error) return toast(traduceAuth(error.message), true);

@@ -150,7 +150,8 @@
           <h2 id="authTitle">Continuar partida</h2>
           <p class="muted" id="authSub">Escribe tu nombre y tu clave.</p>
           <label>¿Cuál es tu nombre?<input id="authUser" placeholder="tu_nombre" maxlength="20" autocomplete="username" /></label>
-          <label>Clave secreta<input id="authPass" type="password" placeholder="••••••" autocomplete="current-password" /></label>
+          <label><span id="authPassLabel">Clave secreta</span><input id="authPass" type="password" placeholder="••••••" autocomplete="current-password" /></label>
+          <label id="pass2Field" class="hidden">Repite la clave nueva<input id="authPass2" type="password" placeholder="••••••" autocomplete="new-password" /></label>
           <label id="avatarField" class="hidden">Tu avatar (Pokémon)
             <input id="authAvatar" data-dex placeholder="Busca un Pokémon…" autocomplete="off" />
           </label>
@@ -160,6 +161,7 @@
             <span id="switchText">¿Primera vez por aquí?</span>
             <a href="#" id="switchMode">Nueva partida</a>
           </p>
+          <p class="muted switch" id="forgotRow"><a href="#" id="forgotLink">¿Olvidaste tu contraseña?</a></p>
         </div>
       </div>
     </section>
