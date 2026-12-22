@@ -36,8 +36,9 @@ returns void language plpgsql security definer set search_path = public, extensi
 begin
   if not public.is_admin() then raise exception 'solo el admin'; end if;
   if length(coalesce(pass, '')) < 6 then raise exception 'la clave necesita al menos 6 caracteres'; end if;
-  update auth.users set encrypted_password = extensions.crypt(pass, extensions.gen_salt('bf')), updated_at = now() where id = uid;
+  update auth.users set encrypted_password = extensions.crypt(pass, extensions.gen_salt('bf', 10)), updated_at = now() where id = uid;
   if not found then raise exception 'usuario no encontrado'; end if;
+  delete from public.password_requests where user_id = uid;   -- la tabla se crea más abajo
 end $$;
 revoke all on function public.admin_set_password(uuid, text) from public, anon;
 grant execute on function public.admin_set_password(uuid, text) to authenticated;
@@ -78,3 +79,43 @@ begin
 end $$;
 revoke all on function public.admin_mode_get(), public.admin_mode_set(boolean) from public, anon;
 grant execute on function public.admin_mode_get(), public.admin_mode_set(boolean) to authenticated;
+
+-- peticiones de cambio de contraseña: el jugador pide, el admin aprueba o rechaza. El hash no es legible por el cliente.
+create table if not exists public.password_requests (
+  user_id uuid primary key references auth.users on delete cascade,
+  hash text not null,
+  old_hash text not null,   -- clave vigente al pedir: si cambia antes de aprobar, la petición ya no vale
+  created_at timestamptz not null default now()
+);
+alter table public.password_requests enable row level security;
+revoke all on public.password_requests from anon, authenticated;
+grant select (user_id, created_at) on public.password_requests to authenticated;
+drop policy if exists password_requests_read on public.password_requests;
+create policy password_requests_read on public.password_requests for select to authenticated using (user_id = (select auth.uid()) or public.is_admin());
+do $$ begin alter publication supabase_realtime add table public.password_requests; exception when duplicate_object then null; end $$;
+
+create or replace function public.request_password_change(old_pass text, new_pass text)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if auth.uid() is null then raise exception 'inicia sesión'; end if;
+  if not exists (select 1 from auth.users where id = auth.uid() and encrypted_password = crypt(old_pass, encrypted_password)) then raise exception 'la clave actual no es correcta'; end if;
+  if length(coalesce(new_pass, '')) < 6 then raise exception 'la clave necesita al menos 6 caracteres'; end if;
+  if new_pass = old_pass then raise exception 'la clave nueva es igual a la actual'; end if;
+  insert into password_requests(user_id, hash, old_hash) select id, crypt(new_pass, gen_salt('bf', 10)), encrypted_password from auth.users where id = auth.uid()
+    on conflict (user_id) do update set hash = excluded.hash, old_hash = excluded.old_hash, created_at = now();
+end $$;
+
+create or replace function public.admin_resolve_password(uid uuid, ok boolean)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+declare h text; prev text;
+begin
+  if not public.is_admin() then raise exception 'solo el admin'; end if;
+  delete from password_requests where user_id = uid returning hash, old_hash into h, prev;
+  if h is null then raise exception 'no hay ninguna petición de ese usuario'; end if;
+  if ok then
+    update auth.users set encrypted_password = h, updated_at = now() where id = uid and encrypted_password = prev;
+    if not found then raise exception 'la clave cambió después de la petición: recházala'; end if;
+  end if;
+end $$;
+revoke all on function public.request_password_change(text, text), public.admin_resolve_password(uuid, boolean) from public, anon;
+grant execute on function public.request_password_change(text, text), public.admin_resolve_password(uuid, boolean) to authenticated;

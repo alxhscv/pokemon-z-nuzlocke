@@ -86,7 +86,7 @@ export function resetToAuth() {
   resetPresence();
   S.user = S.profile = S.run = S.myPlayer = null; S.isAdmin = false; S.canToggleAdmin = false; S.payoUid = null; S.players = []; S.entries = [];
   stopBanners(); stopOro(); resetApuestas(); resetJuicios();
-  S.trials = []; S.trialVotes = []; S.trialRoles = []; S.trialEvidence = [];
+  S.trials = []; S.trialVotes = []; S.trialRoles = []; S.trialEvidence = []; S.pwRequests = [];
   S.betEvents = []; S.betOptions = []; S.bets = []; S.betting = false;
   showAuth();
 }

@@ -1,6 +1,7 @@
 import { BANNERS, SKINS } from "./config.js";
 import { $, BRAND, S, bannerCls, bannerImg, bannerOf, bannerVars, byId, byName, db, esc, isPhoto, sprite, toast } from "./core.js";
 import { saveMotto } from "./api.js";
+import { reload } from "./data.js";
 import { renderMedalsEdit } from "./payos.js";
 import { fillHours } from "./presence.js";
 import { applyThemeIcon } from "./shell.js";
@@ -102,15 +103,19 @@ export async function saveProfile() {
   toast("¡Perfil guardado!", false, true);
 }
 
-// el jugador cambia su propia clave: se comprueba la actual y luego Supabase Auth guarda la nueva (hash)
+export function renderPwNote() {
+  $("pwNote").textContent = S.pwRequests.some((r) => r.user_id === S.user.id)
+    ? "Tienes una petición pendiente de que el admin la apruebe. Si envías otra, la sustituye."
+    : "El admin tiene que aprobar el cambio. Hasta entonces sigue valiendo tu clave actual.";
+}
+// el jugador pide cambiar su clave (RPC: comprueba la actual y guarda solo el hash); se aplica cuando el admin la aprueba
 export async function changePassword() {
   const old = $("pwOld").value, n1 = $("pwNew").value, n2 = $("pwNew2").value;
   if (n1.length < 6) return toast("La clave nueva necesita al menos 6 caracteres.", true);
   if (n1 !== n2) return toast("Las dos claves nuevas no coinciden.", true);
   if (n1 === old) return toast("La clave nueva es igual a la actual.", true);
-  const chk = await db.auth.signInWithPassword({ email: S.user.email, password: old });
-  if (chk.error) return toast("La clave actual no es correcta.", true);
-  const { error } = await db.auth.updateUser({ password: n1 });
+  const { error } = await db.rpc("request_password_change", { old_pass: old, new_pass: n1 });
   if (error) return toast(error.message, true);
-  $("pwForm").reset(); toast("¡Clave cambiada!", false, true);
+  $("pwForm").reset(); toast("Petición enviada al admin…", false, true);
+  await reload();
 }

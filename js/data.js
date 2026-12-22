@@ -1,21 +1,21 @@
-import { $, S, db, esc, playerIcon } from "./core.js";
+import { $, S, db, esc, playerIcon, toast } from "./core.js";
 import { renderRoutes } from "./rutas.js";
 import { renderGraveyard, renderMyColumns } from "./mons.js";
 import { refreshPayo, renderMedalsEdit, renderPayos } from "./payos.js";
 import { renderConectados } from "./presence.js";
-import { renderBannerGrid } from "./perfil.js";
+import { renderBannerGrid, renderPwNote } from "./perfil.js";
 import { renderRanking } from "./ranking.js";
 import { fetchCoins } from "./api.js";
 import { renderAlbum } from "./album.js";
 import { refreshGacha } from "./casino-gacha.js";
 import { renderMercado } from "./mercado.js";
 
-let channel = null, rsChannel = null, pfChannel = null, rtTimer = null;
+let channel = null, rsChannel = null, pfChannel = null, pwChannel = null, rtTimer = null;
 
 // ===================== datos + render =====================
 export async function reload() {
   if (!S.user || !S.run) return;
-  const [plr, { data: en, error: enErr }, { data: rs, error: rsErr }, bt, wl, alb, pt, mk, be, cc] = await Promise.all([
+  const [plr, { data: en, error: enErr }, { data: rs, error: rsErr }, bt, wl, alb, pt, mk, be, cc, pw] = await Promise.all([
     db.from("players").select("id, user_id, badges, profiles(display_name, color, avatar, banner, motto)").eq("run_id", S.run.id).order("created_at"),
     db.from("entries").select().eq("run_id", S.run.id).order("created_at"),
     db.from("route_status").select("user_id,route,status"),
@@ -26,6 +26,7 @@ export async function reload() {
     db.from("market").select().eq("status", "active").order("created_at", { ascending: false }).limit(500),
     db.from("bet_events").select().order("created_at", { ascending: false }).limit(60),
     db.from("casino_coins").select("user_id,coins").then((r) => r, () => ({ error: true })),
+    db.from("password_requests").select("user_id,created_at").order("created_at"),
   ]);
   let bo, bb;
   if (!be.error && !S.betting) {   // opciones y apuestas solo de los eventos cargados
@@ -43,6 +44,7 @@ export async function reload() {
   if (!S.user || !S.run) return;   // se cerró sesión mientras cargaba
   if (tv && !tv.error && !tr.error && !te.error) { S.trialVotes = tv.data; S.trialRoles = tr.data; S.trialEvidence = te.data; }
   if (bo && !bo.error && !bb.error && !S.betting) { S.betEvents = be.data || []; S.betOptions = bo.data || []; S.bets = bb.data || []; }   // si falla (p. ej. SQL sin aplicar) se conserva lo anterior
+  if (!pw.error) S.pwRequests = pw.data || [];
   const pl = plr.data;
   if (!plr.error) S.players = pl || [];   // si una consulta falla se conserva lo anterior en vez de vaciar la pantalla
   if (!enErr) S.entries = en || [];
@@ -83,6 +85,11 @@ export function subscribe() {
     .on("postgres_changes", { event: "*", schema: "public", table: "trials" }, onRealtime)
     .on("postgres_changes", { event: "*", schema: "public", table: "trial_votes" }, onRealtime)
     .subscribe();
+  pwChannel?.unsubscribe();   // canal aparte: si falta el SQL no arrastra a los demás
+  pwChannel = db.channel("pw-requests").on("postgres_changes", { event: "*", schema: "public", table: "password_requests" }, (p) => {
+    if (S.isAdmin && p.eventType !== "DELETE") toast("Nueva petición de cambio de contraseña (pestaña Payos).");
+    onRealtime();
+  }).subscribe();
 }
 
 // cambio en vivo: destello del punto rojo + recarga
@@ -122,6 +129,7 @@ export function render() {
   renderAlbum();
   refreshGacha();
   renderMercado();
+  renderPwNote();
 }
 
-export function unsubscribeAll() { clearTimeout(rtTimer); clearTimeout(coinTimer); coinTimer = null; channel?.unsubscribe(); rsChannel?.unsubscribe(); pfChannel?.unsubscribe(); }
+export function unsubscribeAll() { clearTimeout(rtTimer); clearTimeout(coinTimer); coinTimer = null; channel?.unsubscribe(); rsChannel?.unsubscribe(); pfChannel?.unsubscribe(); pwChannel?.unsubscribe(); }

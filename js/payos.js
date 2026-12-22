@@ -10,6 +10,7 @@ import { reload } from "./data.js";
 
 // Payos: todas las cuentas; clic en una abre su perfil
 export function renderPayos() {
+  renderPwRequests();
   $("friends").innerHTML = S.players.map((pl) => {
     const prof = pl.profiles || { display_name: "???", color: "#888" };
     const es = S.entries.filter((e) => e.user_id === pl.user_id);
@@ -41,6 +42,27 @@ export function renderPayos() {
     </div>`;
   }).join("");
   $("friends").querySelectorAll(".friend").forEach((c) => (c.onclick = () => openPayo(c.dataset.user)));
+}
+
+// peticiones de cambio de contraseña (solo admin)
+function renderPwRequests() {
+  const box = $("pwRequests"), list = S.isAdmin ? S.pwRequests : [];
+  box.classList.toggle("hidden", !list.length);
+  box.innerHTML = list.length ? `<h3>Peticiones de contraseña</h3><ul class="battle-list">${list.map((r) => `<li data-user="${r.user_id}">
+    <b>${esc(S.players.find((p) => p.user_id === r.user_id)?.profiles?.display_name || "???")}</b>
+    <span class="muted">${new Date(r.created_at).toLocaleString("es-ES")}</span>
+    <button type="button" class="btn sm primary" data-ok="1">Aprobar</button>
+    <button type="button" class="btn sm danger" data-ok="">Rechazar</button></li>`).join("")}</ul>` : "";
+  box.querySelectorAll("button").forEach((b) => (b.onclick = () => resolvePassword(b.closest("li").dataset.user, !!b.dataset.ok)));
+}
+async function resolvePassword(uid, ok) {
+  const name = S.players.find((p) => p.user_id === uid)?.profiles?.display_name || "este usuario";
+  const verb = ok ? "Aprobar" : "Rechazar";
+  if (!(await ask(`¿${verb} el cambio de clave de ${name}?`, verb))) return;
+  const { error } = await db.rpc("admin_resolve_password", { uid, ok });
+  if (error) toast(error.message, true);
+  else toast(ok ? "Clave cambiada." : "Petición rechazada.", false, true);
+  await reload();
 }
 
 export function openPayo(uid) {

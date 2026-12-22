@@ -272,6 +272,7 @@
       <!-- Payos -->
       <div class="panel" id="panel-payos" role="tabpanel" aria-label="Payos" tabindex="0">
         <header class="panel-head"><h2>Payos</h2><p class="muted">Toca una tarjeta para ver el equipo, la caja y el cementerio de cada jugador.</p></header>
+        <div id="pwRequests" class="hidden"></div>
         <div class="friends" id="friends"></div>
       </div>
 
@@ -409,13 +410,13 @@
             <div class="banner-grid" id="bannerGrid" role="radiogroup" aria-label="Banner"></div>
           </div>
           <div class="card pw-card">
-            <h3>Cambiar contraseña</h3>
-            <p class="muted">Si quieres, cambia tu clave. Seguirás con la sesión abierta.</p>
+            <h3>Pedir cambio de contraseña</h3>
+            <p class="muted" id="pwNote">El admin tiene que aprobar el cambio. Hasta entonces sigue valiendo tu clave actual.</p>
             <form id="pwForm" autocomplete="off">
               <div class="form-row"><label>Clave actual<input id="pwOld" type="password" autocomplete="current-password" required /></label>
               <label>Clave nueva (mín. 6)<input id="pwNew" type="password" autocomplete="new-password" minlength="6" required /></label>
               <label>Repite la nueva<input id="pwNew2" type="password" autocomplete="new-password" minlength="6" required /></label></div>
-              <div class="form-actions"><button type="submit" class="btn primary">Cambiar contraseña</button></div>
+              <div class="form-actions"><button type="submit" class="btn primary">Pedir cambio</button></div>
             </form>
           </div>
           <div class="card destino-card">
