@@ -42,7 +42,6 @@ export function renderMissions() {
     const mine = vs.find((v) => v.voter_id === S.user.id), yes = vs.filter((v) => v.approve).length, no = vs.length - yes;
     const btns = S.isAdmin ? `<button type="button" class="btn sm primary" data-ok="${esc(m.id)}" ${a}>Aceptar</button><button type="button" class="btn sm danger" data-no="${esc(m.id)}" ${a}>Rechazar</button>`
       : c.user_id === S.user.id ? `<span class="wait-tag">Esperando…</span><button type="button" class="btn sm" data-cancel="${esc(m.id)}">Cancelar petición</button>`
-      : medalOf(m.title) ? `<span class="wait-tag">Solo el admin</span>`   // la medalla edita `players`, solo el admin puede
       : mine ? `<span class="${mine.approve ? "done-tag" : "no-tag"}">${mine.approve ? "Aceptaste" : "Rechazaste"}</span><button type="button" class="btn sm" data-unvote="${esc(m.id)}" ${a}>Deshacer</button>`
       : `<button type="button" class="btn sm primary" data-vote="${esc(m.id)}" ${a}>Aceptar</button><button type="button" class="btn sm danger" data-reject="${esc(m.id)}" ${a}>Rechazar</button>`;
     return `<li><span><b>${esc(nameOf(c.user_id))}</b> pide <b>${esc(m.title)}</b></span><span class="mreq-votes">${yes}/2 aceptan · ${no}/2 rechazan</span><span class="mreq-btns">${btns}</span></li>`;
@@ -93,7 +92,7 @@ export async function voteMission(mid, uid, ok = true) {
   const { data, error } = await db.rpc("vote_mission", { mid, uid, ok });
   if (error) return toast(error.message, true);
   await loadMissions(); refreshTickets();
-  if (data.st === "approved") toast("¡Misión aceptada por 2 jugadores! Ticket y fichas entregados.", false, true);
+  if (data.st === "approved") { toast("¡Misión aceptada por 2 jugadores! Recompensa entregada.", false, true); reload(); }   // la medalla la da el servidor
   else if (data.st === "rejected") toast("Petición rechazada por 2 jugadores.");
   else toast(`Voto registrado (${data.a}/2 aceptan · ${data.r}/2 rechazan). Puedes deshacerlo en Pendientes.`);
 }
@@ -121,23 +120,17 @@ export async function unapproveMission(mid, uid) {
   if (pl && hasMedal(pl.badges, n)) { const r = await db.from("players").update({ badges: (pl.badges || 0) & ~(1 << (n - 1)) }).eq("id", pl.id); if (r.error) toast("Desaceptada, pero no se pudo quitar la medalla: " + r.error.message, true); else reload(); }
   await loadMissions(); refreshTickets(); toast("Misión desaceptada: vuelve a Pendientes.");
 }
-// medalla del Regente derrotado, en la partida actual del jugador (el admin puede editar `players`, ver supabase/admin.sql); si ya la tenía no hace nada
-async function grantMedal(m, uid) {
-  const n = medalOf(m?.title), pl = n && S.players.find((p) => p.user_id === uid);
-  if (!pl || hasMedal(pl.badges, n)) return null;
-  const { error } = await db.from("players").update({ badges: (pl.badges || 0) | (1 << (n - 1)) }).eq("id", pl.id);
-  if (error) { toast("Misión aceptada, pero no se pudo dar la medalla: " + error.message, true); return null; }
-  return n;
-}
 export async function decideMission(mid, uid, approve) {
   const m = missions.find((x) => x.id === mid);
   if (!approve && !(await ask(`¿Rechazar la petición de «${m?.title || "esta misión"}»? El jugador podrá volver a pedirla.`, "Rechazar"))) return;
+  const n = approve && medalOf(m?.title), has = () => n && hasMedal(S.players.find((p) => p.user_id === uid)?.badges, n), had = has();
   const { error } = await db.rpc("admin_decide_mission", { mid, uid, approve });
   if (error) return toast(error.message, true);
-  const n = approve ? await grantMedal(m, uid) : null;   // los Regentes dan además su medalla
   await loadMissions(); refreshTickets();
-  toast(approve ? `Petición aceptada. Fichas entregadas.${n ? ` Medalla ${n} entregada.` : ""}` : "Petición rechazada.", false, approve);
-  if (n) { confetti(); reload(); }
+  if (approve) await reload();
+  const won = !had && has();   // la medalla de Regente la da el servidor (supabase/medallas_voto.sql)
+  toast(approve ? `Petición aceptada. Fichas entregadas.${won ? ` Medalla ${n} entregada.` : ""}` : "Petición rechazada.", false, approve);
+  if (won) confetti();
 }
 export function openMission(m = null) {
   missionId = m?.id || null;

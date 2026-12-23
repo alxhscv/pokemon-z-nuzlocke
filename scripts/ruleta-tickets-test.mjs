@@ -1,7 +1,7 @@
 // Caducidad, sorteo y campos de los tickets de la Ruleta Locke. Uso: node scripts/ruleta-tickets-test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { expired, spinPool } from "../js/ruleta-locke-rules.js";
+import { expired, spinPool, spinsOf } from "../js/ruleta-locke-rules.js";
 
 const missions = [{ id: "r1", title: "Derrota a Canola · Regente 1" }, { id: "r2", title: "Derrota a Hisopo · Regente 2" }, { id: "b", title: "Derrota a Merlot · Capitán" }, { id: "f", title: "Derrota a Alca · Entrenadora (combate final)" }];
 const t = { ts: Date.parse("2026-01-02T00:00:00Z"), target: "v" };
@@ -28,4 +28,14 @@ const segs = drops.map((d) => ({ d })), reds = (left, list) => spinPool(segs, le
 assert.equal(reds(0, [c("f")]), false, "última tirada con Alca final: sin rojos");
 assert.equal(reds(1, [c("f")]), true, "quedan tiradas anteriores");
 assert.equal(reds(0, [c("b"), c("f", "v")]), true);
+// spinsOf (cliente) y rl_spins (SQL) dan lo mismo para todos los títulos
+const sql = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+const body = /function public\.rl_spins[\s\S]*?\$\$([\s\S]*?)\$\$/.exec(sql("../supabase/boss_spins.sql"))[1];
+const exact = new Map([...body.matchAll(/when title = '([^']+)' then (\d+)/g)].map((m) => [m[1], +m[2]]));
+const [, re, reN] = /when title ~ '([^']+)' then (\d+)/.exec(body);
+const [, inList, inN] = /when title in \(([\s\S]*?)\) then (\d+)/.exec(body);
+const listed = [...inList.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+const rlSpins = (title) => exact.get(title) ?? (new RegExp(re).test(title) ? +reN : listed.includes(title) ? +inN : 0);
+const titles = [...JSON.parse(sql("../data/jefes.json")).map((b) => b.k), ...exact.keys(), ...listed];
+for (const title of titles) assert.equal(spinsOf(title), rlSpins(title), title);
 console.log("tickets OK");

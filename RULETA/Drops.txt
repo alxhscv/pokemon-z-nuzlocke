@@ -1,6 +1,5 @@
 NORMAL 
 Captura extra → Captura extra en la siguiente ruta.
-Crafter → Puedes craftear y usar un amuleto.
 Quita-Objetos → Le quitas los ítems a un pokémon rival hasta pasarse el próximo regente.
 Anulación → Vetas el movimiento del pokémon de un rival a elección hasta el próximo regente.
 Regalo envenenado → Eliges el objeto a un rival para el próximo boss.

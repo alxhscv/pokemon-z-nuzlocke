@@ -63,7 +63,7 @@ export async function mountRuletaLocke(root, demo) {
   if (S && S.root === root) { refreshTickets(); syncMissions(); return; }   // al volver a la pestaña, saldo y caducidades al día
   S = { tk: null, root, cat: null, order: [], tot: 0, hi: -1, dr: null, mis: demo, hist: load(LS.hist, []).filter(okR), seg: [], rot: 0, spinning: false, raf: 0 };
   root.innerHTML = `<div class="rl"><p class="muted">Cargando la ruleta…</p></div>`;
-  try { S.cat = (await (await fetch(new URL("../data/ruleta-locke.json?v=7", import.meta.url))).json()).cats[0]; }
+  try { S.cat = (await (await fetch(new URL("../data/ruleta-locke.json?v=8", import.meta.url))).json()).cats[0]; }
   catch (e) { root.innerHTML = `<div class="rl"><p class="muted">No se pudo cargar data/ruleta-locke.json.</p></div>`; S = null; return; }
   S.tot = S.cat.drops.reduce((t, d) => t + d.w, 0);
   S.order = shuffle(S.cat.drops);
