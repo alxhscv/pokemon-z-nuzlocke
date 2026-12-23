@@ -4,7 +4,7 @@ import { esc, db, S as APP, toast } from "./core.js";
 import { tone, noise, bell, shinyFanfare, isMuted, setMuted } from "./casino-audio.js";
 import { TIERS } from "./casino-gacha-logic.js";
 import { REGENTES, TICKET, beaten, spinPool } from "./ruleta-locke-rules.js";
-import { COL, askNote, dropRow, expiry, flushDrops, ico, imgUrl, isExp as expiredFor, kind, load, loadCat, loadDrops, localKey, localTickets, okR, playerName, save } from "./tickets.js";
+import { COL, askUse, dropRow, expiry, flushDrops, ico, imgUrl, isExp as expiredFor, kind, load, loadCat, loadDrops, localKey, localTickets, okR, playerName, save, showRolled } from "./tickets.js";
 import { ask } from "./dex.js";
 
 const LS = { hist: "rlHist" };
@@ -55,8 +55,9 @@ function until(col, n) {
   return `Caduca cuando ${col === "azul" ? "venzas" : "tu objetivo venza"} a ${REGENTES[n - 1]}.`;
 }
 // quien ya venció al regente que lo caduca no se puede elegir (salvo «pk», que sigue valiendo caducado)
+const passed = (t, p) => { const n = expiry(t, uid()); return !kind(t).pk && !!n && n <= REGENTES.length && beaten(APP.mis.missions, APP.mis.completions, p.user_id) >= n ? n : 0; };
 function option(t, p) {
-  const n = expiry(t, uid()), past = !kind(t).pk && !!n && n <= REGENTES.length && beaten(APP.mis.missions, APP.mis.completions, p.user_id) >= n;
+  const n = passed(t, p), past = !!n;
   return `<option value="${esc(p.user_id)}"${p.user_id === t.target ? " selected" : ""}${past ? " disabled" : ""}>${esc(p.profiles?.display_name || "Jugador")}${past ? ` (ya pasó ${REGENTES[n - 1]})` : ""}</option>`;
 }
 const target = (t, locked) => `<select${locked ? " disabled" : ""} data-tg="${esc(t.id)}" aria-label="Objetivo de ${esc(t.n)}"><option value="">Elige objetivo…</option>${APP.players.filter((p) => p.user_id !== uid()).map((p) => option(t, p)).join("")}</select>`;
@@ -146,7 +147,7 @@ function build() {
   toggles(); lists(); draw(); refreshTickets(); refreshDrops();
 }
 
-// usar / cumplido piden la nota (cancelar no gasta nada); descartar y quitar no
+// usar / cumplido piden los datos del drop (cancelar no gasta ni sortea nada); descartar y quitar no
 async function act(id, how) {
   const t = tickets().find((x) => x.id === id); if (!t) return;
   if (how === "retry") return refreshDrops();
@@ -156,17 +157,28 @@ async function act(id, how) {
     return;
   }
   const using = how === "use" || how === "done";
-  const note = using ? await askNote(t.n) : "";
-  if (note === null) return;
+  const yellow = kind(t).col === "amarillo";
+  let res = null;
+  if (using) {
+    if (S.asking) return;
+    const locked = isExp(t) && t.target;   // caducado «pk»: el objetivo ya no se cambia
+    const rivals = APP.players.filter((p) => p.user_id !== uid()).map((p) => ({ id: p.user_id, name: playerName(p.user_id), off: yellow && (locked ? p.user_id !== t.target : !!passed(t, p)) }));
+    S.asking = true;
+    try { res = await askUse(t, { me: uid(), rivals, target: t.target }); } catch (e) { console.warn(e); toast("No se pudieron cargar los datos. Vuelve a intentarlo.", true); } finally { S.asking = false; }
+    if (!res) return;
+  }
+  const retarget = yellow && res?.rival && res.rival !== t.target ? res.rival : null;
+  const shown = () => { say(msg); if (res?.rolled) showRolled(t.n, res.rolled); };
   const msg = `${using ? "Ticket usado" : how === "old" ? "Ticket quitado" : "Ticket descartado"}: ${t.n}.`;
   if (APP.user) {
-    const { error } = using ? await db.rpc("drop_use", { tid: id, txt: note }) : await db.rpc("drop_discard", { tid: id, was_expired: how === "old" });
-    if (error) toast(error.message, true); else say(msg);
+    let { error } = retarget ? await db.rpc("drop_target", { tid: id, tg: retarget }) : {};
+    if (!error) ({ error } = using ? await db.rpc("drop_use", { tid: id, txt: res.note }) : await db.rpc("drop_discard", { tid: id, was_expired: how === "old" }));
+    if (error) toast(error.message, true); else shown();
     return refreshDrops();
   }
   const status = using ? (isRed(t) ? "aplicado" : "usado") : how === "old" ? "caducado" : "descartado";
-  save(tkKey(), localTickets(uid()).map((x) => x.id === id ? { ...x, status, used: Date.now(), note } : x));
-  say(msg); lists();
+  save(tkKey(), localTickets(uid()).map((x) => x.id === id ? { ...x, status, used: Date.now(), note: res?.note, target: retarget || x.target } : x));
+  shown(); lists();
 }
 
 // tickets y aceptaciones del servidor al día; si falla, se conserva lo anterior
@@ -256,7 +268,7 @@ function lists() {
     const note = t.pend ? "<b>Pendiente de guardar en el servidor.</b>" : old ? "<b>Caducado</b>" : exp ? `<b>Caducado</b>: solo en Pokémon obtenidos antes de que ${k.col === "azul" ? "vencieras" : "tu objetivo venciera"} a ${REGENTES[expiry(t, uid()) - 1]}.` : until(k.col, expiry(t, uid()));
     const btn = (how, txt) => `<button type="button" class="btn" data-rm="${id}" data-how="${how}">${txt}</button>`;
     const btns = t.pend ? btn("retry", "↻ Reintentar") + btn("forget", "✖ Quitar") : red ? btn("done", "✔ Cumplido") : old ? btn("old", "✖ Quitar")
-      : (k.col === "amarillo" && !t.target ? "" : btn("use", "✔ Usar")) + btn("discard", "✖ Descartar");
+      : btn("use", "✔ Usar") + btn("discard", "✖ Descartar");
     return `<li class="rl-it rl-tkt ${k.col}${old ? " old" : ""}"><span class="rl-ic">${ico(t)}</span><span class="rl-tx"><b>${esc(t.n)}</b><small class="rl-tag">Ticket ${k.col} · ${COL[k.col]}</small><small>${esc(t.d)}</small>${k.col === "amarillo" ? target(t, exp || t.pend) : ""}<small>${note}</small></span>
     <span class="rl-bt">${btns}</span></li>`;
   }).join("") : `<li class="muted rl-empty">Sin tickets. Cada resultado de la ruleta se guarda aquí.</li>`;

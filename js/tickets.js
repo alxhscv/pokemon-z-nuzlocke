@@ -1,6 +1,8 @@
 // Tickets de ruleta (tabla drop_tickets, supabase/drop_tickets.sql): carga, subida de lo pendiente y pintado de historial y perfil.
-import { S, db, esc } from "./core.js";
-import { expired, expiresAt } from "./ruleta-locke-rules.js";
+import { S, byId, db, esc } from "./core.js";
+import { ROUTES } from "./config.js";
+import { items, loadInfo, loadSpecies } from "./info.js";
+import { expired, expiresAt, monPool, sample, useNote } from "./ruleta-locke-rules.js";
 
 export const COL = { azul: "Para ti", amarillo: "Contra un rival", rojo: "Castigo" };
 export const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
@@ -12,7 +14,7 @@ export const ico = (x) => imgUrl(x.img) ? `<img class="rl-px" src="${imgUrl(x.im
 
 let catP = null;
 const byDrop = new Map();   // nombre → drop del catálogo
-export const loadCat = () => catP ||= fetch(new URL("../data/ruleta-locke.json?v=8", import.meta.url)).then((r) => r.json())
+export const loadCat = () => catP ||= fetch(new URL("../data/ruleta-locke.json?v=9", import.meta.url)).then((r) => r.json())
   .then((j) => { j.cats[0].drops.forEach((d) => byDrop.set(d.n, d)); return j.cats[0]; }).catch((e) => { catP = null; throw e; });
 // color, caducidad y «pk» salen del catálogo (por nombre), no de lo guardado
 export const kind = (t) => { const d = byDrop.get(t.n); return { col: COL[d?.t] ? d.t : "azul", pk: d?.pk }; };
@@ -87,19 +89,98 @@ export function profileDrops(uid) {
   return sect(`🎫 Tickets activos <span class="count">${active.length}</span>`, active, "No tiene tickets activos.") + sect("🎡 Últimos drops", mine.slice(0, 5), "Aún no le ha salido nada.");
 }
 
-// nota al usar un ticket: texto (puede ir vacío) o null si se cancela
-export function askNote(name) {
+// diálogo al usar un ticket: pide lo que diga `pide` y sortea (solo al confirmar) lo que sea al azar.
+// Devuelve { note, rival, rolled } o null si se cancela. No toca los Pokémon de nadie: solo se anota.
+export async function askUse(t, { me, rivals, target }) {
+  const spec = byDrop.get(t.n)?.pide || [], has = (k) => spec.some((f) => f.k === k);
+  let dex, MOV = {}, TIPOS = [], TIPO = {};
+  if (has("mov")) [dex, MOV] = await Promise.all([loadSpecies(), import("./jefes.js").then((m) => m.movs())]);
+  if (has("obj") && !items().length) await loadInfo();
+  if (has("tipo")) [{ TIPOS }, { TIPO }] = await Promise.all([import("./tipos.js"), import("./mons.js")]);
+
+  const monName = (e) => { const es = byId.get(e.pokemon_id)?.es || "???"; return e.nickname ? `${es} «${e.nickname}»` : es; };
+  const opt = (v, text, extra = "") => `<option value="${esc(v)}"${extra}>${esc(text)}</option>`;
+  const pairs = (list) => list.map((x) => opt(x, x));
   const d = document.createElement("dialog");
   d.className = "tk-dlg";
-  d.innerHTML = `<form><label for="tkNote"><b>${esc(name)}</b><br>¿En qué lo has usado?</label>
-    <input id="tkNote" maxlength="140" autocomplete="off" placeholder="P. ej. reviví a mi Lucario (opcional)">
+  d.innerHTML = `<form><b>${esc(t.n)}</b><br><small>${esc(t.d || byDrop.get(t.n)?.d)}</small>
+    ${spec.map((f, i) => `<div data-f="${i}"></div>`).join("")}
+    <label>Notas (opcional)<input name="libre" maxlength="140" autocomplete="off"></label>
     <menu><button type="button" class="btn ghost">Cancelar</button><button type="submit" class="btn primary">Confirmar</button></menu></form>`;
+  const box = (i) => d.querySelector(`[data-f="${i}"]`);
+  const sels = (k) => { const i = spec.findIndex((f) => f.k === k); return i < 0 ? [] : [...box(i).querySelectorAll("select")]; };
+  const rivalId = () => sels("rival")[0]?.value || "";
+  const chosenMon = () => S.entries.find((e) => e.id === sels("mon")[0]?.value);
+  const pool = (f) => monPool(f, S.entries, me, rivalId());
+  const msg = (text) => `<p class="muted">${esc(text)}</p>`;
+  const select = (label, options, f, empty = "No hay nada que elegir: explícalo en las notas.") => options.length
+    ? `<label>${esc(label)}<select${f.opt ? "" : " required"}>${opt("", f.opt ? "(ninguno)" : "Elige…")}${options.join("")}</select></label>` : msg(`${label}: ${empty}`);
+
+  function paint(i) {
+    const f = spec[i], el = box(i);
+    if (f.k === "rival") el.innerHTML = select("Jugador", rivals.map((r) => opt(r.id, r.name, (r.off ? " disabled" : "") + (r.id === target && !r.off ? " selected" : ""))), f, "no hay otros jugadores, explícalo en las notas.");
+    else if (f.k === "ruta") el.innerHTML = select("Ruta", pairs(ROUTES), f);
+    else if (f.k === "obj") el.innerHTML = select(f.l || "Objeto", pairs(items().sort((a, b) => a.localeCompare(b, "es"))), f);
+    else if (f.k === "tipo") el.innerHTML = select("Tipo", TIPOS.map((x) => opt(x, (TIPO[x] || x).replace(/^./, (c) => c.toUpperCase()))), f);
+    else if (f.k === "drop") el.innerHTML = select(f.l, pairs([...byDrop.values()].filter((x) => x.n !== t.n && (f.max === undefined ? x.t !== "rojo" : x.r <= f.max)).map((x) => x.n)), f);
+    else if (f.k === "texto") el.innerHTML = `<label>${esc(f.l)}<input required maxlength="140" autocomplete="off"></label>`;
+    else if (f.k === "mov") {
+      const e = chosenMon(), s = dex?.s[e?.pokemon_id];
+      const moves = s ? [...new Set([...s.lv.map((x) => x[1]), ...s.tm, ...s.eg, ...s.tu])].filter((k) => MOV[k]).sort((a, b) => MOV[a].n.localeCompare(MOV[b].n, "es")).map((k) => opt(k, MOV[k].n)) : [];
+      el.innerHTML = select("Movimiento", moves, f, e ? "sin lista de movimientos, escríbelo en las notas." : "elige antes el Pokémon o explícalo en las notas.");
+    } else {
+      const who = f.de === "yo" ? "tuyos" : "de ese jugador", where = f.st.map((x) => ({ team: "equipo", box: "caja", dead: "cementerio" })[x]).join("/");
+      if (f.de === "rival" && !rivalId()) { el.innerHTML = msg("Pokémon: elige antes el jugador."); return; }
+      const list = pool(f), none = `no hay Pokémon ${who} en ${where}, explícalo en las notas.`;
+      if (f.azar) el.innerHTML = msg(list.length ? `Pokémon: se sorteará al confirmar entre ${list.length} (${where}).` : `Pokémon: ${none}`);
+      else {
+        const options = list.map((e) => opt(e.id, `${monName(e)}${e.status === "team" ? "" : e.status === "box" ? " (caja)" : " (cementerio)"}`, ` data-n="${esc(monName(e))}"`));
+        const n = Math.max(1, Math.min(f.n || 1, list.length));
+        el.innerHTML = Array.from({ length: n }, (_, j) => select(n > 1 ? `Pokémon ${j + 1}` : f.opt ? "Pokémon (opcional)" : "Pokémon", options, f, none)).join("")
+          + (list.length && list.length < (f.n || 1) ? msg(`Solo hay ${list.length} de ${f.n}.`) : "");
+      }
+    }
+  }
+  spec.forEach((f, i) => paint(i));
+
+  d.querySelector("form").onchange = (ev) => {
+    const i = +ev.target.closest("[data-f]")?.dataset.f, k = spec[i]?.k;
+    if (k === "rival" || k === "mon") spec.forEach((f, j) => { if (f.k === "mov" || (k === "rival" && f.k === "mon")) paint(j); });
+    if (k !== "mon") return;
+    const list = [...box(i).querySelectorAll("select")];   // sin repetir Pokémon
+    list.forEach((s, j) => s.setCustomValidity(s.value && list.slice(0, j).some((x) => x.value === s.value) ? "Ya lo has elegido." : ""));
+    const item = chosenMon()?.item, obj = spec.findIndex((f) => f.delMon);   // Confiscación: propone el objeto que tiene apuntado
+    if (obj >= 0) box(obj).querySelector("select").value = item && items().includes(item) ? item : "";   // sin arrastrar el objeto del anterior
+  };
   document.body.appendChild(d);
   return new Promise((res) => {
     const done = (v) => { d.onclose = null; d.close(); d.remove(); res(v); };
-    d.querySelector("form").onsubmit = (e) => { e.preventDefault(); done(d.querySelector("input").value.trim()); };
+    d.querySelector("form").onsubmit = (ev) => {
+      ev.preventDefault();
+      let rival = "";
+      const parts = [], rolled = [];
+      spec.forEach((f, i) => {
+        if (f.k === "rival") { rival = rivalId(); return; }
+        if (f.k === "mon" && f.azar) { const [e] = sample(pool(f)); if (e) { parts.push(`${monName(e)} (al azar)`); rolled.push(monName(e)); } return; }
+        const v = [...box(i).querySelectorAll("select, input")].filter((x) => x.value.trim())
+          .map((x) => x.tagName === "INPUT" ? x.value.trim() : x.selectedOptions[0].dataset.n || x.selectedOptions[0].text);
+        if (v.length) parts.push((f.pre || "") + v.join(", "));
+      });
+      const free = d.querySelector('[name="libre"]').value.trim();
+      done({ rival, rolled: rolled.join(", "), note: useNote(t.n, rivals.find((r) => r.id === rival)?.name, parts, free) });
+    };
     d.querySelector(".ghost").onclick = () => done(null);
     d.onclose = () => done(null);   // Esc
     d.showModal();
   });
+}
+
+// resultado del sorteo de un ticket
+export function showRolled(name, rolled) {
+  const d = document.createElement("dialog");
+  d.className = "tk-dlg";
+  d.innerHTML = `<form method="dialog"><b>${esc(name)}</b><p role="status">Ha salido al azar: <b>${esc(rolled)}</b></p><menu><button class="btn primary">Entendido</button></menu></form>`;
+  d.onclose = () => d.remove();
+  document.body.appendChild(d);
+  d.showModal();
 }

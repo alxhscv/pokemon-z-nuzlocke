@@ -1,7 +1,7 @@
 // Caducidad, sorteo y campos de los tickets de la Ruleta Locke. Uso: node scripts/ruleta-tickets-test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { REGENTES, expired, expiresAt, spinPool, spinsOf } from "../js/ruleta-locke-rules.js";
+import { REGENTES, expired, expiresAt, monPool, sample, specError, spinPool, spinsOf, useNote } from "../js/ruleta-locke-rules.js";
 
 const jefes = JSON.parse(readFileSync(new URL("../data/jefes.json", import.meta.url))).map((b) => b.k);
 const regs = REGENTES.map((n, i) => `Derrota a ${n} · Regente ${i + 1}`);
@@ -57,6 +57,16 @@ const { drops } = JSON.parse(readFileSync(new URL("../data/ruleta-locke.json", i
 for (const d of drops) assert.ok(["azul", "amarillo", "rojo"].includes(d.t) && d.exp === undefined, d.n);
 assert.equal(drops.filter((d) => d.pk).length, 8);
 assert.ok(drops.every((d) => !d.pk || d.t === "amarillo"));
+
+// campos que pide cada drop al usarlo
+for (const d of drops) assert.equal(specError(d), null, d.n);
+assert.ok(specError({ pide: [{ k: "mon", de: "rival", st: ["team"] }] }), "Pokémon del rival sin rival");
+const mons = ["team", "box", "dead"].map((status) => ({ id: status, user_id: "u", status }));
+assert.deepEqual(monPool({ de: "yo", st: ["team", "box"] }, mons, "u").map((e) => e.id), ["team", "box"]);
+assert.equal(monPool({ de: "rival", st: ["team"] }, mons, "u", "v").length, 0);
+assert.equal(new Set(sample(mons, 3)).size, 3);
+assert.deepEqual(sample([], 1), []);
+assert.equal(useNote("Baneo", "Marc", ["Lucario «Luke»"], ""), "Baneo → Marc: Lucario «Luke»");
 
 const FINAL = "Derrota a Alca · Entrenadora (combate final)";
 const segs = drops.map((d) => ({ d })), reds = (left, list) => spinPool(segs, left, missions, list, "u").some((s) => s.d.t === "rojo");

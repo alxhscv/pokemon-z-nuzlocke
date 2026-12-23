@@ -12,9 +12,12 @@ create table if not exists public.drop_tickets (
   status      text not null default 'activo' check (status in ('activo','usado','descartado','caducado','aplicado')),
   used_at     timestamptz,
   target      uuid references public.profiles(id) on delete set null,
-  note        text check (char_length(note) <= 140),
+  note        text check (char_length(note) <= 500),
   unique (user_id, client_id)
 );
+-- la nota lleva objetivos compuestos: tablas creadas con el límite antiguo (140)
+alter table public.drop_tickets drop constraint if exists drop_tickets_note_check;
+alter table public.drop_tickets add constraint drop_tickets_note_check check (char_length(note) <= 500);
 alter table public.drop_tickets enable row level security;
 drop policy if exists drop_tickets_select on public.drop_tickets;
 create policy drop_tickets_select on public.drop_tickets for select to authenticated using ((select auth.uid()) is not null);
@@ -46,7 +49,7 @@ create or replace function public.drop_use(tid uuid, txt text default null)
 returns void language plpgsql security definer set search_path = public as $$
 begin
   update drop_tickets set status = case when status = 'activo' then 'usado' else status end,
-         used_at = now(), note = nullif(left(btrim(txt), 140), '')
+         used_at = now(), note = nullif(left(btrim(txt), 500), '')
    where id = tid and user_id = (select auth.uid()) and (status = 'activo' or (status = 'aplicado' and used_at is null));
   if not found then raise exception 'ese ticket ya no está activo'; end if;
 end $$;

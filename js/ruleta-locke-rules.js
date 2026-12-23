@@ -77,3 +77,29 @@ export function spinsOf(title) {
 
 // icono de ticket (dibujo propio; el emoji 🎟 se veía mal)
 export const TICKET = `<svg class="tk-ico" viewBox="0 0 32 22" aria-hidden="true"><path d="M3 1h26a2 2 0 012 2v4.5a3.5 3.5 0 000 7V19a2 2 0 01-2 2H3a2 2 0 01-2-2v-4.500a3.500 3.500 0 000-7V3a2 2 0 012-2z" fill="#ffd24a" stroke="#1b1b1b" stroke-width="2"/><path d="M10 3v16" stroke="#1b1b1b" stroke-width="1.6" stroke-dasharray="2.5 2.5"/><path d="M20 5.5l1.7 3.5 3.8.5-2.8 2.7.7 3.800-3.4-1.800-3.4 1.800.7-3.800-2.8-2.700 3.800-.5z" fill="#fff" stroke="#1b1b1b" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+
+// ---------- campos que pide cada drop al usarlo (`pide` en ruleta-locke.json) ----------
+// error del spec de un drop, o null si es válido
+export function specError(drop) {
+  if (!Array.isArray(drop.pide) || !drop.pide.length) return "sin «pide»";
+  let rival = false, mon = false;
+  for (const f of drop.pide) {
+    if (!["ruta", "rival", "mon", "mov", "obj", "tipo", "texto", "drop"].includes(f.k)) return `campo desconocido: ${f.k}`;
+    if (f.k === "rival") { if (rival) return "rival repetido"; rival = true; }
+    if (f.k === "mon") {
+      if (!["rival", "yo"].includes(f.de) || (f.de === "rival" && !rival)) return "mon sin dueño";
+      if (!f.st?.length || f.st.some((x) => !["team", "box", "dead"].includes(x))) return "estado no válido";
+      mon = true;
+    }
+    if ((f.k === "mov" || f.delMon) && !mon) return `${f.k} sin Pokémon antes`;
+    if (f.k === "texto" && !f.l) return "texto sin etiqueta";
+  }
+  return null;
+}
+export const monPool = (f, entries, me, rival) => entries.filter((e) => e.user_id === (f.de === "yo" ? me : rival) && f.st.includes(e.status));
+// n elementos distintos al azar
+export function sample(list, n = 1) {
+  const a = [...list];
+  return Array.from({ length: Math.min(n, a.length) }, () => a.splice(crypto.getRandomValues(new Uint32Array(1))[0] % a.length, 1)[0]);
+}
+export const useNote = (name, rival, parts, free) => `${name}${rival ? ` → ${rival}` : ""}${parts.length ? `: ${parts.join(" · ")}` : ""}${free ? ` — ${free}` : ""}`.slice(0, 500);
