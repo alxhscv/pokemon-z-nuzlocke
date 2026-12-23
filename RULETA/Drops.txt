@@ -19,12 +19,12 @@ Purga →Se te muere un pokemon random del pc
 Confiscación → Le anulas un objeto a un rival (deberá estar en un pokemon del pc, preferiblemente uno muerto y no podrá volver a usarse).
 Reciclaje → Recuperas un objeto que se te haya sido anulado. (en caso que no tengas un objeto anulado vuelves a tirar la ruleta de temáticas)
 Doble tirada → tiras dos veces en la categoría rara y aplicas ambos efectos. 
+Sacrificio equivalente → puedes sacrificar tres Pokémon vivos para revivir otro a elección. 
 LEGENDARIO
 Sentencia de muerte →Matas un pokémon a dedo de alguien
 Hiper Condón → escudo para cualquier cosa legendaria o menor (solo dura hasta la ruleta del siguiente regente) 
 Max. Revivir →Revivir un pokémon a elección
 Veta-Tipo →Vetas un tipo pokémon a un rival hasta pasarse el proximo regente
-Sacrificio equivalente → puedes sacrificar tres Pokémon vivos para revivir otro a elección. 
 MÍTICO
 Sin piedad →Liberas un pokémon de un rival a elección.
 Ruleta rusa → se te muere un pokemon random del equipo que tenías después de pasarte el regente.
