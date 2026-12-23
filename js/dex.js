@@ -57,9 +57,9 @@ export function ask(msg, yes = "Aceptar") {
   $("askMsg").textContent = msg; $("askYes").textContent = yes;
   return new Promise((res) => {
     const done = (v) => { d.onclose = null; d.close(); res(v); };
-    $("askYes").onclick = () => done(true);
+    $("askYes").onclick = (e) => { if (e.detail < 2) done(true); };   // un doble clic no confirma dos preguntas seguidas
     $("askNo").onclick = () => done(false);
-    d.onclose = () => res(false);   // Esc o clic fuera
+    d.onclose = () => { if (!d.open) res(false); };   // Esc o clic fuera (ignora el close atrasado de un ask() anterior)
     d.showModal();
     $("askNo").focus();
   });

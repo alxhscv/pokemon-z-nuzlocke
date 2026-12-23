@@ -14,7 +14,7 @@ export const ico = (x) => imgUrl(x.img) ? `<img class="rl-px" src="${imgUrl(x.im
 
 let catP = null;
 const byDrop = new Map();   // nombre → drop del catálogo
-export const loadCat = () => catP ||= fetch(new URL("../data/ruleta-locke.json?v=10", import.meta.url)).then((r) => r.json())
+export const loadCat = () => catP ||= fetch(new URL("../data/ruleta-locke.json?v=11", import.meta.url)).then((r) => r.json())
   .then((j) => {
     const [main, wipeo] = j.cats;
     wipeo.drops.forEach((d) => { d.wipe = true; });
@@ -29,9 +29,8 @@ const ownedBy = (uid) => {
   const mine = S.drops.filter((t) => t.uid === uid && !t.wipe);
   return uid === S.user?.id ? [...mine, ...localTickets(uid).filter((t) => !mine.some((x) => x.cid === String(t.id)))] : mine;
 };
-const gifted = (uid) => S.drops?.filter((t) => t.wipe && t.n === "Favor al rival" && t.target === uid).map((t) => t.ts);
-export const expiry = (t, owner) => expiresAt(t, S.mis?.missions, S.mis?.completions, owner, ownedBy(owner), gifted(owner));
-export const isExp = (t, owner) => expired(t, kind(t).col, S.mis?.missions, S.mis?.completions, owner, ownedBy(owner), gifted(owner));
+export const expiry = (t, owner) => expiresAt(t, S.mis?.missions, S.mis?.completions, owner, ownedBy(owner));
+export const isExp = (t, owner) => expired(t, kind(t).col, S.mis?.missions, S.mis?.completions, owner, ownedBy(owner));
 
 // tickets que aún no están en el servidor (en la demo, sin sesión, son todos)
 export const localKey = (uid) => "rlTickets:" + uid;
@@ -65,17 +64,19 @@ export async function loadDrops() {
     db.from("drop_tickets").select().order("obtained_at", { ascending: false }).limit(1000),
     db.from("missions").select("id,title"),
     db.from("mission_completions").select("mission_id,user_id,status,decided_at,ticket"),
-    db.rpc("wipe_spin", { cid: null }),   // no gira nada: falla si falta supabase/wipe.sql
+    db.from("wipes").select("user_id,created_at"),   // falla si falta supabase/wipeada.sql
   ]);
   if (S.user?.id !== u) return;
   if (!m.error && !c.error) S.mis = { missions: m.data, completions: c.data };
-  S.wipeOk = !w.error;
+  if (!w.error) S.wipes = w.data; else S.wipes ??= null;
   if (d.error) { S.drops ??= null; return; }
   S.drops = d.data.map((x) => {
     const cat = byDrop.get(x.drop_name);
-    return { id: x.id, cid: x.client_id, uid: x.user_id, n: x.drop_name, i: cat?.i || "🎫", img: cat?.img, d: cat?.d || "", ts: Date.parse(x.obtained_at), status: x.status, used: x.used_at && Date.parse(x.used_at), target: x.target, note: x.wipe ? wipeText(x.note) : x.note, wipe: !!x.wipe };
+    return { id: x.id, cid: x.client_id, uid: x.user_id, n: x.drop_name, i: cat?.i || "🎫", img: cat?.img, d: cat?.d || "", ts: Date.parse(x.obtained_at), status: x.status, used: x.used_at && Date.parse(x.used_at), target: x.target, note: x.wipe ? wipeText(x.note) : x.note, wipe: !!x.wipe, opts: x.opts };
   });
 }
+
+export const wipedText = (uid) => { const n = S.wipes.filter((w) => w.user_id === uid).length; return `Te han wipeado ${n} ${n === 1 ? "vez" : "veces"}`; };
 
 export const playerName = (uid) => S.players.find((p) => p.user_id === uid)?.profiles?.display_name || "???";
 const fecha = (ts) => new Date(ts).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" });
@@ -157,6 +158,7 @@ export async function askUse(t, { me, rivals, target }) {
     else if (f.k === "obj") el.innerHTML = select(f.l || "Objeto", pairs(items().sort((a, b) => a.localeCompare(b, "es"))), f);
     else if (f.k === "tipo") el.innerHTML = select("Tipo", TIPOS.map((x) => opt(x, (TIPO[x] || x).replace(/^./, (c) => c.toUpperCase()))), f);
     else if (f.k === "drop") el.innerHTML = select(f.l, pairs([...byDrop.values()].filter((x) => x.n !== t.n && !x.wipe && (f.max === undefined ? x.t !== "rojo" : x.r <= f.max)).map((x) => x.n)), f);
+    else if (f.k === "superviviente") el.innerHTML = select("Pokémon que revives", (t.opts || []).map((o, j) => opt(j, monName(o))), f, "no había nadie en el equipo, explícalo en las notas.");
     else if (f.k === "texto") el.innerHTML = `<label>${esc(f.l)}<input required maxlength="140" autocomplete="off"></label>`;
     else if (f.k === "mov") {
       const e = chosenMon(), s = dex?.s[e?.pokemon_id];

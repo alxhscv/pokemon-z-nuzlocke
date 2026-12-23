@@ -4,7 +4,7 @@ import { stopPresence, toggleClock } from "./presence.js";
 import { applyThemeIcon, closeMenu, selectTab, toggleMenu, toggleTheme } from "./shell.js";
 import { cellAction } from "./rutas.js";
 import { deleteEntry, openDialog, saveEntry, updatePreview } from "./dialog.js";
-import { changePassword, saveProfile, updateAvatarPreview } from "./perfil.js";
+import { changePassword, saveProfile, updateAvatarPreview, wipeada } from "./perfil.js";
 import { wireMissions } from "./misiones.js";
 import { wireDex } from "./dex.js";
 import { wireCalc } from "./calc.js";
@@ -84,6 +84,7 @@ function wireEvents() {
   $("pAvatarUrl").oninput = updateAvatarPreview;
   $("profileForm").onsubmit = (e) => { e.preventDefault(); saveProfile(); };
   $("pwForm").onsubmit = (e) => { e.preventDefault(); changePassword(); };
+  $("wipeadaBtn").onclick = wipeada;
   $("payoClose").onclick = () => $("payoDialog").close();
   document.querySelectorAll(".clock-toggle").forEach((b) => (b.onclick = toggleClock));
   wireMissions();

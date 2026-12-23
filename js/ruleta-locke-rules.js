@@ -25,13 +25,12 @@ export function beaten(missions, completions, who, until = Infinity) {
 // nº del regente que caduca el ticket (más de 12 = no caduca; null = faltan datos). `mine`: todos los tickets del dueño.
 // Las tiradas se gastan de la más antigua a la más nueva: al ticket k-ésimo le toca la k-ésima tirada aceptada.
 // shortcut: una tirada pagada sin ticket guardado desplaza el reparto; si importa, guardar la misión en drop_tickets.
-// `bonus`: fechas de las tiradas regaladas por un wipe ajeno («Favor al rival»). `mine` no incluye filas de wipe.
-export function expiresAt(ticket, missions, completions, owner, mine, bonus = []) {
+// `mine` no incluye filas de wipe.
+export function expiresAt(ticket, missions, completions, owner, mine) {
   if (!missions || !completions) return null;
   const title = new Map(missions.map((m) => [m.id, m.title]));
   const spins = completions.filter((c) => c.user_id === owner && c.status === "approved" && c.ticket !== false)
     .flatMap((c) => Array(spinsOf(title.get(c.mission_id) || "")).fill(c))
-    .concat(bonus.map((ts) => ({ decided_at: new Date(ts).toISOString() })))
     .sort((a, b) => Date.parse(a.decided_at) - Date.parse(b.decided_at));
   const c = mine && spins[[...mine].sort((a, b) => a.ts - b.ts).findIndex((t) => t.id === ticket.id)];
   const name = c && title.get(c.mission_id);
@@ -41,9 +40,9 @@ export function expiresAt(ticket, missions, completions, owner, mine, bonus = []
 }
 
 // azul mira al dueño; amarillo, a su objetivo (sin objetivo no caduca); rojo nunca
-export function expired(ticket, col, missions, completions, owner, mine, bonus) {
+export function expired(ticket, col, missions, completions, owner, mine) {
   const who = col === "azul" ? owner : col === "amarillo" ? ticket.target : null;
-  const n = who && expiresAt(ticket, missions, completions, owner, mine, bonus);
+  const n = who && expiresAt(ticket, missions, completions, owner, mine);
   return !!n && n <= REGENTES.length && beaten(missions, completions, who) >= n;
 }
 
@@ -86,7 +85,7 @@ export function specError(drop) {
   if (!Array.isArray(drop.pide) || !drop.pide.length) return "sin «pide»";
   let rival = false, mon = false;
   for (const f of drop.pide) {
-    if (!["ruta", "rival", "mon", "mov", "obj", "tipo", "texto", "drop", "copia"].includes(f.k)) return `campo desconocido: ${f.k}`;
+    if (!["ruta", "rival", "mon", "mov", "obj", "tipo", "texto", "drop", "copia", "superviviente"].includes(f.k)) return `campo desconocido: ${f.k}`;
     if (f.k === "rival") { if (rival) return "rival repetido"; rival = true; }
     if (f.k === "mon") {
       if (!["rival", "yo", "todos"].includes(f.de) || (f.de === "rival" && !rival) || (f.de === "todos" && !f.azar)) return "mon sin dueño";
@@ -98,6 +97,11 @@ export function specError(drop) {
   }
   return null;
 }
+// tickets de Wipeo de `uid`: 1 por WIPEADA menos los giros hechos desde la primera (igual que wipe_spin en wipeada.sql)
+export const wipeTickets = (wipes, drops, uid) => {
+  const at = wipes.filter((w) => w.user_id === uid).map((w) => Date.parse(w.created_at)), first = Math.min(...at);
+  return Math.max(0, at.length - drops.filter((t) => t.wipe && t.uid === uid && t.ts >= first).length);
+};
 export const monPool = (f, entries, me, rival) => entries.filter((e) => e.user_id === (f.de === "yo" ? me : rival) && f.st.includes(e.status));
 // n elementos distintos al azar
 export function sample(list, n = 1) {

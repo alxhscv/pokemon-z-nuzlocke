@@ -3,7 +3,7 @@
 import { esc, db, S as APP, toast } from "./core.js";
 import { tone, noise, bell, shinyFanfare, isMuted, setMuted } from "./casino-audio.js";
 import { TIERS } from "./casino-gacha-logic.js";
-import { REGENTES, TICKET, beaten, spinPool } from "./ruleta-locke-rules.js";
+import { REGENTES, TICKET, beaten, spinPool, wipeTickets } from "./ruleta-locke-rules.js";
 import { COL, askUse, dropRow, expiry, flushDrops, ico, imgUrl, isExp as expiredFor, kind, load, loadCat, loadDrops, localKey, localTickets, okR, playerName, save, showRolled, wipeText } from "./tickets.js";
 import { ask } from "./dex.js";
 
@@ -210,15 +210,17 @@ function drawer(w) {
 // chip de tickets y estado del botón Girar (cada giro exige 1 ticket)
 function tkUi() {
   const chip = q("rlTk"), btn = q("rlSpin"); if (!chip || !btn) return;
-  chip.innerHTML = APP.user ? `${TICKET} <b>${S.tk ?? "…"}</b> tickets` : "Inicia sesión para usar tickets";
-  const wipeMode = S.mode === "wipe", ok = !S.spinning && (wipeMode ? !wipeBlock() : S.tk > 0);
-  if (wipeMode) q("rlWipeMsg").textContent = wipeBlock() || "Tras un wipe puedes girarla en vez de volver sin más al checkpoint. El resultado se aplica al instante.";
+  const wipeMode0 = S.mode === "wipe", left = APP.wipes && APP.drops ? wipeTickets(APP.wipes, APP.drops, uid()) : "…";
+  chip.innerHTML = APP.user && wipeMode0 ? `💀 <b>${left}</b> tickets de Wipeo` : APP.user ? `${TICKET} <b>${S.tk ?? "…"}</b> tickets` : "Inicia sesión para usar tickets";
+  const wipeMode = wipeMode0, ok = !S.spinning && (wipeMode ? !wipeBlock() : S.tk > 0);
+  if (wipeMode) q("rlWipeMsg").textContent = wipeBlock() || `Tienes ${left} ${left === 1 ? "ticket" : "tickets"} de Wipeo. Cada giro gasta 1 y el resultado se aplica al instante.`;
   btn.setAttribute("aria-label", wipeMode ? "Girar la ruleta de Wipeo" : "Girar la ruleta (gasta 1 ticket)");
   btn.classList.toggle("off", !ok); btn.setAttribute("aria-disabled", String(!ok));
 }
 // por qué no se puede girar la de Wipeo ("" = se puede)
-const wipeBlock = () => !APP.user ? "Inicia sesión para girar la ruleta de Wipeo." : APP.wipeOk === undefined ? "Cargando…"
-  : !APP.wipeOk ? "La ruleta de Wipeo no está disponible (¿falta supabase/wipe.sql?)." : !APP.players.some((p) => p.user_id === uid()) ? "Solo los jugadores pueden girarla." : "";
+const wipeBlock = () => !APP.user ? "Inicia sesión para girar la ruleta de Wipeo." : APP.wipes === undefined || APP.drops === undefined ? "Cargando…"
+  : !APP.wipes || !APP.drops ? "La ruleta de Wipeo no está disponible (¿falta supabase/wipeada.sql?)." : !APP.players.some((p) => p.user_id === uid()) ? "Solo los jugadores pueden girarla."
+  : !wipeTickets(APP.wipes, APP.drops, uid()) && !load("rlWipe:" + uid()) ? "No tienes tickets de Wipeo: se consiguen con el botón WIPEADA de tu perfil." : "";
 const noTicket = () => !APP.user ? "Inicia sesión para usar tickets." : S.tk === null ? "Tickets no disponibles (¿falta supabase/tickets.sql?)." : "Necesitas un ticket: vence a un jefe con ruleta y que te acepten la misión.";
 export async function refreshTickets() {
   if (!S) return;
@@ -286,7 +288,7 @@ function lists() {
     const btn = (how, txt) => `<button type="button" class="btn" data-rm="${id}" data-how="${how}">${txt}</button>`;
     const btns = t.pend ? btn("retry", "↻ Reintentar") + btn("forget", "✖ Quitar") : red ? btn("done", "✔ Cumplido") : old ? btn("old", "✖ Quitar")
       : btn("use", "✔ Usar") + btn("discard", "✖ Descartar");
-    return `<li class="rl-it rl-tkt ${k.col}${old ? " old" : ""}"><span class="rl-ic">${ico(t)}</span><span class="rl-tx"><b>${esc(t.n)}</b><small class="rl-tag">Ticket ${k.col} · ${COL[k.col]}</small><small>${esc(t.d)}</small>${k.col === "amarillo" ? target(t, exp || t.pend) : ""}<small>${note}</small></span>
+    return `<li class="rl-it rl-tkt ${k.col}${old ? " old" : ""}"><span class="rl-ic">${ico(t)}</span><span class="rl-tx"><b>${esc(t.n)}</b><small class="rl-tag">${t.wipe ? "💀 Wipeo" : `Ticket ${k.col} · ${COL[k.col]}`}</small><small>${esc(t.d)}</small>${k.col === "amarillo" ? target(t, exp || t.pend) : ""}<small>${note}</small></span>
     <span class="rl-bt">${btns}</span></li>`;
   }).join("") : `<li class="muted rl-empty">Sin tickets. Cada resultado de la ruleta se guarda aquí.</li>`;
   const all = allDrops();
@@ -317,14 +319,14 @@ async function spin() {
   animate(win, () => done(S.cat, drop, seg.indexOf(win), key, tk));
 }
 
-// Wipeo: sin ticket. Sortea y guarda el servidor (wipe_spin) antes de animar; si falla el envío, se reintenta con el mismo cid.
+// Wipeo: gasta 1 ticket de Wipeo. Sortea y guarda el servidor (wipe_spin) antes de animar; si falla el envío, se reintenta con el mismo cid.
 async function spinWipe() {
   const no = wipeBlock(); if (no) return toast(no, true);
   if (S.asking) return;
   const me = uid(), key = "rlWipe:" + me;
   let cid = load(key, null);
   S.asking = true;
-  try { if (!cid && !(await ask("¿Has hecho wipe? El resultado es inapelable", "Sí, girar"))) return; } finally { S.asking = false; }
+  try { if (!cid && !(await ask("¿Gastar 1 ticket de Wipeo? El resultado es inapelable", "Sí, girar"))) return; } finally { S.asking = false; }
   if (S.spinning || S.mode !== "wipe" || uid() !== me) return;
   S.spinning = true; tkUi();
   cid ||= "w-" + tkId();

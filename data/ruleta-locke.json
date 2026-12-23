@@ -34,11 +34,13 @@
       {"i": "☄", "n": "Apocalipsis", "d": "Todos los jugadores (tú incluido) pierden un Pokémon al azar del PC.", "w": 0.3167, "r": 4, "img": "toxic-orb", "t": "rojo", "pide": [{"k":"mon","de":"todos","st":["box"],"azar":true}]}
     ]},
     { "id": "wipeo", "n": "Wipeo", "i": "💀", "c": "#ff5252", "drops": [
-      {"i": "🧽", "n": "Borrón y cuenta nueva", "d": "Vuelves al checkpoint sin castigo.", "w": 1, "r": 0, "img": "escape-rope", "t": "rojo"},
-      {"i": "🪙", "n": "Peaje", "d": "Vuelves al checkpoint, pero liberas 1 Pokémon del PC al azar.", "w": 1, "r": 1, "img": "amulet-coin", "t": "rojo"},
-      {"i": "🎒", "n": "Sin mochila", "d": "No puedes usar objetos hasta el próximo regente.", "w": 1, "r": 2, "img": "iron-ball", "t": "rojo"},
-      {"i": "🤝", "n": "Favor al rival", "d": "Un rival elegido al azar gana una tirada de boss.", "w": 1, "r": 4, "img": "red-card", "t": "rojo"},
-      {"i": "🕯", "n": "Último aliento", "d": "Revives 1 Pokémon muerto a tu elección y liberas el resto del equipo.", "w": 1, "r": 3, "img": "max-revive", "t": "rojo", "pide": [{"k":"mon","de":"yo","st":["dead"],"pre":"revive "}]}
+      {"i": "🏁", "n": "Wiped", "d": "Vuelta a checkpoint.", "w": 1, "r": 0, "img": "escape-rope", "t": "rojo"},
+      {"i": "🎲", "n": "Hard wiped", "d": "Vuelta al checkpoint con 3 Pokémon random muertos.", "w": 1, "r": 1, "img": "reaper-cloth", "t": "rojo"},
+      {"i": "🩸", "n": "Por los caídos", "d": "Se te mueren 3 Pokémon del equipo aleatorios y vuelves al centro.", "w": 1, "r": 2, "img": "sticky-barb", "t": "rojo"},
+      {"i": "⚰", "n": "Intenta de nuevo", "d": "Se te muere el equipo entero y vuelves al centro.", "w": 1, "r": 4, "img": "black-sludge", "t": "rojo"},
+      {"i": "🔁", "n": "Doble o nada", "d": "Tienes que volver a intentar back to back con 6 Pokémon del PC; si wipeas, checkpoint; si pasas, reviven los de ambos intentos.", "w": 1, "r": 3, "img": "repeat-ball", "t": "rojo"},
+      {"i": "🍀", "n": "Chronobreak", "d": "Vuelves a intentar sin pérdidas.", "w": 1, "r": 0, "img": "lucky-egg", "t": "rojo"},
+      {"i": "🕯", "n": "Último aliento", "d": "Vuelves al centro, eliges un Pokémon del equipo y lo revives, los otros 5 liberados.", "w": 1, "r": 3, "img": "max-revive", "t": "rojo", "pide": [{"k": "superviviente", "pre": "revive "}]}
     ]}
   ]
 }

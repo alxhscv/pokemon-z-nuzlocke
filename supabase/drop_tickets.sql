@@ -18,7 +18,7 @@ create table if not exists public.drop_tickets (
 -- la nota lleva objetivos compuestos: tablas creadas con el límite antiguo (140)
 alter table public.drop_tickets drop constraint if exists drop_tickets_note_check;
 alter table public.drop_tickets add constraint drop_tickets_note_check check (char_length(note) <= 500);
--- filas de la ruleta de Wipeo (supabase/wipe.sql): no consumen tirada pagada
+-- filas de la ruleta de Wipeo (supabase/wipeada.sql): no consumen tirada pagada
 alter table public.drop_tickets add column if not exists wipe boolean not null default false;
 alter table public.drop_tickets enable row level security;
 drop policy if exists drop_tickets_select on public.drop_tickets;

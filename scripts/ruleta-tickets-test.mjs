@@ -1,7 +1,7 @@
 // Caducidad, sorteo y campos de los tickets de la Ruleta Locke. Uso: node scripts/ruleta-tickets-test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { REGENTES, expired, expiresAt, monPool, sample, specError, spinPool, spinsOf, useNote } from "../js/ruleta-locke-rules.js";
+import { REGENTES, expired, expiresAt, monPool, sample, specError, spinPool, spinsOf, useNote, wipeTickets } from "../js/ruleta-locke-rules.js";
 
 const jefes = JSON.parse(readFileSync(new URL("../data/jefes.json", import.meta.url))).map((b) => b.k);
 const regs = REGENTES.map((n, i) => `Derrota a ${n} · Regente ${i + 1}`);
@@ -53,11 +53,6 @@ assert.equal(x("amarillo", [canola, f3("v")], { id: "t", ts: t.ts }), false, "si
 assert.equal(x("rojo", [canola, f3("u")]), false);
 assert.equal(expired(t, "azul", undefined, undefined, "u"), false, "sin datos no caduca");
 
-// una tirada regalada (wipe ajeno) ocupa su hueco por fecha y no desplaza la del jefe
-const gift = Date.parse("2026-01-02T00:00:00Z"), boss = [c(regs[4], "u", 3)];
-assert.equal(expiresAt(t, missions, boss, "u", [t, early("a", 1)], [gift]), 7);
-assert.equal(expiresAt(early("a", 1), missions, boss, "u", [t, early("a", 1)], [gift]), 2);
-
 const [{ drops }, { drops: wipes }] = JSON.parse(readFileSync(new URL("../data/ruleta-locke.json", import.meta.url))).cats;
 // pesos por rareza sin cambios al añadir drops, y nombres únicos entre las dos ruletas
 for (const [r, total] of [[3, 7.7], [4, 1.9]]) assert.ok(Math.abs(drops.filter((d) => d.r === r).reduce((s, d) => s + d.w, 0) - total) < 0.01, `rareza ${r}`);
@@ -97,13 +92,25 @@ const dt = sql("../supabase/drop_tickets.sql");
 assert.match(dt, /enable row level security/);
 assert.doesNotMatch(dt, /create policy[^;]*for (insert|update|delete|all)\b|grant (insert|update|delete|all)\b/i);
 for (const fn of ["drop_save", "drop_use", "drop_discard", "drop_target"]) assert.match(dt, new RegExp(`revoke all on function public\\.${fn}\\(`), fn);
-// wipe.sql: los nombres del servidor son los del catálogo, las filas de wipe no gastan tirada y «Favor al rival» la regala
-const ws = sql("../supabase/wipe.sql");
-for (const d of wipes) assert.ok(ws.includes(`'${d.n}'`), d.n);
+// wipeada.sql: cada giro gasta un ticket ganado al borrar la caja; la copia no se puede leer y no hay escritura directa
+const wd = sql("../supabase/wipeada.sql");
+// el servidor sortea los 7 nombres del catálogo, a partes iguales, y ya no toca el saldo de tiradas
+assert.ok(wd.includes(`array[${wipes.map((d) => `'${d.n}'`).join(", ")}])[1 + floor(random() * ${wipes.length})::int]`));
+assert.equal(wipes.length, 7);
 assert.match(dt, /where user_id = me and not wipe\)/);
-assert.match(ws, /drop_name = 'Favor al rival' and target = \(select auth\.uid\(\)\)/);
-assert.match(ws, /revoke all on function public\.wipe_spin\(/);
-// el sorteo y el objetivo los pone el servidor, con límite de frecuencia
-assert.match(ws, /function public\.wipe_spin\(cid text\)/);
-assert.match(ws, /interval '30 minutes'/);
+const rlt = (s) => /create or replace function public\.rl_tickets[\s\S]*?\$\$;/.exec(s.replace(/\r/g, ""))[0];
+assert.equal(rlt(wd), rlt(sql("../supabase/boss_spins.sql")));
+assert.match(wd, /enable row level security/);
+assert.match(wd, /grant select \(id, user_id, run_id, created_at\) on public\.wipes/);
+assert.doesNotMatch(wd, /create policy[^;]*for (insert|update|delete|all)\b|grant (insert|update|delete|all)\b/i);
+assert.doesNotMatch(wd, /interval '30 minutes'/);
+assert.match(wd, /if copia is null then raise exception/);
+assert.match(wd, /delete from entries where run_id = r and user_id = me returning/, "solo borra lo mío");
+for (const fn of ["wipeada", "wipe_spin"]) assert.match(wd, new RegExp(`revoke all on function public\\.${fn}\\(`), fn);
+const w = (day) => ({ user_id: "u", created_at: `2026-02-0${day}T00:00:00Z` }), spun = (day) => ({ wipe: true, uid: "u", ts: Date.parse(w(day).created_at) });
+assert.equal(wipeTickets([], [spun(1)], "u"), 0);
+assert.equal(wipeTickets([w(3)], [], "u"), 1);
+assert.equal(wipeTickets([w(3)], [spun(4)], "u"), 0);
+assert.equal(wipeTickets([w(3)], [spun(1)], "u"), 1, "un giro anterior al sistema de tickets no gasta");
+assert.equal(wipeTickets([w(3), w(5)], [spun(4)], "u"), 1);
 console.log("tickets OK");

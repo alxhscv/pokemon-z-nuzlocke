@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Pixelify+Sans:wght@400..700&family=Silkscreen&display=swap" />
   <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
-  <link rel="stylesheet" href="css/styles.css?v=29" />
+  <link rel="stylesheet" href="css/styles.css?v=30" />
   <link rel="stylesheet" href="css/destino.css?v=1" />
   <link rel="stylesheet" href="css/themes.css?v=4" />
   <link rel="stylesheet" href="css/casino.css?v=11" />
@@ -422,6 +422,12 @@
               <div class="form-actions"><button type="submit" class="btn primary">Pedir cambio</button></div>
             </form>
           </div>
+          <div class="card wipe-card">
+            <h3>Wipeo</h3>
+            <p id="wipeCount"></p>
+            <button type="button" class="btn danger" id="wipeadaBtn" disabled>💀 WIPEADA</button>
+            <p class="muted" id="wipeNote" role="status"></p>
+          </div>
           <div class="card destino-card">
             <h3>Botón del destino</h3>
             <p class="muted">1 % de probabilidad de cerrar la web. Se perderá lo que estés escribiendo en formularios abiertos (lo guardado en Supabase no se pierde).</p>
@@ -596,6 +602,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=89"></script>
+  <script type="module" src="js/app.js?v=90"></script>
 </body>
 </html>

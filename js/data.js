@@ -3,7 +3,7 @@ import { renderRoutes } from "./rutas.js";
 import { renderGraveyard, renderMyColumns } from "./mons.js";
 import { refreshPayo, renderMedalsEdit, renderPayos } from "./payos.js";
 import { renderConectados } from "./presence.js";
-import { renderBannerGrid, renderPwNote } from "./perfil.js";
+import { renderBannerGrid, renderPwNote, renderWipe } from "./perfil.js";
 import { renderRanking } from "./ranking.js";
 import { renderAlbum } from "./album.js";
 import { refreshGacha } from "./casino-gacha.js";
@@ -11,7 +11,7 @@ import { renderMercado } from "./mercado.js";
 import { loadDrops } from "./tickets.js";
 import { repaintTickets } from "./ruleta-locke.js";
 
-let channel = null, rsChannel = null, pfChannel = null, pwChannel = null, dtChannel = null, rtTimer = null;
+let channel = null, rsChannel = null, pfChannel = null, pwChannel = null, dtChannel = null, wpChannel = null, rtTimer = null;
 
 // ===================== datos + render =====================
 export async function reload() {
@@ -91,6 +91,9 @@ export function subscribe() {
   }).subscribe();
   dtChannel?.unsubscribe();
   dtChannel = db.channel("drop-tickets").on("postgres_changes", { event: "*", schema: "public", table: "drop_tickets" }, onRealtime).subscribe();
+  // los borrados de `entries` no llegan con filtro por run: avisa la fila de `wipes` (canal aparte por si falta el SQL)
+  wpChannel?.unsubscribe();
+  wpChannel = db.channel("wipes").on("postgres_changes", { event: "INSERT", schema: "public", table: "wipes" }, onRealtime).subscribe();
 }
 
 // cambio en vivo: destello del punto rojo + recarga
@@ -120,7 +123,8 @@ export function render() {
   refreshGacha();
   renderMercado();
   renderPwNote();
+  renderWipe();
   repaintTickets();
 }
 
-export function unsubscribeAll() { clearTimeout(rtTimer); channel?.unsubscribe(); rsChannel?.unsubscribe(); pfChannel?.unsubscribe(); pwChannel?.unsubscribe(); dtChannel?.unsubscribe(); }
+export function unsubscribeAll() { clearTimeout(rtTimer); channel?.unsubscribe(); rsChannel?.unsubscribe(); pfChannel?.unsubscribe(); pwChannel?.unsubscribe(); dtChannel?.unsubscribe(); wpChannel?.unsubscribe(); }

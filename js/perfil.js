@@ -5,6 +5,8 @@ import { reload } from "./data.js";
 import { renderMedalsEdit } from "./payos.js";
 import { fillHours } from "./presence.js";
 import { applyThemeIcon } from "./shell.js";
+import { ask } from "./dex.js";
+import { wipedText } from "./tickets.js";
 import "./destino.js"; // botón del destino (se inicializa una sola vez)
 
 // ===================== banners =====================
@@ -117,5 +119,33 @@ export async function changePassword() {
   const { error } = await db.rpc("request_password_change", { old_pass: old, new_pass: n1 });
   if (error) return toast(error.message, true);
   $("pwForm").reset(); toast("Petición enviada al admin…", false, true);
+  await reload();
+}
+
+// ===================== wipeada =====================
+let wiping = false;
+export function renderWipe() {
+  const btn = $("wipeadaBtn");
+  if (!btn) return;
+  const mine = S.entries.filter((e) => e.user_id === S.user.id).length;
+  $("wipeCount").textContent = S.wipes ? wipedText(S.user.id) : "";
+  $("wipeNote").textContent = S.wipes === null ? "No disponible todavía (¿falta supabase/wipeada.sql?)."
+    : S.wipes && !mine ? "No tienes Pokémon que borrar." : "";
+  btn.disabled = wiping || !S.wipes || !mine;
+}
+export async function wipeada() {
+  if (wiping) return;
+  if (!(await ask("¿WIPEADA? Se borrarán TODOS tus Pokémon capturados (equipo, caja y cementerio). Los de los demás no se tocan. A cambio recibes 1 ticket de Wipeo.", "Sí, continuar"))) return;
+  if (!(await ask("Última oportunidad: tus Pokémon se borrarán ahora y no se puede deshacer desde la app. ¿Seguro?", "Borrar mis Pokémon"))) return;
+  wiping = true; renderWipe();
+  const { error } = await db.rpc("wipeada");
+  wiping = false;
+  if (error) { renderWipe(); return toast(error.message, true); }
+  const d = document.createElement("dialog");
+  d.className = "wipeada-splash";
+  d.innerHTML = `<form method="dialog"><span aria-hidden="true">💀</span><b role="status">WIPEADA</b><p>Has ganado 1 ticket de Wipeo (Ruleta → 💀 Wipeo).</p><button class="btn primary">Entendido</button></form>`;
+  d.onclose = () => d.remove();
+  document.body.appendChild(d);
+  d.showModal();
   await reload();
 }
