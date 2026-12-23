@@ -5,6 +5,7 @@ import { medalsHTML, monCard, monCardRO, wireMons } from "./mons.js";
 import { setBanner } from "./perfil.js";
 import { ask } from "./dex.js";
 import { reload } from "./data.js";
+import { profileDrops } from "./tickets.js";
 
 // banner sin título fijo: muestra la frase del jugador (si la hay)
 
@@ -117,7 +118,7 @@ export function fillPayo(pl) {
   $("payoBanner").innerHTML = bannerHTML(prof, "payo-banner");
   if (S.isAdmin) { $("payoMedals").innerHTML = medalTilesHTML(pl.badges); wireMedalTiles($("payoMedals"), pl); }
   else $("payoMedals").innerHTML = medalsHTML(pl.badges);
-  $("payoBody").innerHTML = sect(SVG.team, "Equipo", "team") + sect(SVG.box, "Caja", "box") + sect(SVG.dead, "Cementerio", "dead");
+  $("payoBody").innerHTML = profileDrops(pl.user_id) + sect(SVG.team, "Equipo", "team") + sect(SVG.box, "Caja", "box") + sect(SVG.dead, "Cementerio", "dead");
   if (S.isAdmin) wireMons($("payoBody"));
 }
 // el admin edita nombre, frase y avatar de otro jugador (política profiles_admin de supabase/admin.sql)

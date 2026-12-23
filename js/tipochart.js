@@ -16,7 +16,7 @@ function build() {
   }).join("")}</tr>`).join("");
   $("tiposBody").innerHTML = `<div class="tipos-scroll"><table class="tipos-tbl"><thead><tr><td></td>${head}</tr></thead><tbody>${rows}</tbody></table></div>
     <p class="tipos-leg"><i class="x2">2</i> Muy eficaz (×2) <i class="xh">½</i> Poco eficaz (×½) <i class="x0">0</i> Sin efecto · Vacío: normal</p>
-    <p class="muted tipos-more">¿Quieres el calculador completo (habilidades, teratipo, equipo)? Ve a la pestaña <a href="#" id="tiposGo">Tipos</a>.</p>`;
+    <p class="muted tipos-more">¿Quieres el calculador completo (habilidades, teratipo, equipo)? Ve a la pestaña <a href="#" id="tiposGo">Calculadora</a>.</p>`;
   $("tiposGo").onclick = (e) => { e.preventDefault(); $("tiposDialog").close(); selectTab("tipos"); };
 }
 

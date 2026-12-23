@@ -8,8 +8,10 @@ import { renderRanking } from "./ranking.js";
 import { renderAlbum } from "./album.js";
 import { refreshGacha } from "./casino-gacha.js";
 import { renderMercado } from "./mercado.js";
+import { loadDrops } from "./tickets.js";
+import { repaintTickets } from "./ruleta-locke.js";
 
-let channel = null, rsChannel = null, pfChannel = null, pwChannel = null, rtTimer = null;
+let channel = null, rsChannel = null, pfChannel = null, pwChannel = null, dtChannel = null, rtTimer = null;
 
 // ===================== datos + render =====================
 export async function reload() {
@@ -25,6 +27,7 @@ export async function reload() {
     db.from("market").select().eq("status", "active").order("created_at", { ascending: false }).limit(500),
     db.from("bet_events").select().order("created_at", { ascending: false }).limit(60),
     db.from("password_requests").select("user_id,created_at,forgot,username").order("created_at"),
+    loadDrops().catch((e) => console.warn(e)),
   ]);
   let bo, bb;
   if (!be.error && !S.betting) {   // opciones y apuestas solo de los eventos cargados
@@ -86,6 +89,8 @@ export function subscribe() {
     if (S.isAdmin && p.eventType !== "DELETE") toast("Nueva petición de cambio de contraseña (pestaña Payos).");
     onRealtime();
   }).subscribe();
+  dtChannel?.unsubscribe();
+  dtChannel = db.channel("drop-tickets").on("postgres_changes", { event: "*", schema: "public", table: "drop_tickets" }, onRealtime).subscribe();
 }
 
 // cambio en vivo: destello del punto rojo + recarga
@@ -115,6 +120,7 @@ export function render() {
   refreshGacha();
   renderMercado();
   renderPwNote();
+  repaintTickets();
 }
 
-export function unsubscribeAll() { clearTimeout(rtTimer); channel?.unsubscribe(); rsChannel?.unsubscribe(); pfChannel?.unsubscribe(); pwChannel?.unsubscribe(); }
+export function unsubscribeAll() { clearTimeout(rtTimer); channel?.unsubscribe(); rsChannel?.unsubscribe(); pfChannel?.unsubscribe(); pwChannel?.unsubscribe(); dtChannel?.unsubscribe(); }

@@ -38,4 +38,10 @@ const listed = [...inList.matchAll(/'([^']+)'/g)].map((m) => m[1]);
 const rlSpins = (title) => exact.get(title) ?? (new RegExp(re).test(title) ? +reN : listed.includes(title) ? +inN : 0);
 const titles = [...JSON.parse(sql("../data/jefes.json")).map((b) => b.k), ...exact.keys(), ...listed];
 for (const title of titles) assert.equal(spinsOf(title), rlSpins(title), title);
+// drop_tickets.sql: RLS, solo lectura directa y mismo criterio de «Regente» y estados que el cliente
+const dt = sql("../supabase/drop_tickets.sql");
+assert.match(dt, /enable row level security/);
+assert.doesNotMatch(dt, /create policy[^;]*for (insert|update|delete|all)\b|grant (insert|update|delete|all)\b/i);
+assert.match(dt, /title ~ 'Regente \[0-9\]'/);
+for (const fn of ["drop_save", "drop_use", "drop_discard", "drop_target"]) assert.match(dt, new RegExp(`revoke all on function public\\.${fn}\\(`), fn);
 console.log("tickets OK");

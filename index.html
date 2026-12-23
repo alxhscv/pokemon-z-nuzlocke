@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Pixelify+Sans:wght@400..700&family=Silkscreen&display=swap" />
   <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
-  <link rel="stylesheet" href="css/styles.css?v=28" />
+  <link rel="stylesheet" href="css/styles.css?v=29" />
   <link rel="stylesheet" href="css/destino.css?v=1" />
   <link rel="stylesheet" href="css/themes.css?v=4" />
   <link rel="stylesheet" href="css/casino.css?v=11" />
@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="css/apuestas.css?v=1" />
   <link rel="stylesheet" href="css/juicios.css?v=16" />
   <link rel="stylesheet" href="css/casino-banners.css?v=3" />
-  <link rel="stylesheet" href="css/ruleta-locke.css?v=8" />
+  <link rel="stylesheet" href="css/ruleta-locke.css?v=9" />
   <link rel="stylesheet" href="css/chatbot.css?v=7" />
 </head>
 <body>
@@ -224,7 +224,7 @@
         </button>
         <button class="tab" role="tab" aria-selected="false" data-tab="tipos">
           <img class="ticon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/black-glasses.png" alt="" width="30" height="30" onerror="this.style.visibility='hidden'">
-          <span>Tipos</span>
+          <span>Calculadora</span>
         </button>
         <button class="tab" role="tab" aria-selected="false" data-tab="arena">
           <img class="ticon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/choice-band.png" alt="" width="30" height="30" onerror="this.style.visibility='hidden'">
@@ -352,7 +352,7 @@
         <div id="albumRoot"></div>
       </div>
 
-      <!-- Ruleta Locke (la pinta ruleta-locke.js; todo local) -->
+      <!-- Ruleta Locke (la pinta ruleta-locke.js; tickets en Supabase) -->
       <div class="panel" id="panel-ruleta" role="tabpanel" aria-label="Ruleta Locke" tabindex="0">
         <header class="panel-head"><h2>Ruleta Locke</h2><p class="muted">Ruleta Randomlocke: cada giro cuesta 1 ticket (se ganan con misiones) y puede salir cualquiera de los drops de abajo.</p></header>
         <div id="ruletaRoot"></div>
@@ -374,8 +374,8 @@
       </div>
 
       <!-- Tipos -->
-      <div class="panel" id="panel-tipos" role="tabpanel" aria-label="Tipos" tabindex="0">
-        <header class="panel-head"><h2>Tipos</h2><p class="muted">Calculador de tipos como pkmn.help: ataque (individual y doble) y defensa (solo, con habilidad y teratipo, y equipo).</p></header>
+      <div class="panel" id="panel-tipos" role="tabpanel" aria-label="Calculadora" tabindex="0">
+        <header class="panel-head"><h2>Calculadora</h2><p class="muted">Calculador de tipos como pkmn.help: ataque (individual y doble) y defensa (solo, con habilidad y teratipo, y equipo). <a href="https://pkmn.help/" target="_blank" rel="noopener noreferrer">Calculadora original (pkmn.help)</a></p></header>
         <div id="tiposRoot"></div>
       </div>
 
@@ -596,6 +596,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=88"></script>
+  <script type="module" src="js/app.js?v=89"></script>
 </body>
 </html>

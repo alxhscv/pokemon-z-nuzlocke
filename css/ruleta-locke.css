@@ -14,6 +14,13 @@
 .rl-dr .rl-hh{margin:0}.rl-dr .rl-hh h3{margin:0;font-size:1rem}.rl-dr .rl-hh .btn{padding:4px 10px;font-size:.8rem}
 .rl-dr .rl-list{max-height:none;flex:1;overflow:auto}.rl-dr [hidden]{display:none}
 
+/* sub-pestañas, historial de tickets (también en el perfil de Payos) y diálogo de la nota */
+.rl-sub{display:flex;flex-wrap:wrap;gap:8px}
+.rl-main{display:grid;gap:var(--sp-4,16px);min-width:0}.rl-main[hidden]{display:none}
+.rl-list.tk-list{max-height:none}
+.tk-note{overflow-wrap:anywhere}
+.tk-dlg{width:min(94vw,440px);padding:20px}.tk-dlg input{width:100%;margin-top:10px}
+
 /* la ruleta, grande */
 .rl-stage{display:flex;flex-direction:column;align-items:center;gap:14px}
 #ruletaRoot .rl-wheelbox{--w:min(100%,980px,calc(100svh - 150px));position:relative;width:max(var(--w),min(100%,320px));aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#232e52,#070a16 72%);box-shadow:0 18px 40px rgba(0,0,0,.5)}

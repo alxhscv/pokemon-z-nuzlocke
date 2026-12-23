@@ -643,6 +643,7 @@ select{width:100%;margin-top:6px;padding:10px 12px;border:1px solid var(--line);
   .tab:hover{background:rgba(0,0,0,.25);color:#fff}
   .tab.active,.tab[aria-selected="true"]{background:var(--hl);color:#1b1b1b;border-color:#1b1b1b}
   .tab.active::before,.tab[aria-selected="true"]::before{content:none}
+  .tab[data-tab="tipos"]{flex-basis:100px;letter-spacing:0}
 }
 
 /* ───────── Rutas ───────── */

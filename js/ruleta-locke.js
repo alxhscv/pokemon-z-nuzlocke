@@ -3,12 +3,11 @@
 import { esc, db, S as APP, toast } from "./core.js";
 import { tone, noise, bell, shinyFanfare, isMuted, setMuted } from "./casino-audio.js";
 import { TIERS } from "./casino-gacha-logic.js";
-import { TICKET, expired, spinPool } from "./ruleta-locke-rules.js";
+import { TICKET, spinPool } from "./ruleta-locke-rules.js";
+import { COL, askNote, dropRow, flushDrops, ico, imgUrl, isExp as expiredFor, kind, load, loadCat, loadDrops, localKey, localTickets, okR, playerName, save } from "./tickets.js";
+import { ask } from "./dex.js";
 
-const LS = { hist: "rlHist", act: "rlActive" };
-const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
-const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
-const okR = (x) => x && Number.isInteger(x.r) && x.r >= 0 && x.r <= 4 && typeof x.n === "string";   // descarta restos de versiones anteriores
+const LS = { hist: "rlHist" };
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const TAU = Math.PI * 2;
 // azar criptográfico en [0,1)
@@ -16,9 +15,6 @@ const rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
 const pickW = (arr, wf) => { let t = arr.reduce((s, x) => s + wf(x), 0) * rnd(); for (const x of arr) { t -= wf(x); if (t < 0) return x; } return arr[arr.length - 1]; };
 const hex2rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const mix = (h, k) => { const [r, g, b] = hex2rgb(h); return `rgb(${[r, g, b].map((v) => Math.min(255, Math.round(v * k))).join(",")})`; };   // k<1 oscurece, k>1 aclara
-// icono pixel-art (sprites de objetos en img/ruleta); si falta, el emoji
-const imgUrl = (n) => /^[a-z0-9-]+$/.test(n || "") ? new URL(`../img/ruleta/${n}.png`, import.meta.url).href : "";
-const ico = (x) => imgUrl(x.img) ? `<img class="rl-px" src="${imgUrl(x.img)}" alt="" width="32" height="32" loading="lazy">` : esc(x.i);
 const pc = (x) => x.toFixed(2).replace(".", ",") + " %";
 
 // mezcla los drops y evita, si se puede, que dos de la misma rareza queden pegados
@@ -36,34 +32,32 @@ function shuffle(drops) {
 
 let S = null;   // estado de la vista montada
 
-// shortcut: tickets en localStorage (solo este dispositivo y editables a mano); pasar a Supabase si hace falta compartirlos o evitar trampas.
-const uid = () => APP.user?.id || "demo";   // sin sesión solo existe la demo
-const tkKey = () => "rlTickets:" + uid();
+const uid = () => APP.user?.id || "demo";   // sin sesión solo existe la demo (todo en localStorage)
+const tkKey = () => localKey(uid());
 const tkId = () => `${Date.now()}-${rnd()}`;
+const isRed = (t) => kind(t).col === "rojo";
+const open = (t) => !t.status || t.status === "activo" || (t.status === "aplicado" && !t.used);   // un rojo sigue a la vista hasta «Cumplido»
+// mis tickets vivos: los del servidor más los que aún no se han podido subir
 function tickets() {
-  const list = load(tkKey(), []).filter(okR);
-  // las antiguas «reglas activas» pasan a tickets del primer usuario que entre; la clave vieja solo se borra si se guardó
-  const old = APP.user ? load(LS.act, []).filter(okR) : [];
-  if (!old.length) return list;
-  const all = [...old.map((x) => ({ ...x, id: tkId(), ts: Date.now() })), ...list];
-  if (save(tkKey(), all)) localStorage.removeItem(LS.act);
-  return all;
+  const local = localTickets(uid());
+  if (!APP.user) return local.filter(open);
+  return [...local.map((t) => ({ ...t, pend: true })), ...(APP.drops || []).filter((t) => t.uid === uid() && open(t))];
 }
-// color, caducidad y «pk» salen del catálogo (por nombre), no de lo guardado
-const COL = { azul: "Para ti", amarillo: "Contra un rival", rojo: "Castigo" };
-const kind = (t) => { const d = S.cat.drops.find((x) => x.n === t.n); return { col: COL[d?.t] ? d.t : "azul", pk: d?.pk }; };
+// historial de todos (en la demo, lo local)
+const allDrops = () => APP.user ? APP.drops : localTickets("demo").map((t) => ({ ...t, uid: "demo", status: t.status || (isRed(t) ? "aplicado" : "activo") }));
 const UNTIL = { azul: "Caduca cuando venzas al 2.º regente desde que lo conseguiste.", amarillo: "Caduca cuando tu objetivo venza a su 2.º regente desde que lo conseguiste.", rojo: "Aplicado automáticamente." };
-const isExp = (t) => expired(t, kind(t).col, S.mis?.missions, S.mis?.completions, uid());
 // selector de objetivo de los tickets amarillos
+const isExp = (t) => expiredFor(t, uid());
 const target = (t, locked) => `<select${locked ? " disabled" : ""} data-tg="${esc(t.id)}" aria-label="Objetivo de ${esc(t.n)}"><option value="">Elige objetivo…</option>${APP.players.filter((p) => p.user_id !== uid()).map((p) => `<option value="${esc(p.user_id)}"${p.user_id === t.target ? " selected" : ""}>${esc(p.profiles?.display_name || "Jugador")}</option>`).join("")}</select>`;
 
 // demo = { missions, completions } de mentira (preview/ruleta-demo.html); en la app se cargan las de la pestaña Misiones
 export async function mountRuletaLocke(root, demo) {
   if (!root) return;
-  if (S && S.root === root) { refreshTickets(); syncMissions(); return; }   // al volver a la pestaña, saldo y caducidades al día
-  S = { tk: null, root, cat: null, order: [], tot: 0, hi: -1, dr: null, mis: demo, hist: load(LS.hist, []).filter(okR), seg: [], rot: 0, spinning: false, raf: 0 };
+  if (demo) APP.mis = demo;
+  if (S && S.root === root) { refreshTickets(); refreshDrops(); return; }   // al volver a la pestaña, saldo y caducidades al día
+  S = { tk: null, root, cat: null, order: [], tot: 0, hi: -1, dr: null, hist: load(LS.hist, []).filter(okR), seg: [], rot: 0, spinning: false, raf: 0 };
   root.innerHTML = `<div class="rl"><p class="muted">Cargando la ruleta…</p></div>`;
-  try { S.cat = (await (await fetch(new URL("../data/ruleta-locke.json?v=8", import.meta.url))).json()).cats[0]; }
+  try { S.cat = await loadCat(); }
   catch (e) { root.innerHTML = `<div class="rl"><p class="muted">No se pudo cargar data/ruleta-locke.json.</p></div>`; S = null; return; }
   S.tot = S.cat.drops.reduce((t, d) => t + d.w, 0);
   S.order = shuffle(S.cat.drops);
@@ -90,6 +84,8 @@ function build() {
       <div class="rl-hh"><h3 id="rlDrT"></h3><span><button type="button" class="btn" id="rlClear">Borrar</button> <button type="button" class="btn" id="rlDrX" aria-label="Cerrar panel">✖</button></span></div>
       <ul id="rlAct" class="rl-list"></ul><ul id="rlHist" class="rl-list"></ul>
     </aside>
+    <div class="rl-sub" role="group" aria-label="Vista"><button type="button" class="btn rl-mini rl-tg" data-view="wheel" aria-pressed="true">🎡 Ruleta</button><button type="button" class="btn rl-mini rl-tg" data-view="tk" aria-pressed="false">📜 Historial de tickets</button></div>
+    <div class="rl-main" id="rlMain">
     <section class="rl-stage" aria-label="Ruleta">
       <div class="rl-wheelbox" id="rlBox">
         <div class="rl-rim" aria-hidden="true">${Array.from({ length: 48 }, (_, i) => `<span style="--i:${i}"></span>`).join("")}</div>
@@ -103,6 +99,11 @@ function build() {
       <h3>📖 Todos los drops posibles <small class="muted">(${cat.drops.length}) · el porcentaje es la probabilidad de cada uno</small></h3>
       <ul class="rl-cat-list">${sorted.map((d) => `<li class="rl-cd" data-n="${esc(d.n)}" style="--c:${TIERS[d.r].color}"><span class="rl-ic">${ico(d)}</span><span class="rl-tx"><b>${esc(d.n)}</b><small>${esc(d.d)}</small></span><em>${pc(share(d))}</em></li>`).join("")}</ul>
     </section>
+    </div>
+    <section class="rl-box" id="rlTkView" hidden aria-label="Historial de tickets">
+      <h3>📜 Historial de tickets <small class="muted">· drops y usos de todos, lo más nuevo primero</small></h3>
+      <ul id="rlTkHist" class="rl-list tk-list"></ul>
+    </section>
     <div id="rlOv" class="rl-ov" hidden></div>
   </div>`;
   const $ = (id) => root.querySelector("#" + id);
@@ -113,27 +114,54 @@ function build() {
   $("rlDrX").onclick = () => drawer(null);
   $("rlClear").onclick = () => { S.hist = []; save(LS.hist, []); lists(); say("Historial borrado."); };
   root.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.dr && $("rlOv").hidden) drawer(null); });
+  root.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => {
+    const tk = b.dataset.view === "tk";
+    $("rlMain").hidden = tk; $("rlTkView").hidden = !tk;
+    root.querySelectorAll("[data-view]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    if (tk) refreshDrops();
+  }));
   root.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-rm]"); if (!b) return;
-    const all = tickets(), t = all.find((x) => x.id === b.dataset.rm);
-    if (t) { save(tkKey(), all.filter((x) => x !== t)); say(`${b.dataset.how}: ${t.n}.`); }
-    lists();
+    const b = e.target.closest("[data-rm]"); if (b) act(b.dataset.rm, b.dataset.how);
   });
-  root.addEventListener("change", (e) => {
+  root.addEventListener("change", async (e) => {
     const id = e.target.dataset.tg; if (!id) return;
-    save(tkKey(), tickets().map((t) => t.id === id ? { ...t, target: e.target.value } : t));
-    lists(); root.querySelector(`[data-tg="${CSS.escape(id)}"]`)?.focus();
+    if (APP.user) {
+      const { error } = await db.rpc("drop_target", { tid: id, tg: e.target.value || null });
+      if (error) toast(error.message, true);
+      await refreshDrops();
+    } else { save(tkKey(), localTickets(uid()).map((t) => t.id === id ? { ...t, target: e.target.value } : t)); lists(); }
+    root.querySelector(`[data-tg="${CSS.escape(id)}"]`)?.focus();
   });
-  toggles(); lists(); draw(); refreshTickets(); syncMissions();
+  toggles(); lists(); draw(); refreshTickets(); refreshDrops();
 }
 
-// recarga misiones aceptadas (de ellas depende la caducidad); si falla, nada caduca
-async function syncMissions() {
-  const v = S;
-  if (APP.user) {
-    try { const m = await import("./misiones.js"); await m.loadMissions(); v.mis = m; } catch (e) { console.warn(e); }
+// usar / cumplido piden la nota (cancelar no gasta nada); descartar y quitar no
+async function act(id, how) {
+  const t = tickets().find((x) => x.id === id); if (!t) return;
+  if (how === "retry") return refreshDrops();
+  const drop = () => save(tkKey(), localTickets(uid()).filter((x) => x.id !== id));
+  if (how === "forget") {
+    if (await ask(`¿Quitar «${t.n}»? No está guardado en el servidor: se pierde.`, "Quitar")) { drop(); lists(); }
+    return;
   }
-  if (S === v) lists();
+  const using = how === "use" || how === "done";
+  const note = using ? await askNote(t.n) : "";
+  if (note === null) return;
+  const msg = `${using ? "Ticket usado" : how === "old" ? "Ticket quitado" : "Ticket descartado"}: ${t.n}.`;
+  if (APP.user) {
+    const { error } = using ? await db.rpc("drop_use", { tid: id, txt: note }) : await db.rpc("drop_discard", { tid: id, was_expired: how === "old" });
+    if (error) toast(error.message, true); else say(msg);
+    return refreshDrops();
+  }
+  const status = using ? (isRed(t) ? "aplicado" : "usado") : how === "old" ? "caducado" : "descartado";
+  save(tkKey(), localTickets(uid()).map((x) => x.id === id ? { ...x, status, used: Date.now(), note } : x));
+  say(msg); lists();
+}
+
+// tickets y aceptaciones del servidor al día; si falla, se conserva lo anterior
+async function refreshDrops() {
+  try { await loadDrops(); } catch (e) { console.warn(e); }
+  lists();
 }
 
 const q = (id) => S.root.querySelector("#" + id);
@@ -207,17 +235,23 @@ function fit(g, text, maxW, x, y) { // recorta con … si no cabe
 }
 
 const ago = (ts) => { const m = Math.round((Date.now() - ts) / 6e4); return m < 1 ? "ahora" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; };
+export function repaintTickets() { if (S?.cat) lists(); }
 function lists() {
   if (!q("rlAct")) return;   // aún cargando
   const tk = tickets(); let alive = 0;
   q("rlAct").innerHTML = tk.length ? tk.map((t) => {
     const k = kind(t), red = k.col === "rojo", exp = isExp(t), old = exp && !k.pk, id = esc(t.id);
     if (!old && !red) alive++;
-    const note = old ? "<b>Caducado</b>" : exp ? "<b>Caducado</b>: solo en Pokémon obtenidos antes de ese regente." : UNTIL[k.col];
+    const note = t.pend ? "<b>Pendiente de guardar en el servidor.</b>" : old ? "<b>Caducado</b>" : exp ? "<b>Caducado</b>: solo en Pokémon obtenidos antes de ese regente." : UNTIL[k.col];
     const btn = (how, txt) => `<button type="button" class="btn" data-rm="${id}" data-how="${how}">${txt}</button>`;
-    return `<li class="rl-it rl-tkt ${k.col}${old ? " old" : ""}"><span class="rl-ic">${ico(t)}</span><span class="rl-tx"><b>${esc(t.n)}</b><small class="rl-tag">Ticket ${k.col} · ${COL[k.col]}</small><small>${esc(t.d)}</small>${k.col === "amarillo" ? target(t, exp) : ""}<small>${note}</small></span>
-    <span class="rl-bt">${red || old ? btn("Ticket quitado", "✖ Quitar") : (k.col === "amarillo" && !t.target ? "" : btn("Ticket usado", "✔ Usar")) + btn("Ticket descartado", "✖ Descartar")}</span></li>`;
+    const btns = t.pend ? btn("retry", "↻ Reintentar") + btn("forget", "✖ Quitar") : red ? btn("done", "✔ Cumplido") : old ? btn("old", "✖ Quitar")
+      : (k.col === "amarillo" && !t.target ? "" : btn("use", "✔ Usar")) + btn("discard", "✖ Descartar");
+    return `<li class="rl-it rl-tkt ${k.col}${old ? " old" : ""}"><span class="rl-ic">${ico(t)}</span><span class="rl-tx"><b>${esc(t.n)}</b><small class="rl-tag">Ticket ${k.col} · ${COL[k.col]}</small><small>${esc(t.d)}</small>${k.col === "amarillo" ? target(t, exp || t.pend) : ""}<small>${note}</small></span>
+    <span class="rl-bt">${btns}</span></li>`;
   }).join("") : `<li class="muted rl-empty">Sin tickets. Cada resultado de la ruleta se guarda aquí.</li>`;
+  const all = allDrops();
+  q("rlTkHist").innerHTML = all?.length ? all.map((t) => dropRow(t, APP.user ? playerName(t.uid) : "Tú")).join("")
+    : `<li class="muted rl-empty">${all === undefined ? "Cargando…" : all === null ? "Historial no disponible (¿falta supabase/drop_tickets.sql?)." : "Aún no hay drops."}</li>`;
   q("rlHist").innerHTML = S.hist.length ? S.hist.map((h) => `<li class="rl-it r${h.r | 0}"><span class="rl-ic">${ico(h)}</span><span class="rl-tx"><b>${esc(h.n)}</b><small>${esc(ago(h.ts))}</small></span></li>`).join("")
     : `<li class="muted rl-empty">Aún no has girado.</li>`;
   q("rlClear").disabled = !S.hist.length; q("rlActN").textContent = alive;
@@ -235,13 +269,15 @@ async function spin() {
   tkUi();
   S.tk = data;
   clearHit(); if (S.hi >= 0) { S.hi = -1; draw(); }
-  if (data === 0) await syncMissions();   // última tirada: hay que saber si es la del boss final
-  const seg = S.seg, win = pickW(spinPool(seg, data, S.mis?.missions, S.mis?.completions, uid()), (s) => s.pw), drop = win.d;   // cada drop con su probabilidad
+  if (data === 0) await refreshDrops();   // última tirada: hay que saber si es la del boss final
+  const seg = S.seg, win = pickW(spinPool(seg, data, APP.mis?.missions, APP.mis?.completions, uid()), (s) => s.pw), drop = win.d;   // cada drop con su probabilidad
   const target = win.a0 + (win.a1 - win.a0) * (.15 + rnd() * .7);   // punto del trozo que queda bajo la aguja
   const cur = ((S.rot % TAU) + TAU) % TAU;
   let delta = ((-target - cur) % TAU + TAU) % TAU;
   const quick = reduced(), spins = quick ? 0 : 6 + Math.floor(rnd() * 3), dur = quick ? 500 : 6200 + rnd() * 1800;
   delta += spins * TAU;
+  const tk = { id: tkId(), i: drop.i, img: drop.img, n: drop.n, d: drop.d, r: drop.r, ts: Date.now() };
+  save(key, [tk, ...load(key, []).filter(okR)]);   // antes de animar: recargar a medio giro no pierde la tirada pagada
   const from = S.rot, t0 = performance.now(), ptr = q("rlPtr"), box = q("rlBox");
   box.classList.add("go"); say("Girando…"); let last = segAt(from);
   // desaceleración: la aguja se frena al final como una ruleta real
@@ -254,25 +290,29 @@ async function spin() {
       last = idx; tone({ f: 1500 + rnd() * 200, dur: .035, type: "square", vol: .035 }); noise({ dur: .03, vol: .05, hz: 3500, q: 2 });
       if (!quick) { ptr.classList.remove("kick"); void ptr.offsetWidth; ptr.classList.add("kick"); }
     }
-    if (x < 1) S.raf = requestAnimationFrame(frame); else { box.classList.remove("go"); done(S.cat, drop, seg.indexOf(win), key); }
+    if (x < 1) S.raf = requestAnimationFrame(frame); else { box.classList.remove("go"); done(S.cat, drop, seg.indexOf(win), key, tk); }
   };
   S.raf = requestAnimationFrame(frame);
 }
 const clearHit = () => S.root.querySelectorAll(".rl-cd.hit").forEach((e) => e.classList.remove("hit"));
 function segAt(rot) { const a = (((-rot) % TAU) + TAU) % TAU; const i = S.seg.findIndex((s) => a >= s.a0 && a < s.a1); return i < 0 ? 0 : i; }
 
-function done(cat, drop, idx, key) {
+function done(cat, drop, idx, key, tk) {
   S.spinning = false; tkUi();
   S.rot = ((S.rot % TAU) + TAU) % TAU;
   const r = drop.r;
   S.hist.unshift({ i: drop.i, img: drop.img, n: drop.n, d: drop.d, r, ts: Date.now() }); S.hist.length = Math.min(S.hist.length, 20);
   save(LS.hist, S.hist);
-  const saved = save(key, [{ id: tkId(), i: drop.i, img: drop.img, n: drop.n, d: drop.d, r, ts: Date.now() }, ...load(key, []).filter(okR)]);
+  const saved = load(key, []).some((x) => x.id === tk.id);
   S.hi = idx; draw();   // el trozo ganador se ilumina y el resto se atenúa
   const hit = [...S.root.querySelectorAll(".rl-cd")].find((e) => e.dataset.n === drop.n); if (hit) hit.classList.add("hit");
   lists();
   say(`Resultado: ${drop.n}. ${drop.d}`);
   sfx(r); showCard(cat, drop, saved);
+  if (APP.user && key === tkKey()) flushDrops(tk).then((ok) => {
+    if (!ok) toast(`No se pudo guardar el ticket en el servidor: ${saved ? "queda en este navegador y se reintentará." : "apúntalo."}`, true);
+    return refreshDrops();
+  });
 }
 
 function sfx(r) {
