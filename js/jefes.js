@@ -15,7 +15,7 @@ export async function openBoss(b) {
   if (!b) return;
   await Promise.all([movs(), loadSpecies()]);
   const medal = medalOf(b.k), spins = spinsOf(b.k);
-  $("bossHead").innerHTML = `<img${medal ? ` class="gold"` : ""} src="${esc(b.img)}" alt="" width="72" height="72" onerror="this.style.visibility='hidden'"><div><h3 id="bossTitle">${esc(b.n)}</h3><p class="muted">${esc(b.r)}${medal ? ` · da la Medalla ${medal}` : ""}</p><p>${spins ? `Da ${spins} tirada${spins === 1 ? "" : "s"} de ruleta` : "No da tirada de ruleta"}</p></div>`;
+  $("bossHead").innerHTML = `<img${medal ? ` class="gold"` : ""} src="${esc(b.img)}" alt="" width="72" height="72" onerror="this.style.visibility='hidden'"><div><h3 id="bossTitle">${esc(b.n)}</h3><p class="muted">${esc(b.r)}${medal ? ` · da la Medalla ${medal}` : ""}</p><p class="boss-tk${spins ? "" : " none"}">${spins ? `<span aria-hidden="true">🎟</span> Da ${spins === 1 ? "ticket" : `${spins} tickets`}` : "No da ticket"}</p></div>`;
   const team = S.entries.filter((e) => e.user_id === S.user?.id && e.status === "team").map((e) => ({ e, p: byId.get(e.pokemon_id) })).filter((x) => x.p?.t);
   // ¿Cómo voy?: de tu equipo, quién golpea mejor al Pokémon del jefe y quién menos sufre sus movimientos (por tipos; sin habilidades ni stats)
   const fit = (m, bt) => {

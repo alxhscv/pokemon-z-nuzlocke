@@ -45,6 +45,7 @@ export async function loadPresence() {
   for (const s of ses || []) if (!lastConn.has(s.user_id)) lastConn.set(s.user_id, s);   // la más reciente de cada uno
   clocked = !S.isAdmin && !!presence.get(S.user?.id)?.online;   // la verdad la tiene el servidor
   renderConectados(); renderPayos(); fillHours(); updateClockUI();
+  document.dispatchEvent(new Event("presence-loaded"));   // lo escucha ranking.js (evita ciclo de import)
 }
 
 // fichaje manual: sin fichar no cuentas horas ni sales como conectado

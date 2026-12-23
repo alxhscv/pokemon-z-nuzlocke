@@ -2,6 +2,7 @@ import { $, S, esc, playerIcon, toast } from "./core.js";
 import { computeRanking } from "./ranking-calc.js";
 import { ask } from "./dex.js";
 import { adminDeleteBattle, adminRecordBattle } from "./api.js";
+import { presence, fmtDur } from "./presence.js";
 
 const profOf = (uid) => S.players.find((p) => p.user_id === uid)?.profiles;
 const nameOf = (uid) => profOf(uid)?.display_name || "???";
@@ -16,28 +17,28 @@ export function ago(iso) {
 }
 
 let rkView = "battles";
-const rkTabs = () => `<div class="cas-tabs" role="group" aria-label="Tipo de ranking" style="margin-bottom:var(--sp-3)">${[["battles", "Batallas"], ["money", "Dinero"]].map(([k, l]) => `<button type="button" class="cas-tab${rkView === k ? " active" : ""}" aria-pressed="${rkView === k}" data-rkv="${k}">${l}</button>`).join("")}</div>`;
+const rkTabs = () => `<div class="cas-tabs" role="group" aria-label="Tipo de ranking" style="margin-bottom:var(--sp-3)">${[["battles", "Batallas"], ["hours", "Horas"]].map(([k, l]) => `<button type="button" class="cas-tab${rkView === k ? " active" : ""}" aria-pressed="${rkView === k}" data-rkv="${k}">${l}</button>`).join("")}</div>`;
 
-function moneyHtml() {
-  const cc = S.casinoCoins || new Map();
-  const rows = S.players.map((p) => ({ id: p.user_id, name: p.profiles?.display_name || "???", c: cc.get(p.user_id) || 0 }))
-    .sort((a, b) => b.c - a.c || a.name.localeCompare(b.name, "es"));
-  const fmt = (n) => n.toLocaleString("es-ES");
-  const note = `<p class="muted">Monedas ficticias del Casino. Se actualizan cuando cada jugador abre el Casino.</p>`;
-  if (!rows.length || !rows[0].c) return `<div class="empty-state"><span>Aún nadie ha jugado en el Casino. ¡Anímate a abrir la primera partida!</span></div>${note}`;
-  const podium = `<ol class="podium" aria-label="Podio">${[1, 0, 2].filter((i) => rows[i]?.c > 0).map((i) => `<li class="pod p${i + 1}">${playerIcon(profOf(rows[i].id))}<b>${esc(rows[i].name)}</b><span>${fmt(rows[i].c)}</span><div class="step"><span class="sr-only">Puesto </span>${i + 1}</div></li>`).join("")}</ol>`;
+function hoursHtml() {
+  const rows = S.players.map((p) => ({ id: p.user_id, name: p.profiles?.display_name || "???", s: presence.get(p.user_id)?.total_seconds || 0 }))
+    .sort((a, b) => b.s - a.s || a.name.localeCompare(b.name, "es"));
+  if (!rows.length) return `<div class="empty-state"><span>Aún no hay jugadores.</span></div>`;
+  const podium = rows[0].s ? `<ol class="podium" aria-label="Podio">${[1, 0, 2].filter((i) => rows[i]?.s > 0).map((i) => `<li class="pod p${i + 1}">${playerIcon(profOf(rows[i].id))}<b>${esc(rows[i].name)}</b><span>${fmtDur(rows[i].s)}</span><div class="step"><span class="sr-only">Puesto </span>${i + 1}</div></li>`).join("")}</ol>` : "";
   return `${podium}<div class="table-wrap"><table class="rank-table">
-    <caption class="sr-only">Ranking de monedas del Casino</caption>
-    <thead><tr><th scope="col">Puesto</th><th scope="col">Jugador</th><th scope="col" class="num">Monedas</th></tr></thead>
+    <caption class="sr-only">Ranking de horas totales jugadas</caption>
+    <thead><tr><th scope="col">Puesto</th><th scope="col">Jugador</th><th scope="col" class="num">Horas jugadas</th></tr></thead>
     <tbody>${rows.map((r, i) => `<tr${r.id === S.user.id ? ' class="me"' : ""}><td class="pos p${i + 1}">${i + 1}</td>
-      <th scope="row" class="who">${playerIcon(profOf(r.id))}<span>${esc(r.name)}</span></th><td class="num">${fmt(r.c)}</td></tr>`).join("")}</tbody></table></div>${note}`;
+      <th scope="row" class="who">${playerIcon(profOf(r.id))}<span>${esc(r.name)}</span></th><td class="num">${fmtDur(r.s)}</td></tr>`).join("")}</tbody></table></div><p class="muted">Tiempo total fichado.</p>`;
 }
+
+// solo la vista Horas y solo si se ve: la de Batallas tiene un formulario a medio escribir
+document.addEventListener("presence-loaded", () => { if (rkView === "hours" && $("rankingBody")?.offsetParent) renderRanking(); });
 
 export function renderRanking() {
   const box = $("rankingBody");
   if (!box || !S.user) return;
-  if (rkView === "money") {
-    box.innerHTML = rkTabs() + moneyHtml();
+  if (rkView === "hours") {
+    box.innerHTML = rkTabs() + hoursHtml();
     box.querySelectorAll("[data-rkv]").forEach((b) => (b.onclick = () => { rkView = b.dataset.rkv; renderRanking(); }));
     return;
   }
