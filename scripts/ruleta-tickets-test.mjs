@@ -57,7 +57,7 @@ const [{ drops }, { drops: wipes }] = JSON.parse(readFileSync(new URL("../data/r
 // pesos por rareza sin cambios al añadir drops, y nombres únicos entre las dos ruletas
 for (const [r, total] of [[3, 7.7], [4, 1.9]]) assert.ok(Math.abs(drops.filter((d) => d.r === r).reduce((s, d) => s + d.w, 0) - total) < 0.01, `rareza ${r}`);
 assert.equal(new Set([...drops, ...wipes].map((d) => d.n)).size, drops.length + wipes.length);
-for (const d of wipes) assert.ok(d.w === 1 && d.t === "rojo" && (!d.pide || specError(d) === null), d.n);
+for (const d of wipes) assert.ok(d.w > 0 && d.t === "rojo" && (!d.pide || specError(d) === null), d.n);
 for (const d of drops) assert.ok(["azul", "amarillo", "rojo"].includes(d.t) && d.exp === undefined, d.n);
 assert.equal(drops.filter((d) => d.pk).length, 8);
 assert.ok(drops.every((d) => !d.pk || d.t === "amarillo"));
@@ -94,8 +94,10 @@ assert.doesNotMatch(dt, /create policy[^;]*for (insert|update|delete|all)\b|gran
 for (const fn of ["drop_save", "drop_use", "drop_discard", "drop_target"]) assert.match(dt, new RegExp(`revoke all on function public\\.${fn}\\(`), fn);
 // wipeada.sql: cada giro gasta un ticket ganado al borrar la caja; la copia no se puede leer y no hay escritura directa
 const wd = sql("../supabase/wipeada.sql");
-// el servidor sortea los 7 nombres del catálogo, a partes iguales, y ya no toca el saldo de tiradas
-assert.ok(wd.includes(`array[${wipes.map((d) => `'${d.n}'`).join(", ")}])[1 + floor(random() * ${wipes.length})::int]`));
+// el servidor sortea con los mismos nombres y pesos que el catálogo
+const cuts = [...wd.matchAll(/when roll < (\d+) then '([^']+)'/g)].map((m) => [m[2], +m[1]]);
+cuts.push([/else '([^']+)' end;/.exec(wd)[1], +/roll := random\(\) \* (\d+);/.exec(wd)[1]]);
+assert.deepEqual(Object.fromEntries(cuts.map(([n, top], i) => [n, top - (cuts[i - 1]?.[1] ?? 0)])), Object.fromEntries(wipes.map((d) => [d.n, d.w])));
 assert.equal(wipes.length, 7);
 assert.match(dt, /where user_id = me and not wipe\)/);
 const rlt = (s) => /create or replace function public\.rl_tickets[\s\S]*?\$\$;/.exec(s.replace(/\r/g, ""))[0];
@@ -104,7 +106,7 @@ assert.match(wd, /enable row level security/);
 assert.match(wd, /grant select \(id, user_id, run_id, created_at\) on public\.wipes/);
 assert.doesNotMatch(wd, /create policy[^;]*for (insert|update|delete|all)\b|grant (insert|update|delete|all)\b/i);
 assert.doesNotMatch(wd, /interval '30 minutes'/);
-assert.match(wd, /if copia is null then raise exception/);
+assert.match(wd, /where id = pend;/);
 assert.match(wd, /delete from entries where run_id = r and user_id = me returning/, "solo borra lo mío");
 for (const fn of ["wipeada", "wipe_spin"]) assert.match(wd, new RegExp(`revoke all on function public\\.${fn}\\(`), fn);
 const w = (day) => ({ user_id: "u", created_at: `2026-02-0${day}T00:00:00Z` }), spun = (day) => ({ wipe: true, uid: "u", ts: Date.parse(w(day).created_at) });

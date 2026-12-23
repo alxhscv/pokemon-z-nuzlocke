@@ -475,13 +475,11 @@ dialog menu{display:flex;gap:10px;justify-content:flex-end;padding:0;margin:22px
 @keyframes confetti-fall{to{transform:translateY(60vh) rotate(540deg);opacity:0}}
 @keyframes sheet-in{from{transform:translateY(100%)}}
 
-/* botón y pantalla WIPEADA */
+/* botón WIPEADA */
 .wipe-card{grid-column:1/-1;text-align:center}
-#wipeadaBtn{width:100%;justify-content:center;min-height:72px;font-size:clamp(1.6rem,6vw,2.6rem);font-weight:900;letter-spacing:.08em}
-.wipeada-splash{text-align:center;padding:32px 24px;width:min(94vw,640px)}
-.wipeada-splash span{display:block;font-size:4rem;line-height:1}
-.wipeada-splash b{display:block;font-size:clamp(2.6rem,13vw,6rem);font-weight:900;color:var(--danger);animation:medal-pop .6s var(--ease) 2}
-@media (prefers-reduced-motion:reduce){.wipeada-splash b{animation:none}}
+.wipe-bar{text-align:center;margin:12px auto;width:min(94vw,420px)}
+#wipeadaBtn{width:100%;justify-content:center;min-height:56px;font-size:1.8rem;font-weight:900;letter-spacing:.08em}
+.wipe-bar p:empty{display:none}
 
 /* confeti dorado (medalla) */
 .confetti{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:60;overflow:hidden}

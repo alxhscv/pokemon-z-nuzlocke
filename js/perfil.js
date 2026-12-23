@@ -7,6 +7,8 @@ import { fillHours } from "./presence.js";
 import { applyThemeIcon } from "./shell.js";
 import { ask } from "./dex.js";
 import { wipedText } from "./tickets.js";
+import { selectTab } from "./shell.js";
+import { showWipe } from "./ruleta-locke.js";
 import "./destino.js"; // botón del destino (se inicializa una sola vez)
 
 // ===================== banners =====================
@@ -127,25 +129,23 @@ let wiping = false;
 export function renderWipe() {
   const btn = $("wipeadaBtn");
   if (!btn) return;
-  const mine = S.entries.filter((e) => e.user_id === S.user.id).length;
+  const player = S.players.some((p) => p.user_id === S.user.id), mine = S.entries.some((e) => e.user_id === S.user.id);
+  $("wipeBar").classList.toggle("hidden", !player);
   $("wipeCount").textContent = S.wipes ? wipedText(S.user.id) : "";
   $("wipeNote").textContent = S.wipes === null ? "No disponible todavía (¿falta supabase/wipeada.sql?)."
-    : S.wipes && !mine ? "No tienes Pokémon que borrar." : "";
+    : S.wipes && !mine ? "No tienes Pokémon que perder." : "";
   btn.disabled = wiping || !S.wipes || !mine;
 }
+// da el ticket y lleva a la ruleta de Wipeo; los Pokémon se borran al girarla
 export async function wipeada() {
   if (wiping) return;
-  if (!(await ask("¿WIPEADA? Se borrarán TODOS tus Pokémon capturados (equipo, caja y cementerio). Los de los demás no se tocan. A cambio recibes 1 ticket de Wipeo.", "Sí, continuar"))) return;
-  if (!(await ask("Última oportunidad: tus Pokémon se borrarán ahora y no se puede deshacer desde la app. ¿Seguro?", "Borrar mis Pokémon"))) return;
   wiping = true; renderWipe();
-  const { error } = await db.rpc("wipeada");
-  wiping = false;
-  if (error) { renderWipe(); return toast(error.message, true); }
-  const d = document.createElement("dialog");
-  d.className = "wipeada-splash";
-  d.innerHTML = `<form method="dialog"><span aria-hidden="true">💀</span><b role="status">WIPEADA</b><p>Has ganado 1 ticket de Wipeo (Ruleta → 💀 Wipeo).</p><button class="btn primary">Entendido</button></form>`;
-  d.onclose = () => d.remove();
-  document.body.appendChild(d);
-  d.showModal();
-  await reload();
+  try {
+    if (!(await ask("¿WIPEADA? Irás a la ruleta de Wipeo. Al girarla se borran TODOS tus Pokémon.", "Ir a la ruleta"))) return;
+    const { error } = await db.rpc("wipeada");
+    if (error) return toast(error.message, true);
+    await reload();
+    selectTab("ruleta");
+    showWipe();
+  } finally { wiping = false; renderWipe(); }
 }
