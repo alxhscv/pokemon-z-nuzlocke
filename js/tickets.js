@@ -1,6 +1,6 @@
 // Tickets de ruleta (tabla drop_tickets, supabase/drop_tickets.sql): carga, subida de lo pendiente y pintado de historial y perfil.
 import { S, db, esc } from "./core.js";
-import { expired } from "./ruleta-locke-rules.js";
+import { expired, expiresAt } from "./ruleta-locke-rules.js";
 
 export const COL = { azul: "Para ti", amarillo: "Contra un rival", rojo: "Castigo" };
 export const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
@@ -16,7 +16,14 @@ export const loadCat = () => catP ||= fetch(new URL("../data/ruleta-locke.json?v
   .then((j) => { j.cats[0].drops.forEach((d) => byDrop.set(d.n, d)); return j.cats[0]; }).catch((e) => { catP = null; throw e; });
 // color, caducidad y «pk» salen del catálogo (por nombre), no de lo guardado
 export const kind = (t) => { const d = byDrop.get(t.n); return { col: COL[d?.t] ? d.t : "azul", pk: d?.pk }; };
-export const isExp = (t, owner) => expired(t, kind(t).col, S.mis?.missions, S.mis?.completions, owner);
+// todos los tickets del dueño (con los míos sin subir); sin historial del servidor, null
+const ownedBy = (uid) => {
+  if (!S.drops) return null;
+  const mine = S.drops.filter((t) => t.uid === uid);
+  return uid === S.user?.id ? [...mine, ...localTickets(uid).filter((t) => !mine.some((x) => x.cid === String(t.id)))] : mine;
+};
+export const expiry = (t, owner) => expiresAt(t, S.mis?.missions, S.mis?.completions, owner, ownedBy(owner));
+export const isExp = (t, owner) => expired(t, kind(t).col, S.mis?.missions, S.mis?.completions, owner, ownedBy(owner));
 
 // tickets que aún no están en el servidor (en la demo, sin sesión, son todos)
 export const localKey = (uid) => "rlTickets:" + uid;
@@ -49,14 +56,14 @@ export async function loadDrops() {
   const [d, m, c] = await Promise.all([
     db.from("drop_tickets").select().order("obtained_at", { ascending: false }).limit(1000),
     db.from("missions").select("id,title"),
-    db.from("mission_completions").select("mission_id,user_id,status,decided_at"),
+    db.from("mission_completions").select("mission_id,user_id,status,decided_at,ticket"),
   ]);
   if (S.user?.id !== u) return;
   if (!m.error && !c.error) S.mis = { missions: m.data, completions: c.data };
   if (d.error) { S.drops ??= null; return; }
   S.drops = d.data.map((x) => {
     const cat = byDrop.get(x.drop_name);
-    return { id: x.id, uid: x.user_id, n: x.drop_name, i: cat?.i || "🎫", img: cat?.img, d: cat?.d || "", ts: Date.parse(x.obtained_at), status: x.status, used: x.used_at && Date.parse(x.used_at), target: x.target, note: x.note };
+    return { id: x.id, cid: x.client_id, uid: x.user_id, n: x.drop_name, i: cat?.i || "🎫", img: cat?.img, d: cat?.d || "", ts: Date.parse(x.obtained_at), status: x.status, used: x.used_at && Date.parse(x.used_at), target: x.target, note: x.note };
   });
 }
 

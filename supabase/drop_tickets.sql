@@ -63,17 +63,13 @@ end $$;
 revoke all on function public.drop_discard(uuid, boolean) from public, anon;
 grant execute on function public.drop_discard(uuid, boolean) to authenticated;
 
--- objetivo de un ticket amarillo. Si ya caducó (el objetivo venció a 2 regentes) no se puede cambiar para revivirlo
+-- objetivo de un ticket amarillo. La caducidad (según el jefe que dio el ticket) la aplica solo el cliente
 create or replace function public.drop_target(tid uuid, tg uuid default null)
 returns void language plpgsql security definer set search_path = public as $$
 declare me uuid := (select auth.uid()); t drop_tickets;
 begin
   select * into t from drop_tickets where id = tid and user_id = me and status = 'activo' for update;
   if not found then raise exception 'ese ticket ya no está activo'; end if;
-  if t.target is not null and (select count(*) from mission_completions c join missions m on m.id = c.mission_id
-       where c.user_id = t.target and c.status = 'approved' and m.title ~ 'Regente [0-9]' and c.decided_at > t.obtained_at) >= 2 then
-    raise exception 'ticket caducado: ya no se puede cambiar el objetivo';
-  end if;
   if tg is not null and (tg = me or not exists (select 1 from players where user_id = tg)) then raise exception 'objetivo no válido'; end if;
   update drop_tickets set target = tg where id = tid;
 end $$;

@@ -1,22 +1,56 @@
 // Caducidad, sorteo y campos de los tickets de la Ruleta Locke. Uso: node scripts/ruleta-tickets-test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { expired, spinPool, spinsOf } from "../js/ruleta-locke-rules.js";
+import { REGENTES, expired, expiresAt, spinPool, spinsOf } from "../js/ruleta-locke-rules.js";
 
-const missions = [{ id: "r1", title: "Derrota a Canola · Regente 1" }, { id: "r2", title: "Derrota a Hisopo · Regente 2" }, { id: "b", title: "Derrota a Merlot · Capitán" }, { id: "f", title: "Derrota a Alca · Entrenadora (combate final)" }];
-const t = { ts: Date.parse("2026-01-02T00:00:00Z"), target: "v" };
-const c = (mission_id, user_id = "u", over) => ({ mission_id, user_id, status: "approved", decided_at: "2026-01-03T00:00:00+00:00", ...over });
-const x = (col, list, tk = t) => expired(tk, col, missions, list, "u");
+const jefes = JSON.parse(readFileSync(new URL("../data/jefes.json", import.meta.url))).map((b) => b.k);
+const regs = REGENTES.map((n, i) => `Derrota a ${n} · Regente ${i + 1}`);
+const OTHER = "Derrota a Loto · Papa (combate 1)";
+const missions = [...new Set([...jefes, ...regs, OTHER])].map((title) => ({ id: title, title }));
+const c = (title, user_id = "u", day = 1, over) => ({ mission_id: title, user_id, status: "approved", ticket: true, decided_at: `2026-01-${String(day).padStart(2, "0")}T00:00:00+00:00`, ...over });
+const t = { id: "t", ts: Date.parse("2026-01-20T00:00:00Z"), target: "v" };
+const at = (list, mine = [t]) => expiresAt(t, missions, list, "u", mine);
+const x = (col, list, tk = t) => expired(tk, col, missions, list, "u", [tk]);
 
-assert.equal(x("azul", [c("r1")]), false, "el regente inmediatamente próximo no caduca");
-assert.equal(x("azul", [c("r1"), c("r2")]), true);
-assert.equal(x("azul", [c("r1"), c("b")]), false);
-assert.equal(x("azul", [c("r1"), c("r2", "u", { decided_at: "2026-01-01T00:00:00Z" })]), false, "aceptada antes del ticket");
-assert.equal(x("azul", [c("r1"), c("r2", "u", { status: "pending", decided_at: null })]), false);
-assert.equal(x("amarillo", [c("r1", "v"), c("r2", "v")]), true);
-assert.equal(x("amarillo", [c("r1"), c("r2")]), false, "cuenta el objetivo, no yo");
-assert.equal(x("amarillo", [c("r1", "v"), c("r2", "v")], { ts: t.ts }), false, "sin objetivo no caduca");
-assert.equal(x("rojo", [c("r1"), c("r2")]), false);
+// cada fila de la tabla: jefe que da el ticket → regente que lo caduca
+const TABLE = [
+  [["Canola · Regente 1"], "F3"],
+  [["Hisopo · Regente 2", "Merlot · Capitán"], "Zafra"],
+  [["F3 · Regente 3", "Lanto · Monsieur (combate 1)"], "Loto"],
+  [["Zafra · Regente 4"], "Belladona"],
+  [["Loto · Regente 5", "Genos · Alquimista Azoth"], "Hibis"],
+  [["Belladona · Regente 6", "Áster Zephir · Rey"], "Anturia"],
+  [["Hibis · Regente 7", "Crisanto · Capitán (combate 5)"], "Rupico"],
+  [["Anturia · Regente 8", "AZ · Hombre Errante"], "Cendera"],
+  [["Rupico · Regente 9"], "Siempreviva"],
+  [["Cendera · Regente 10", "Primula y Tornasola · Antiguas Reinas"], "Arrayan"],
+  [["Siempreviva · Regente 11", "Arrayan · Regente 12", "Canola · Regente 1 (revancha)"], null],
+];
+for (const [bosses, until] of TABLE) for (const boss of bosses) {
+  const title = `Derrota a ${boss}`, n = at([c(title)]);
+  assert.ok(missions.some((m) => m.title === title), title);
+  assert.equal(REGENTES[n - 1] ?? null, until, boss);
+  if (!until) { assert.equal(x("azul", [c(title), c(regs[11])]), false, boss); continue; }
+  assert.equal(x("azul", [c(title), c(regs[n - 2])]), false, boss);
+  assert.equal(x("azul", [c(title), c(regs[n - 1])]), true, boss);
+}
+// otros jefes: el regente más alto que tenía al aceptarse esa misión
+assert.equal(at([c(regs[3], "u", 1, { ticket: false }), c(OTHER, "u", 2), c(regs[6], "u", 3, { ticket: false })]), 6);
+// reparto de tiradas: de la más antigua a la más nueva, repetidas según spinsOf
+const two = [c(regs[4], "u", 3), c(OTHER, "u", 2)], early = (id, ts) => ({ id, ts });
+assert.equal(at(two, [t, early("a", 1)]), 2);
+assert.equal(at(two, [t, early("a", 1), early("b", 2)]), 7);
+assert.equal(at(two, null), 7, "sin historial: regente más alto al conseguirlo");
+assert.equal(at([c(regs[4], "u", 25)], null), 2, "los posteriores al ticket no cuentan");
+
+const canola = c(regs[0]), f3 = (who) => c(regs[2], who, 2, { ticket: false });
+assert.equal(x("azul", [canola, f3("u")]), true);
+assert.equal(x("azul", [canola, c(regs[2], "u", 2, { status: "pending", decided_at: null })]), false);
+assert.equal(x("azul", [canola, c(`${regs[2]} (revancha)`, "u", 2, { ticket: false })]), false);
+assert.equal(x("amarillo", [canola, f3("v")]), true);
+assert.equal(x("amarillo", [canola, f3("u")]), false, "cuenta el objetivo, no yo");
+assert.equal(x("amarillo", [canola, f3("v")], { id: "t", ts: t.ts }), false, "sin objetivo no caduca");
+assert.equal(x("rojo", [canola, f3("u")]), false);
 assert.equal(expired(t, "azul", undefined, undefined, "u"), false, "sin datos no caduca");
 
 const { drops } = JSON.parse(readFileSync(new URL("../data/ruleta-locke.json", import.meta.url))).cats[0];
@@ -24,10 +58,11 @@ for (const d of drops) assert.ok(["azul", "amarillo", "rojo"].includes(d.t) && d
 assert.equal(drops.filter((d) => d.pk).length, 8);
 assert.ok(drops.every((d) => !d.pk || d.t === "amarillo"));
 
+const FINAL = "Derrota a Alca · Entrenadora (combate final)";
 const segs = drops.map((d) => ({ d })), reds = (left, list) => spinPool(segs, left, missions, list, "u").some((s) => s.d.t === "rojo");
-assert.equal(reds(0, [c("f")]), false, "última tirada con Alca final: sin rojos");
-assert.equal(reds(1, [c("f")]), true, "quedan tiradas anteriores");
-assert.equal(reds(0, [c("b"), c("f", "v")]), true);
+assert.equal(reds(0, [c(FINAL)]), false, "última tirada con Alca final: sin rojos");
+assert.equal(reds(1, [c(FINAL)]), true, "quedan tiradas anteriores");
+assert.equal(reds(0, [c(regs[0]), c(FINAL, "v")]), true);
 // spinsOf (cliente) y rl_spins (SQL) dan lo mismo para todos los títulos
 const sql = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const body = /function public\.rl_spins[\s\S]*?\$\$([\s\S]*?)\$\$/.exec(sql("../supabase/boss_spins.sql"))[1];
@@ -38,10 +73,9 @@ const listed = [...inList.matchAll(/'([^']+)'/g)].map((m) => m[1]);
 const rlSpins = (title) => exact.get(title) ?? (new RegExp(re).test(title) ? +reN : listed.includes(title) ? +inN : 0);
 const titles = [...JSON.parse(sql("../data/jefes.json")).map((b) => b.k), ...exact.keys(), ...listed];
 for (const title of titles) assert.equal(spinsOf(title), rlSpins(title), title);
-// drop_tickets.sql: RLS, solo lectura directa y mismo criterio de «Regente» y estados que el cliente
+// drop_tickets.sql: RLS y solo lectura directa
 const dt = sql("../supabase/drop_tickets.sql");
 assert.match(dt, /enable row level security/);
 assert.doesNotMatch(dt, /create policy[^;]*for (insert|update|delete|all)\b|grant (insert|update|delete|all)\b/i);
-assert.match(dt, /title ~ 'Regente \[0-9\]'/);
 for (const fn of ["drop_save", "drop_use", "drop_discard", "drop_target"]) assert.match(dt, new RegExp(`revoke all on function public\\.${fn}\\(`), fn);
 console.log("tickets OK");

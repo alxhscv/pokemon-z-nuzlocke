@@ -4,10 +4,45 @@ const approvedAfter = (missions, completions, uid, re, ts) => {
   return completions.filter((c) => c.user_id === uid && c.status === "approved" && ids.has(c.mission_id) && Date.parse(c.decided_at) > ts).length;
 };
 
-// azul: caduca con 2 regentes propios aceptados tras el ticket; amarillo: con 2 del objetivo. Sin objetivo o sin datos, no caduca.
-export function expired(ticket, col, missions = [], completions = [], uid) {
-  const who = col === "azul" ? uid : col === "amarillo" ? ticket.target : null;
-  return !!who && approvedAfter(missions, completions, who, /Regente \d/, ticket.ts) >= 2;
+// La caducidad depende del jefe que dio el ticket: si es de nivel N (nº de regente), caduca al vencer al regente N+2.
+export const REGENTES = ["Canola", "Hisopo", "F3", "Zafra", "Loto", "Belladona", "Hibis", "Anturia", "Rupico", "Cendera", "Siempreviva", "Arrayan"];
+const LEVEL = {
+  "Derrota a Merlot · Capitán": 2,
+  "Derrota a Lanto · Monsieur (combate 1)": 3,
+  "Derrota a Genos · Alquimista Azoth": 5,
+  "Derrota a Áster Zephir · Rey": 6,
+  "Derrota a Crisanto · Capitán (combate 5)": 7,
+  "Derrota a AZ · Hombre Errante": 8,
+  "Derrota a Primula y Tornasola · Antiguas Reinas": 10,
+};
+const regNum = (title) => +(/ · Regente (\d+)$/.exec(title)?.[1] || 0);   // las revanchas no cuentan
+// regente más alto que `who` tenía aceptado en el momento `until`
+export function beaten(missions, completions, who, until = Infinity) {
+  const num = new Map(missions.map((m) => [m.id, regNum(m.title)]));
+  return Math.max(0, ...completions.filter((c) => c.user_id === who && c.status === "approved" && Date.parse(c.decided_at) <= until).map((c) => num.get(c.mission_id) || 0));
+}
+
+// nº del regente que caduca el ticket (más de 12 = no caduca; null = faltan datos). `mine`: todos los tickets del dueño.
+// Las tiradas se gastan de la más antigua a la más nueva: al ticket k-ésimo le toca la k-ésima tirada aceptada.
+// shortcut: una tirada pagada sin ticket guardado desplaza el reparto; si importa, guardar la misión en drop_tickets.
+export function expiresAt(ticket, missions, completions, owner, mine) {
+  if (!missions || !completions) return null;
+  const title = new Map(missions.map((m) => [m.id, m.title]));
+  const spins = completions.filter((c) => c.user_id === owner && c.status === "approved" && c.ticket !== false)
+    .sort((a, b) => Date.parse(a.decided_at) - Date.parse(b.decided_at))
+    .flatMap((c) => Array(spinsOf(title.get(c.mission_id) || "")).fill(c));
+  const c = mine && spins[[...mine].sort((a, b) => a.ts - b.ts).findIndex((t) => t.id === ticket.id)];
+  const name = c && title.get(c.mission_id);
+  if (name?.endsWith("(revancha)")) return Infinity;
+  const level = (name && (regNum(name) || LEVEL[name])) || beaten(missions, completions, owner, c ? Date.parse(c.decided_at) : ticket.ts);
+  return level + 2;
+}
+
+// azul mira al dueño; amarillo, a su objetivo (sin objetivo no caduca); rojo nunca
+export function expired(ticket, col, missions, completions, owner, mine) {
+  const who = col === "azul" ? owner : col === "amarillo" ? ticket.target : null;
+  const n = who && expiresAt(ticket, missions, completions, owner, mine);
+  return !!n && n <= REGENTES.length && beaten(missions, completions, who) >= n;
 }
 
 // la tirada del boss final (la última que queda, si Alca final ya está aceptada) no puede dar tickets rojos

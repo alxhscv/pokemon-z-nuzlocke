@@ -3,8 +3,8 @@
 import { esc, db, S as APP, toast } from "./core.js";
 import { tone, noise, bell, shinyFanfare, isMuted, setMuted } from "./casino-audio.js";
 import { TIERS } from "./casino-gacha-logic.js";
-import { TICKET, spinPool } from "./ruleta-locke-rules.js";
-import { COL, askNote, dropRow, flushDrops, ico, imgUrl, isExp as expiredFor, kind, load, loadCat, loadDrops, localKey, localTickets, okR, playerName, save } from "./tickets.js";
+import { REGENTES, TICKET, beaten, spinPool } from "./ruleta-locke-rules.js";
+import { COL, askNote, dropRow, expiry, flushDrops, ico, imgUrl, isExp as expiredFor, kind, load, loadCat, loadDrops, localKey, localTickets, okR, playerName, save } from "./tickets.js";
 import { ask } from "./dex.js";
 
 const LS = { hist: "rlHist" };
@@ -45,10 +45,21 @@ function tickets() {
 }
 // historial de todos (en la demo, lo local)
 const allDrops = () => APP.user ? APP.drops : localTickets("demo").map((t) => ({ ...t, uid: "demo", status: t.status || (isRed(t) ? "aplicado" : "activo") }));
-const UNTIL = { azul: "Caduca cuando venzas al 2.º regente desde que lo conseguiste.", amarillo: "Caduca cuando tu objetivo venza a su 2.º regente desde que lo conseguiste.", rojo: "Aplicado automáticamente." };
 // selector de objetivo de los tickets amarillos
 const isExp = (t) => expiredFor(t, uid());
-const target = (t, locked) => `<select${locked ? " disabled" : ""} data-tg="${esc(t.id)}" aria-label="Objetivo de ${esc(t.n)}"><option value="">Elige objetivo…</option>${APP.players.filter((p) => p.user_id !== uid()).map((p) => `<option value="${esc(p.user_id)}"${p.user_id === t.target ? " selected" : ""}>${esc(p.profiles?.display_name || "Jugador")}</option>`).join("")}</select>`;
+// n = nº del regente que lo caduca (expiry)
+function until(col, n) {
+  if (col === "rojo") return "Aplicado automáticamente.";
+  if (!n) return "";   // misiones sin cargar
+  if (n > REGENTES.length) return "No caduca.";
+  return `Caduca cuando ${col === "azul" ? "venzas" : "tu objetivo venza"} a ${REGENTES[n - 1]}.`;
+}
+// quien ya venció al regente que lo caduca no se puede elegir (salvo «pk», que sigue valiendo caducado)
+function option(t, p) {
+  const n = expiry(t, uid()), past = !kind(t).pk && !!n && n <= REGENTES.length && beaten(APP.mis.missions, APP.mis.completions, p.user_id) >= n;
+  return `<option value="${esc(p.user_id)}"${p.user_id === t.target ? " selected" : ""}${past ? " disabled" : ""}>${esc(p.profiles?.display_name || "Jugador")}${past ? ` (ya pasó ${REGENTES[n - 1]})` : ""}</option>`;
+}
+const target = (t, locked) => `<select${locked ? " disabled" : ""} data-tg="${esc(t.id)}" aria-label="Objetivo de ${esc(t.n)}"><option value="">Elige objetivo…</option>${APP.players.filter((p) => p.user_id !== uid()).map((p) => option(t, p)).join("")}</select>`;
 
 // demo = { missions, completions } de mentira (preview/ruleta-demo.html); en la app se cargan las de la pestaña Misiones
 export async function mountRuletaLocke(root, demo) {
@@ -242,7 +253,7 @@ function lists() {
   q("rlAct").innerHTML = tk.length ? tk.map((t) => {
     const k = kind(t), red = k.col === "rojo", exp = isExp(t), old = exp && !k.pk, id = esc(t.id);
     if (!old && !red) alive++;
-    const note = t.pend ? "<b>Pendiente de guardar en el servidor.</b>" : old ? "<b>Caducado</b>" : exp ? "<b>Caducado</b>: solo en Pokémon obtenidos antes de ese regente." : UNTIL[k.col];
+    const note = t.pend ? "<b>Pendiente de guardar en el servidor.</b>" : old ? "<b>Caducado</b>" : exp ? `<b>Caducado</b>: solo en Pokémon obtenidos antes de que ${k.col === "azul" ? "vencieras" : "tu objetivo venciera"} a ${REGENTES[expiry(t, uid()) - 1]}.` : until(k.col, expiry(t, uid()));
     const btn = (how, txt) => `<button type="button" class="btn" data-rm="${id}" data-how="${how}">${txt}</button>`;
     const btns = t.pend ? btn("retry", "↻ Reintentar") + btn("forget", "✖ Quitar") : red ? btn("done", "✔ Cumplido") : old ? btn("old", "✖ Quitar")
       : (k.col === "amarillo" && !t.target ? "" : btn("use", "✔ Usar")) + btn("discard", "✖ Descartar");
@@ -308,7 +319,7 @@ function done(cat, drop, idx, key, tk) {
   const hit = [...S.root.querySelectorAll(".rl-cd")].find((e) => e.dataset.n === drop.n); if (hit) hit.classList.add("hit");
   lists();
   say(`Resultado: ${drop.n}. ${drop.d}`);
-  sfx(r); showCard(cat, drop, saved);
+  sfx(r); showCard(cat, drop, saved, tk);
   if (APP.user && key === tkKey()) flushDrops(tk).then((ok) => {
     if (!ok) toast(`No se pudo guardar el ticket en el servidor: ${saved ? "queda en este navegador y se reintentará." : "apúntalo."}`, true);
     return refreshDrops();
@@ -323,7 +334,7 @@ function sfx(r) {
   if (r >= 3) noise({ dur: .6, hz: 6000, vol: .04, q: 3 });
 }
 
-function showCard(cat, drop, saved) {
+function showCard(cat, drop, saved, tk) {
   const ov = q("rlOv"), tier = TIERS[drop.r], col = tier.color, rm = reduced();
   const k = kind(drop);
   ov.hidden = false;
@@ -335,7 +346,7 @@ function showCard(cat, drop, saved) {
     <h3 id="rlCT">${esc(drop.n)}</h3>
     <span class="rl-tier" style="--c:${col}">${pc(share(drop))}</span>
     <p>${esc(drop.d)}</p>
-    <p class="rl-saved rl-tkt ${k.col}">${saved ? `🎫 Guardado en Mis tickets: <b>ticket ${k.col} · ${COL[k.col]}</b>. ${UNTIL[k.col]}` : "No se pudo guardar el ticket en este navegador: apúntalo."}</p>
+    <p class="rl-saved rl-tkt ${k.col}">${saved ? `🎫 Guardado en Mis tickets: <b>ticket ${k.col} · ${COL[k.col]}</b>. ${until(k.col, expiry(tk, uid()))}` : "No se pudo guardar el ticket en este navegador: apúntalo."}</p>
     <div class="rl-acts"><button type="button" class="btn primary" id="rlOk">Cerrar</button></div>
   </div>`;
   const close = () => { ov.hidden = true; ov.innerHTML = ""; document.removeEventListener("keydown", key); cancelAnimationFrame(S.cf); q("rlSpin").focus(); };
