@@ -1,12 +1,13 @@
 // Pestaña «Ruleta Locke»: una sola ruleta (Randomlocke) donde cada drop tiene su trozo (todos iguales y mezclados, para poder leerlos); la probabilidad la decide el peso, no el tamaño.
-// Reglas activas y últimas tiradas van en un cajón aparte. Girar gasta 1 ticket (Supabase: rl_tickets / rl_spend).
+// Cada resultado se guarda como ticket (azul, amarillo o rojo); «Mis tickets» y últimas tiradas van en un cajón aparte. Girar gasta 1 ticket (Supabase: rl_tickets / rl_spend).
 import { esc, db, S as APP, toast } from "./core.js";
 import { tone, noise, bell, shinyFanfare, isMuted, setMuted } from "./casino-audio.js";
 import { TIERS } from "./casino-gacha-logic.js";
+import { expired, spinPool } from "./ruleta-locke-rules.js";
 
 const LS = { hist: "rlHist", act: "rlActive" };
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
-const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const okR = (x) => x && Number.isInteger(x.r) && x.r >= 0 && x.r <= 4 && typeof x.n === "string";   // descarta restos de versiones anteriores
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const TAU = Math.PI * 2;
@@ -35,12 +36,34 @@ function shuffle(drops) {
 
 let S = null;   // estado de la vista montada
 
-export async function mountRuletaLocke(root) {
+// shortcut: tickets en localStorage (solo este dispositivo y editables a mano); pasar a Supabase si hace falta compartirlos o evitar trampas.
+const uid = () => APP.user?.id || "demo";   // sin sesión solo existe la demo
+const tkKey = () => "rlTickets:" + uid();
+const tkId = () => `${Date.now()}-${rnd()}`;
+function tickets() {
+  const list = load(tkKey(), []).filter(okR);
+  // las antiguas «reglas activas» pasan a tickets del primer usuario que entre; la clave vieja solo se borra si se guardó
+  const old = APP.user ? load(LS.act, []).filter(okR) : [];
+  if (!old.length) return list;
+  const all = [...old.map((x) => ({ ...x, id: tkId(), ts: Date.now() })), ...list];
+  if (save(tkKey(), all)) localStorage.removeItem(LS.act);
+  return all;
+}
+// color, caducidad y «pk» salen del catálogo (por nombre), no de lo guardado
+const COL = { azul: "Para ti", amarillo: "Contra un rival", rojo: "Castigo" };
+const kind = (t) => { const d = S.cat.drops.find((x) => x.n === t.n); return { col: COL[d?.t] ? d.t : "azul", pk: d?.pk }; };
+const UNTIL = { azul: "Caduca cuando venzas al 2.º regente desde que lo conseguiste.", amarillo: "Caduca cuando tu objetivo venza a su 2.º regente desde que lo conseguiste.", rojo: "Aplicado automáticamente." };
+const isExp = (t) => expired(t, kind(t).col, S.mis?.missions, S.mis?.completions, uid());
+// selector de objetivo de los tickets amarillos
+const target = (t, locked) => `<select${locked ? " disabled" : ""} data-tg="${esc(t.id)}" aria-label="Objetivo de ${esc(t.n)}"><option value="">Elige objetivo…</option>${APP.players.filter((p) => p.user_id !== uid()).map((p) => `<option value="${esc(p.user_id)}"${p.user_id === t.target ? " selected" : ""}>${esc(p.profiles?.display_name || "Jugador")}</option>`).join("")}</select>`;
+
+// demo = { missions, completions } de mentira (preview/ruleta-demo.html); en la app se cargan las de la pestaña Misiones
+export async function mountRuletaLocke(root, demo) {
   if (!root) return;
-  if (S && S.root === root) { refreshTickets(); return; }   // al volver a la pestaña, saldo al día
-  S = { tk: null, root, cat: null, order: [], tot: 0, hi: -1, dr: null, hist: load(LS.hist, []).filter(okR), act: load(LS.act, []).filter(okR), seg: [], rot: 0, spinning: false, raf: 0 };
+  if (S && S.root === root) { refreshTickets(); syncMissions(); return; }   // al volver a la pestaña, saldo y caducidades al día
+  S = { tk: null, root, cat: null, order: [], tot: 0, hi: -1, dr: null, mis: demo, hist: load(LS.hist, []).filter(okR), seg: [], rot: 0, spinning: false, raf: 0 };
   root.innerHTML = `<div class="rl"><p class="muted">Cargando la ruleta…</p></div>`;
-  try { S.cat = (await (await fetch(new URL("../data/ruleta-locke.json?v=5", import.meta.url))).json()).cats[0]; }
+  try { S.cat = (await (await fetch(new URL("../data/ruleta-locke.json?v=7", import.meta.url))).json()).cats[0]; }
   catch (e) { root.innerHTML = `<div class="rl"><p class="muted">No se pudo cargar data/ruleta-locke.json.</p></div>`; S = null; return; }
   S.tot = S.cat.drops.reduce((t, d) => t + d.w, 0);
   S.order = shuffle(S.cat.drops);
@@ -57,13 +80,13 @@ function build() {
     <div class="rl-bar">
       <span class="rl-title">🎡 Ruleta Randomlocke · Pokémon Z</span>
       <span class="rl-bar-r">
-        <button type="button" class="btn rl-mini" id="rlBAct" aria-expanded="false" aria-controls="rlDr" title="Reglas activas">📌 Reglas <b id="rlActN">0</b></button>
+        <button type="button" class="btn rl-mini" id="rlBAct" aria-expanded="false" aria-controls="rlDr" title="Mis tickets">🎫 Mis tickets <b id="rlActN">0</b></button>
         <button type="button" class="btn rl-mini" id="rlBHist" aria-expanded="false" aria-controls="rlDr" title="Últimas tiradas">🕘 Tiradas</button>
         <button type="button" class="btn rl-mini rl-tg" id="rlMute" aria-pressed="false"></button>
-        <span class="rl-tickets" id="rlTk" title="Tickets: se ganan con misiones aceptadas"></span>
+        <span class="rl-tickets" id="rlTk" title="Tickets: tiradas por los jefes con ruleta (norma 22)"></span>
       </span>
     </div>
-    <aside class="rl-dr" id="rlDr" hidden aria-label="Panel de reglas y tiradas">
+    <aside class="rl-dr" id="rlDr" hidden aria-label="Panel de tickets y tiradas">
       <div class="rl-hh"><h3 id="rlDrT"></h3><span><button type="button" class="btn" id="rlClear">Borrar</button> <button type="button" class="btn" id="rlDrX" aria-label="Cerrar panel">✖</button></span></div>
       <ul id="rlAct" class="rl-list"></ul><ul id="rlHist" class="rl-list"></ul>
     </aside>
@@ -91,9 +114,26 @@ function build() {
   $("rlClear").onclick = () => { S.hist = []; save(LS.hist, []); lists(); say("Historial borrado."); };
   root.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.dr && $("rlOv").hidden) drawer(null); });
   root.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-rm]"); if (b) { const i = +b.dataset.rm; const r = S.act[i]; S.act.splice(i, 1); save(LS.act, S.act); lists(); say(b.dataset.how === "ok" ? `Regla cumplida: ${r.n}.` : `Regla descartada: ${r.n}.`); }
+    const b = e.target.closest("[data-rm]"); if (!b) return;
+    const all = tickets(), t = all.find((x) => x.id === b.dataset.rm);
+    if (t) { save(tkKey(), all.filter((x) => x !== t)); say(`${b.dataset.how}: ${t.n}.`); }
+    lists();
   });
-  toggles(); lists(); draw(); refreshTickets();
+  root.addEventListener("change", (e) => {
+    const id = e.target.dataset.tg; if (!id) return;
+    save(tkKey(), tickets().map((t) => t.id === id ? { ...t, target: e.target.value } : t));
+    lists(); root.querySelector(`[data-tg="${CSS.escape(id)}"]`)?.focus();
+  });
+  toggles(); lists(); draw(); refreshTickets(); syncMissions();
+}
+
+// recarga misiones aceptadas (de ellas depende la caducidad); si falla, nada caduca
+async function syncMissions() {
+  const v = S;
+  if (APP.user) {
+    try { const m = await import("./misiones.js"); await m.loadMissions(); v.mis = m; } catch (e) { console.warn(e); }
+  }
+  if (S === v) lists();
 }
 
 const q = (id) => S.root.querySelector("#" + id);
@@ -101,7 +141,7 @@ function drawer(w) {
   S.dr = w; const el = q("rlDr");
   el.hidden = !w; q("rlBAct").setAttribute("aria-expanded", String(w === "act")); q("rlBHist").setAttribute("aria-expanded", String(w === "hist"));
   if (!w) return;
-  q("rlDrT").textContent = w === "act" ? "📌 Reglas activas" : "🕘 Últimas tiradas";
+  q("rlDrT").textContent = w === "act" ? "🎫 Mis tickets" : "🕘 Últimas tiradas";
   q("rlAct").hidden = w !== "act"; q("rlHist").hidden = w !== "hist"; q("rlClear").hidden = w !== "hist";
 }
 // chip de tickets y estado del botón Girar (cada giro exige 1 ticket)
@@ -111,7 +151,7 @@ function tkUi() {
   const ok = !S.spinning && S.tk > 0;
   btn.classList.toggle("off", !ok); btn.setAttribute("aria-disabled", String(!ok));
 }
-const noTicket = () => !APP.user ? "Inicia sesión para usar tickets." : S.tk === null ? "Tickets no disponibles (¿falta supabase/tickets.sql?)." : "Necesitas un ticket: consigue misiones aceptadas.";
+const noTicket = () => !APP.user ? "Inicia sesión para usar tickets." : S.tk === null ? "Tickets no disponibles (¿falta supabase/tickets.sql?)." : "Necesitas un ticket: vence a un jefe con ruleta y que te acepten la misión.";
 export async function refreshTickets() {
   if (!S) return;
   const root = S.root;
@@ -168,12 +208,19 @@ function fit(g, text, maxW, x, y) { // recorta con … si no cabe
 
 const ago = (ts) => { const m = Math.round((Date.now() - ts) / 6e4); return m < 1 ? "ahora" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; };
 function lists() {
-  q("rlAct").innerHTML = S.act.length ? S.act.map((r, i) => `<li class="rl-it r${r.r | 0}"><span class="rl-ic">${ico(r)}</span><span class="rl-tx"><b>${esc(r.n)}</b><small>${esc(r.d)}</small></span>
-    <span class="rl-bt"><button type="button" class="btn" data-rm="${i}" data-how="ok" title="Marcar como cumplida">✔ Cumplida</button><button type="button" class="btn" data-rm="${i}" data-how="no" title="Descartar la regla">✖ Descartar</button></span></li>`).join("")
-    : `<li class="muted rl-empty">Sin reglas activas. Al salir un drop puedes añadirlo aquí.</li>`;
+  if (!q("rlAct")) return;   // aún cargando
+  const tk = tickets(); let alive = 0;
+  q("rlAct").innerHTML = tk.length ? tk.map((t) => {
+    const k = kind(t), red = k.col === "rojo", exp = isExp(t), old = exp && !k.pk, id = esc(t.id);
+    if (!old && !red) alive++;
+    const note = old ? "<b>Caducado</b>" : exp ? "<b>Caducado</b>: solo en Pokémon obtenidos antes de ese regente." : UNTIL[k.col];
+    const btn = (how, txt) => `<button type="button" class="btn" data-rm="${id}" data-how="${how}">${txt}</button>`;
+    return `<li class="rl-it rl-tkt ${k.col}${old ? " old" : ""}"><span class="rl-ic">${ico(t)}</span><span class="rl-tx"><b>${esc(t.n)}</b><small class="rl-tag">Ticket ${k.col} · ${COL[k.col]}</small><small>${esc(t.d)}</small>${k.col === "amarillo" ? target(t, exp) : ""}<small>${note}</small></span>
+    <span class="rl-bt">${red || old ? btn("Ticket quitado", "✖ Quitar") : (k.col === "amarillo" && !t.target ? "" : btn("Ticket usado", "✔ Usar")) + btn("Ticket descartado", "✖ Descartar")}</span></li>`;
+  }).join("") : `<li class="muted rl-empty">Sin tickets. Cada resultado de la ruleta se guarda aquí.</li>`;
   q("rlHist").innerHTML = S.hist.length ? S.hist.map((h) => `<li class="rl-it r${h.r | 0}"><span class="rl-ic">${ico(h)}</span><span class="rl-tx"><b>${esc(h.n)}</b><small>${esc(ago(h.ts))}</small></span></li>`).join("")
     : `<li class="muted rl-empty">Aún no has girado.</li>`;
-  q("rlClear").disabled = !S.hist.length; q("rlActN").textContent = S.act.length;
+  q("rlClear").disabled = !S.hist.length; q("rlActN").textContent = alive;
 }
 
 // ---------- giro ----------
@@ -182,12 +229,14 @@ async function spin() {
   tone({ f: 300, dur: .01, vol: .0001 });   // despierta el AudioContext en el gesto
   if (!APP.user || !(S.tk > 0)) { toast(noTicket(), true); return; }
   S.spinning = true; tkUi();   // sin doble clic mientras el servidor cobra
+  const key = tkKey();   // dueño del giro: la sesión puede cambiar mientras gira
   const { data, error } = await db.rpc("rl_spend");
   if (error) { S.spinning = false; toast(error.message, true); return refreshTickets(); }
   tkUi();
   S.tk = data;
   clearHit(); if (S.hi >= 0) { S.hi = -1; draw(); }
-  const seg = S.seg, win = pickW(seg, (s) => s.pw), drop = win.d;   // cada drop con su probabilidad
+  if (data === 0) await syncMissions();   // última tirada: hay que saber si es la del boss final
+  const seg = S.seg, win = pickW(spinPool(seg, data, S.mis?.missions, S.mis?.completions, uid()), (s) => s.pw), drop = win.d;   // cada drop con su probabilidad
   const target = win.a0 + (win.a1 - win.a0) * (.15 + rnd() * .7);   // punto del trozo que queda bajo la aguja
   const cur = ((S.rot % TAU) + TAU) % TAU;
   let delta = ((-target - cur) % TAU + TAU) % TAU;
@@ -205,24 +254,25 @@ async function spin() {
       last = idx; tone({ f: 1500 + rnd() * 200, dur: .035, type: "square", vol: .035 }); noise({ dur: .03, vol: .05, hz: 3500, q: 2 });
       if (!quick) { ptr.classList.remove("kick"); void ptr.offsetWidth; ptr.classList.add("kick"); }
     }
-    if (x < 1) S.raf = requestAnimationFrame(frame); else { box.classList.remove("go"); done(S.cat, drop, seg.indexOf(win)); }
+    if (x < 1) S.raf = requestAnimationFrame(frame); else { box.classList.remove("go"); done(S.cat, drop, seg.indexOf(win), key); }
   };
   S.raf = requestAnimationFrame(frame);
 }
 const clearHit = () => S.root.querySelectorAll(".rl-cd.hit").forEach((e) => e.classList.remove("hit"));
 function segAt(rot) { const a = (((-rot) % TAU) + TAU) % TAU; const i = S.seg.findIndex((s) => a >= s.a0 && a < s.a1); return i < 0 ? 0 : i; }
 
-function done(cat, drop, idx) {
+function done(cat, drop, idx, key) {
   S.spinning = false; tkUi();
   S.rot = ((S.rot % TAU) + TAU) % TAU;
   const r = drop.r;
   S.hist.unshift({ i: drop.i, img: drop.img, n: drop.n, d: drop.d, r, ts: Date.now() }); S.hist.length = Math.min(S.hist.length, 20);
   save(LS.hist, S.hist);
+  const saved = save(key, [{ id: tkId(), i: drop.i, img: drop.img, n: drop.n, d: drop.d, r, ts: Date.now() }, ...load(key, []).filter(okR)]);
   S.hi = idx; draw();   // el trozo ganador se ilumina y el resto se atenúa
   const hit = [...S.root.querySelectorAll(".rl-cd")].find((e) => e.dataset.n === drop.n); if (hit) hit.classList.add("hit");
   lists();
   say(`Resultado: ${drop.n}. ${drop.d}`);
-  sfx(r); showCard(cat, drop);
+  sfx(r); showCard(cat, drop, saved);
 }
 
 function sfx(r) {
@@ -233,9 +283,9 @@ function sfx(r) {
   if (r >= 3) noise({ dur: .6, hz: 6000, vol: .04, q: 3 });
 }
 
-function showCard(cat, drop) {
+function showCard(cat, drop, saved) {
   const ov = q("rlOv"), tier = TIERS[drop.r], col = tier.color, rm = reduced();
-  const already = S.act.some((a) => a.n === drop.n);
+  const k = kind(drop);
   ov.hidden = false;
   ov.innerHTML = `<div class="rl-card r${drop.r}${rm ? " rm" : ""}" role="dialog" aria-modal="true" aria-labelledby="rlCT" style="--c:${col};--cc:${esc(cat.c)}">
     <canvas class="rl-conf" aria-hidden="true"></canvas>
@@ -245,14 +295,14 @@ function showCard(cat, drop) {
     <h3 id="rlCT">${esc(drop.n)}</h3>
     <span class="rl-tier" style="--c:${col}">${pc(share(drop))}</span>
     <p>${esc(drop.d)}</p>
-    <div class="rl-acts"><button type="button" class="btn primary" id="rlAdd"${already ? " disabled" : ""}>${already ? "Ya está activa" : "📌 Añadir a reglas activas"}</button><button type="button" class="btn" id="rlOk">Cerrar</button></div>
+    <p class="rl-saved rl-tkt ${k.col}">${saved ? `🎫 Guardado en Mis tickets: <b>ticket ${k.col} · ${COL[k.col]}</b>. ${UNTIL[k.col]}` : "No se pudo guardar el ticket en este navegador: apúntalo."}</p>
+    <div class="rl-acts"><button type="button" class="btn primary" id="rlOk">Cerrar</button></div>
   </div>`;
   const close = () => { ov.hidden = true; ov.innerHTML = ""; document.removeEventListener("keydown", key); cancelAnimationFrame(S.cf); q("rlSpin").focus(); };
   const key = (e) => { if (e.key === "Escape") close(); else if (e.key === "Tab") { const f = [...ov.querySelectorAll("button:not([disabled])")]; if (!f.length) return; const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); } };
   document.addEventListener("keydown", key);
   ov.onclick = (e) => { if (e.target === ov) close(); };
   ov.querySelector("#rlOk").onclick = close; ov.querySelector("#rlOk").focus();
-  ov.querySelector("#rlAdd").onclick = (e) => { S.act.unshift({ i: drop.i, img: drop.img, n: drop.n, d: drop.d, r: drop.r }); save(LS.act, S.act); lists(); say(`Regla activa añadida: ${drop.n}.`); close(); };
   if (!rm) confetti(ov.querySelector(".rl-conf"), drop.r, col);
 }
 

@@ -48,6 +48,12 @@
 .rl-tx{display:grid;flex:1 1 140px;min-width:0}.rl-tx small{color:var(--muted);font-size:.78rem}
 .rl-bt{display:flex;gap:6px;flex-wrap:wrap}.rl-bt .btn{padding:4px 10px;font-size:.8rem}
 .rl-empty{padding:6px 2px;background:none;border:0;display:block}
+/* color del ticket (siempre con su texto al lado) */
+.rl-tkt.azul{--tk:#3b9cff}.rl-tkt.amarillo{--tk:#ffd23f}.rl-tkt.rojo{--tk:#ff5252}
+.rl-it.rl-tkt{border-left:6px solid var(--tk)}
+.rl-tx small.rl-tag{color:var(--txt);font-weight:800}
+.rl-it.rl-tkt.old{border-left-color:var(--r0);filter:grayscale(1);opacity:.6}
+.rl-card p.rl-saved{padding:8px 10px;border:2px solid var(--tk);border-radius:var(--r);font-size:.85rem}
 
 .rl-ov{position:fixed;inset:0;z-index:900;display:grid;place-items:center;padding:16px;background:rgba(5,8,18,.78);backdrop-filter:blur(3px);animation:rlFade .25s}
 .rl-ov[hidden]{display:none}

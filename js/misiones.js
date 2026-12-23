@@ -78,7 +78,7 @@ export function renderMissions() {
 // el jugador PIDE la misión; el premio llega cuando el admin la acepta (admin_decide_mission)
 export async function completeMission(id, retry = false) {
   const m = missions.find((x) => x.id === id);
-  if (!m || !(await ask(`¿Pedir la recompensa de «${m.title}»? La aceptará el admin o 2 jugadores y recibirás el premio y 1 ticket de ruleta.`, "Pedir"))) return;
+  if (!m || !(await ask(`¿Pedir la recompensa de «${m.title}»? La aceptará el admin o 2 jugadores y recibirás el premio (y tiradas de ruleta si es un jefe de la norma 22).`, "Pedir"))) return;
   const q = retry ? db.from("mission_completions").update({ status: "pending" }).eq("mission_id", id).eq("user_id", S.user.id)
                   : db.from("mission_completions").insert({ mission_id: id, user_id: S.user.id });
   const { error } = await q;
@@ -136,7 +136,7 @@ export async function decideMission(mid, uid, approve) {
   if (error) return toast(error.message, true);
   const n = approve ? await grantMedal(m, uid) : null;   // los Regentes dan además su medalla
   await loadMissions(); refreshTickets();
-  toast(approve ? `Petición aceptada. Fichas y 1 ticket entregados.${n ? ` Medalla ${n} entregada.` : ""}` : "Petición rechazada.", false, approve);
+  toast(approve ? `Petición aceptada. Fichas entregadas.${n ? ` Medalla ${n} entregada.` : ""}` : "Petición rechazada.", false, approve);
   if (n) { confetti(); reload(); }
 }
 export function openMission(m = null) {

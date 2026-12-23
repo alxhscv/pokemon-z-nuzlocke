@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Demo estática de la pestaña Ruleta Locke (sin login ni Supabase). Servir en local. ?girar=1&espera=ms&ancho=390 -->
+<!-- Demo estática de la pestaña Ruleta Locke (sin login ni Supabase). Servir en local. ?girar=1&espera=ms&ancho=390&cerrado=1 -->
 <html lang="es" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ruleta Locke · demo</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Pixelify+Sans:wght@400..700&display=swap">
@@ -9,10 +9,26 @@
 <script>{ const q = new URLSearchParams(location.search), w = q.get("ancho"); if (w && top === self) { q.delete("ancho"); document.body.innerHTML = '<iframe style="border:0;width:' + (+w) + 'px;height:' + (+q.get("alto") || 1500) + 'px" src="?' + q.toString() + '"></iframe>'; } }</script>
 <script type="module">
 import { mountRuletaLocke } from "../js/ruleta-locke.js";
+import { S } from "../js/core.js";
 const q = new URLSearchParams(location.search);
 if (q.get("rapido")) { const pn = performance.now.bind(performance); performance.now = () => pn() * +q.get("rapido"); }   // para capturas: acelera el reloj de la animación
 if (q.get("dbg")) { let n = 0; const raf = requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => raf((t) => { n++; f(t); }); setTimeout(() => { document.title = "frames " + n + " " + document.getElementById("rlLive")?.textContent; console.log(document.title); }, 8800); }
-if (q.get("reset")) ["rlHist", "rlActive"].forEach((k) => localStorage.removeItem(k));
-await mountRuletaLocke(document.getElementById("ruletaRoot"));
+if (q.get("reset")) ["rlHist"].forEach((k) => localStorage.removeItem(k));
+// tickets de ejemplo en la clave «demo» (los de un jugador real van con su id y no se tocan)
+const antes = Date.now() - 36e5, t = (id, n, d, i, img, r, ts = Date.now(), target) => ({ id, n, d, i, img, r, ts, target });
+localStorage.setItem("rlTickets:demo", JSON.stringify([
+  t("d1", "Revivir", "Revives un Pokémon aleatorio de todos tus muertos.", "💖", "revive", 1),
+  t("d2", "Baneo", "Vetas un Pokémon de un rival, a tu elección, hasta pasar el siguiente boss.", "⛔", "smoke-ball", 1),
+  t("d3", "Purga", "Se te muere un Pokémon al azar del PC.", "🧹", "black-sludge", 2),
+  t("d4", "Crafter", "Puedes craftear y usar un amuleto.", "🔨", "amulet-coin", 0, antes - 36e5),
+  t("d5", "Quita-Objetos", "Le quitas los ítems a un Pokémon rival hasta pasar el próximo regente.", "🧤", "sticky-barb", 0, antes - 36e5, "p2"),
+]));
+S.players = [{ user_id: "p2", profiles: { display_name: "Rival de ejemplo" } }, { user_id: "p3", profiles: { display_name: "Otro rival" } }];
+// «demo» y «p2» con 2 regentes aceptados hace una hora: caducan los tickets anteriores
+await mountRuletaLocke(document.getElementById("ruletaRoot"), {
+  missions: [{ id: "a", title: "Derrota a Canola · Regente 1" }, { id: "b", title: "Derrota a Hisopo · Regente 2" }],
+  completions: ["demo", "p2"].flatMap((user_id) => ["a", "b"].map((mission_id) => ({ mission_id, user_id, status: "approved", decided_at: new Date(antes).toISOString() }))),
+});
+if (!q.get("cerrado") && !q.get("girar")) document.getElementById("rlBAct").click();
 if (q.get("girar")) { document.getElementById("rlSpin").click(); await new Promise((r) => setTimeout(r, +q.get("espera") || 8500)); }
 </script></body></html>
