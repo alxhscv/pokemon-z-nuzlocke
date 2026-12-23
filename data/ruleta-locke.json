@@ -20,16 +20,25 @@
       {"i": "📦", "n": "Confiscación", "d": "Anulas un objeto a un rival (debe estar en un Pokémon del PC, preferiblemente muerto; no podrá volver a usarse).", "w": 3.05, "r": 2, "img": "razor-claw", "t": "amarillo", "pide": [{"k":"rival"},{"k":"mon","de":"rival","st":["box","dead"]},{"k":"obj","delMon":true}]},
       {"i": "♻", "n": "Reciclaje", "d": "Recuperas un objeto que te hayan anulado. Si no tienes ninguno, vuelves a tirar esta ruleta.", "w": 3.05, "r": 2, "img": "leftovers", "t": "azul", "pide": [{"k":"obj","l":"Objeto recuperado"}]},
       {"i": "🎲", "n": "Doble tirada", "d": "Tiras dos veces en la categoría Raro y aplicas ambos efectos.", "w": 3.05, "r": 2, "img": "lucky-egg", "t": "azul", "pide": [{"k":"texto","l":"¿Qué te ha salido?"}]},
-      {"i": "⚰", "n": "Sentencia de muerte", "d": "Matas un Pokémon a tu elección de un rival.", "w": 1.54, "r": 3, "img": "dusk-stone", "t": "amarillo", "pk": true, "pide": [{"k":"rival"},{"k":"mon","de":"rival","st":["team","box"]}]},
-      {"i": "🔰", "n": "Hiper Condón", "d": "Escudo para cualquier cosa de rareza Legendario o inferior (dura solo hasta la ruleta del siguiente regente).", "w": 1.54, "r": 3, "img": "assault-vest", "t": "azul", "pide": [{"k":"texto","l":"¿Qué queda protegido?"}]},
-      {"i": "✨", "n": "Max. Revivir", "d": "Revives un Pokémon a tu elección.", "w": 1.54, "r": 3, "img": "max-revive", "t": "azul", "pide": [{"k":"mon","de":"yo","st":["dead"]}]},
-      {"i": "🌀", "n": "Veta-Tipo", "d": "Vetas un tipo Pokémon a un rival hasta pasar el próximo regente.", "w": 1.54, "r": 3, "img": "ability-shield", "t": "amarillo", "pide": [{"k":"rival"},{"k":"tipo"}]},
-      {"i": "🩸", "n": "Sacrificio equivalente", "d": "Puedes sacrificar tres Pokémon vivos para revivir otro a tu elección.", "w": 1.54, "r": 3, "img": "sacred-ash", "t": "azul", "pide": [{"k":"mon","de":"yo","st":["team","box"],"n":3,"pre":"sacrifica "},{"k":"mon","de":"yo","st":["dead"],"pre":"revive "}]},
-      {"i": "🕊", "n": "Sin piedad", "d": "Liberas un Pokémon de un rival, a tu elección.", "w": 0.38, "r": 4, "img": "cherish-ball", "t": "amarillo", "pk": true, "pide": [{"k":"rival"},{"k":"mon","de":"rival","st":["team","box"]}]},
-      {"i": "🔫", "n": "Ruleta rusa", "d": "Se te muere un Pokémon al azar del equipo que tenías tras pasar el regente.", "w": 0.38, "r": 4, "img": "life-orb", "t": "rojo", "pide": [{"k":"mon","de":"yo","st":["team"],"azar":true}]},
-      {"i": "3️⃣", "n": "Triple o nada", "d": "Vuelves a tirar la ruleta y lo que toque tiene efecto x3 (si es un perjuicio a un rival, se reparte entre más jugadores).", "w": 0.38, "r": 4, "img": "big-nugget", "t": "azul", "pide": [{"k":"texto","l":"¿Qué te ha salido?"}]},
-      {"i": "🃏", "n": "Judiada histórica", "d": "Te apropias de un beneficio que consiga otro jugador en la siguiente ronda (ese jugador debe estar presente en tu ruleta).", "w": 0.38, "r": 4, "img": "metronome", "t": "azul", "pide": [{"k":"rival"},{"k":"drop","l":"Beneficio que te quedas"}]},
-      {"i": "👑", "n": "Voluntad divina", "d": "Eliges cualquier efecto de la ruleta de rareza Legendario o inferior.", "w": 0.38, "r": 4, "img": "rainbow-wing", "t": "azul", "pide": [{"k":"drop","max":3,"l":"Efecto elegido"}]}
+      {"i": "⚰", "n": "Sentencia de muerte", "d": "Matas un Pokémon a tu elección de un rival.", "w": 1.2833, "r": 3, "img": "dusk-stone", "t": "amarillo", "pk": true, "pide": [{"k":"rival"},{"k":"mon","de":"rival","st":["team","box"]}]},
+      {"i": "🔰", "n": "Hiper Condón", "d": "Escudo para cualquier cosa de rareza Legendario o inferior (dura solo hasta la ruleta del siguiente regente).", "w": 1.2833, "r": 3, "img": "assault-vest", "t": "azul", "pide": [{"k":"texto","l":"¿Qué queda protegido?"}]},
+      {"i": "✨", "n": "Max. Revivir", "d": "Revives un Pokémon a tu elección.", "w": 1.2833, "r": 3, "img": "max-revive", "t": "azul", "pide": [{"k":"mon","de":"yo","st":["dead"]}]},
+      {"i": "🌀", "n": "Veta-Tipo", "d": "Vetas un tipo Pokémon a un rival hasta pasar el próximo regente.", "w": 1.2833, "r": 3, "img": "ability-shield", "t": "amarillo", "pide": [{"k":"rival"},{"k":"tipo"}]},
+      {"i": "🩸", "n": "Sacrificio equivalente", "d": "Puedes sacrificar tres Pokémon vivos para revivir otro a tu elección.", "w": 1.2833, "r": 3, "img": "sacred-ash", "t": "azul", "pide": [{"k":"mon","de":"yo","st":["team","box"],"n":3,"pre":"sacrifica "},{"k":"mon","de":"yo","st":["dead"],"pre":"revive "}]},
+      {"i": "🗡", "n": "Venganza", "d": "Contra un rival que haya usado un ticket amarillo sobre ti: le devuelves el efecto de ese mismo ticket. Si nadie lo ha hecho, el ticket se queda guardado.", "w": 1.2833, "r": 3, "img": "razor-claw", "t": "amarillo", "pide": [{"k":"copia"}]},
+      {"i": "🕊", "n": "Sin piedad", "d": "Liberas un Pokémon de un rival, a tu elección.", "w": 0.3167, "r": 4, "img": "cherish-ball", "t": "amarillo", "pk": true, "pide": [{"k":"rival"},{"k":"mon","de":"rival","st":["team","box"]}]},
+      {"i": "🔫", "n": "Ruleta rusa", "d": "Se te muere un Pokémon al azar del equipo que tenías tras pasar el regente.", "w": 0.3167, "r": 4, "img": "life-orb", "t": "rojo", "pide": [{"k":"mon","de":"yo","st":["team"],"azar":true}]},
+      {"i": "3️⃣", "n": "Triple o nada", "d": "Vuelves a tirar la ruleta y lo que toque tiene efecto x3 (si es un perjuicio a un rival, se reparte entre más jugadores).", "w": 0.3167, "r": 4, "img": "big-nugget", "t": "azul", "pide": [{"k":"texto","l":"¿Qué te ha salido?"}]},
+      {"i": "🃏", "n": "Judiada histórica", "d": "Te apropias de un beneficio que consiga otro jugador en la siguiente ronda (ese jugador debe estar presente en tu ruleta).", "w": 0.3167, "r": 4, "img": "metronome", "t": "azul", "pide": [{"k":"rival"},{"k":"drop","l":"Beneficio que te quedas"}]},
+      {"i": "👑", "n": "Voluntad divina", "d": "Eliges cualquier efecto de la ruleta de rareza Legendario o inferior.", "w": 0.3167, "r": 4, "img": "rainbow-wing", "t": "azul", "pide": [{"k":"drop","max":3,"l":"Efecto elegido"}]},
+      {"i": "☄", "n": "Apocalipsis", "d": "Todos los jugadores (tú incluido) pierden un Pokémon al azar del PC.", "w": 0.3167, "r": 4, "img": "toxic-orb", "t": "rojo", "pide": [{"k":"mon","de":"todos","st":["box"],"azar":true}]}
+    ]},
+    { "id": "wipeo", "n": "Wipeo", "i": "💀", "c": "#ff5252", "drops": [
+      {"i": "🧽", "n": "Borrón y cuenta nueva", "d": "Vuelves al checkpoint sin castigo.", "w": 1, "r": 0, "img": "escape-rope", "t": "rojo"},
+      {"i": "🪙", "n": "Peaje", "d": "Vuelves al checkpoint, pero liberas 1 Pokémon del PC al azar.", "w": 1, "r": 1, "img": "amulet-coin", "t": "rojo"},
+      {"i": "🎒", "n": "Sin mochila", "d": "No puedes usar objetos hasta el próximo regente.", "w": 1, "r": 2, "img": "iron-ball", "t": "rojo"},
+      {"i": "🤝", "n": "Favor al rival", "d": "Un rival elegido al azar gana una tirada de boss.", "w": 1, "r": 4, "img": "red-card", "t": "rojo"},
+      {"i": "🕯", "n": "Último aliento", "d": "Revives 1 Pokémon muerto a tu elección y liberas el resto del equipo.", "w": 1, "r": 3, "img": "max-revive", "t": "rojo", "pide": [{"k":"mon","de":"yo","st":["dead"],"pre":"revive "}]}
     ]}
   ]
 }

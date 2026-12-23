@@ -18,6 +18,8 @@ create table if not exists public.drop_tickets (
 -- la nota lleva objetivos compuestos: tablas creadas con el límite antiguo (140)
 alter table public.drop_tickets drop constraint if exists drop_tickets_note_check;
 alter table public.drop_tickets add constraint drop_tickets_note_check check (char_length(note) <= 500);
+-- filas de la ruleta de Wipeo (supabase/wipe.sql): no consumen tirada pagada
+alter table public.drop_tickets add column if not exists wipe boolean not null default false;
 alter table public.drop_tickets enable row level security;
 drop policy if exists drop_tickets_select on public.drop_tickets;
 create policy drop_tickets_select on public.drop_tickets for select to authenticated using ((select auth.uid()) is not null);
@@ -34,7 +36,7 @@ begin
   if me is null then raise exception 'inicia sesión'; end if;
   perform pg_advisory_xact_lock(hashtext(me::text));
   if exists (select 1 from drop_tickets where user_id = me and client_id = cid) then return; end if;
-  if (select count(*) from drop_tickets where user_id = me) >= (select count(*) from roulette_spins where user_id = me) then
+  if (select count(*) from drop_tickets where user_id = me and not wipe) >= (select count(*) from roulette_spins where user_id = me) then
     raise exception 'no tienes ninguna tirada sin ticket';
   end if;
   insert into drop_tickets(user_id, client_id, drop_name, obtained_at, status, target)

@@ -53,7 +53,16 @@ assert.equal(x("amarillo", [canola, f3("v")], { id: "t", ts: t.ts }), false, "si
 assert.equal(x("rojo", [canola, f3("u")]), false);
 assert.equal(expired(t, "azul", undefined, undefined, "u"), false, "sin datos no caduca");
 
-const { drops } = JSON.parse(readFileSync(new URL("../data/ruleta-locke.json", import.meta.url))).cats[0];
+// una tirada regalada (wipe ajeno) ocupa su hueco por fecha y no desplaza la del jefe
+const gift = Date.parse("2026-01-02T00:00:00Z"), boss = [c(regs[4], "u", 3)];
+assert.equal(expiresAt(t, missions, boss, "u", [t, early("a", 1)], [gift]), 7);
+assert.equal(expiresAt(early("a", 1), missions, boss, "u", [t, early("a", 1)], [gift]), 2);
+
+const [{ drops }, { drops: wipes }] = JSON.parse(readFileSync(new URL("../data/ruleta-locke.json", import.meta.url))).cats;
+// pesos por rareza sin cambios al añadir drops, y nombres únicos entre las dos ruletas
+for (const [r, total] of [[3, 7.7], [4, 1.9]]) assert.ok(Math.abs(drops.filter((d) => d.r === r).reduce((s, d) => s + d.w, 0) - total) < 0.01, `rareza ${r}`);
+assert.equal(new Set([...drops, ...wipes].map((d) => d.n)).size, drops.length + wipes.length);
+for (const d of wipes) assert.ok(d.w === 1 && d.t === "rojo" && (!d.pide || specError(d) === null), d.n);
 for (const d of drops) assert.ok(["azul", "amarillo", "rojo"].includes(d.t) && d.exp === undefined, d.n);
 assert.equal(drops.filter((d) => d.pk).length, 8);
 assert.ok(drops.every((d) => !d.pk || d.t === "amarillo"));
@@ -88,4 +97,13 @@ const dt = sql("../supabase/drop_tickets.sql");
 assert.match(dt, /enable row level security/);
 assert.doesNotMatch(dt, /create policy[^;]*for (insert|update|delete|all)\b|grant (insert|update|delete|all)\b/i);
 for (const fn of ["drop_save", "drop_use", "drop_discard", "drop_target"]) assert.match(dt, new RegExp(`revoke all on function public\\.${fn}\\(`), fn);
+// wipe.sql: los nombres del servidor son los del catálogo, las filas de wipe no gastan tirada y «Favor al rival» la regala
+const ws = sql("../supabase/wipe.sql");
+for (const d of wipes) assert.ok(ws.includes(`'${d.n}'`), d.n);
+assert.match(dt, /where user_id = me and not wipe\)/);
+assert.match(ws, /drop_name = 'Favor al rival' and target = \(select auth\.uid\(\)\)/);
+assert.match(ws, /revoke all on function public\.wipe_spin\(/);
+// el sorteo y el objetivo los pone el servidor, con límite de frecuencia
+assert.match(ws, /function public\.wipe_spin\(cid text\)/);
+assert.match(ws, /interval '30 minutes'/);
 console.log("tickets OK");
