@@ -1106,7 +1106,8 @@ input[type=search]::-webkit-search-cancel-button,input::-ms-reveal,input::-ms-cl
 .boss-head img{width:72px;height:72px;object-fit:contain;image-rendering:pixelated;background:var(--surface2);border:2px solid #1b1b1b;border-radius:var(--r)}
 .boss-head h3{margin:0;color:var(--title)}.boss-head p{margin:0}
 .boss-head .boss-tk{display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:4px 12px;border:2px solid var(--gold);border-radius:var(--r);background:color-mix(in srgb,var(--gold) 25%,var(--surface));color:var(--txt);font-weight:800;font-size:1.05rem}
-.boss-tk span{font-size:1.8rem;line-height:1}
+.tk-ico{width:1.6em;height:1.1em;vertical-align:-.18em;flex:none}
+.boss-tk .tk-ico{width:40px;height:28px}
 .boss-head .boss-tk.none{border:1px dashed var(--line);background:none;color:var(--muted);font-weight:600;font-size:var(--fs-sm)}
 .boss-team{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .bmon{display:flex;gap:12px;padding:10px;background:var(--surface2);border-left:4px solid var(--shell);border-radius:var(--r)}

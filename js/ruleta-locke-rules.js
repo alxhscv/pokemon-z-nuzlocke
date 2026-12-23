@@ -39,3 +39,6 @@ export function spinsOf(title) {
   if (title === "Derrota a Loto · Papa (combate 1)") return 2;
   return /Regente [0-9]+/.test(title) || ONE_SPIN.has(title) ? 1 : 0;
 }
+
+// icono de ticket (dibujo propio; el emoji 🎟 se veía mal)
+export const TICKET = `<svg class="tk-ico" viewBox="0 0 32 22" aria-hidden="true"><path d="M3 1h26a2 2 0 012 2v4.5a3.5 3.5 0 000 7V19a2 2 0 01-2 2H3a2 2 0 01-2-2v-4.500a3.500 3.500 0 000-7V3a2 2 0 012-2z" fill="#ffd24a" stroke="#1b1b1b" stroke-width="2"/><path d="M10 3v16" stroke="#1b1b1b" stroke-width="1.6" stroke-dasharray="2.5 2.5"/><path d="M20 5.5l1.7 3.5 3.8.5-2.8 2.7.7 3.800-3.4-1.800-3.4 1.800.7-3.800-2.8-2.700 3.800-.5z" fill="#fff" stroke="#1b1b1b" stroke-width="1.2" stroke-linejoin="round"/></svg>`;

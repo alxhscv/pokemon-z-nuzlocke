@@ -3,7 +3,7 @@
 import { esc, db, S as APP, toast } from "./core.js";
 import { tone, noise, bell, shinyFanfare, isMuted, setMuted } from "./casino-audio.js";
 import { TIERS } from "./casino-gacha-logic.js";
-import { expired, spinPool } from "./ruleta-locke-rules.js";
+import { TICKET, expired, spinPool } from "./ruleta-locke-rules.js";
 
 const LS = { hist: "rlHist", act: "rlActive" };
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
@@ -147,7 +147,7 @@ function drawer(w) {
 // chip de tickets y estado del botón Girar (cada giro exige 1 ticket)
 function tkUi() {
   const chip = q("rlTk"), btn = q("rlSpin"); if (!chip || !btn) return;
-  chip.innerHTML = APP.user ? `🎟 <b>${S.tk ?? "…"}</b> tickets` : "Inicia sesión para usar tickets";
+  chip.innerHTML = APP.user ? `${TICKET} <b>${S.tk ?? "…"}</b> tickets` : "Inicia sesión para usar tickets";
   const ok = !S.spinning && S.tk > 0;
   btn.classList.toggle("off", !ok); btn.setAttribute("aria-disabled", String(!ok));
 }
