@@ -64,7 +64,6 @@ const ONE_SPIN = new Set([
   "Derrota a AZ · Hombre Errante",
   "Derrota a Primula y Tornasola · Antiguas Reinas",
   "Derrota a Mirra · Heraldo del Oro (combate 4)",
-  "Derrota a Malvo · Rey Sombrío (combate 1)",
   "Derrota a Malvo · Rey Sombrío (combate 2)",
   "Derrota a Alca · Entrenadora (combate final)",
   "Derrota al espadachín Espino",
