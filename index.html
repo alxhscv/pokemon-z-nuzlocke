@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Pixelify+Sans:wght@400..700&family=Silkscreen&display=swap" />
   <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
-  <link rel="stylesheet" href="css/styles.css?v=31" />
+  <link rel="stylesheet" href="css/styles.css?v=32" />
   <link rel="stylesheet" href="css/destino.css?v=1" />
   <link rel="stylesheet" href="css/themes.css?v=4" />
   <link rel="stylesheet" href="css/casino.css?v=11" />
@@ -282,8 +282,13 @@
 
       <!-- Don Prodigio (lo pinta prodigio.js) -->
       <div class="panel" id="panel-prodigio" role="tabpanel" aria-label="Don Prodigio" tabindex="0">
-        <header class="panel-head"><h2>Don Prodigio</h2><p class="muted">Cada Don Prodigio cambia una sola vez un Pokémon tuyo por otro de estadísticas base totales parecidas. Si rechazas la oferta no hace otra: guarda partida antes. Si te da una especie que rompe la cláusula de especies, puedes reiniciar y repetir.</p></header>
-        <div class="dp-list" id="prodigyList"></div>
+        <header class="panel-head"><h2>Don Prodigio</h2><p class="muted">Cambia una sola vez un Pokémon tuyo por otro de estadísticas base totales parecidas.</p></header>
+        <ol class="dp-steps">
+          <li><b>Guarda partida</b> antes de hablar con él: si rechazas la oferta no hace otra.</li>
+          <li>Si te ofrece una especie que rompe la cláusula de especies, <b>reinicia y repite</b>.</li>
+          <li><b>Regístralo aquí</b>: tu Pokémon se va y el nuevo ocupa su sitio.</li>
+        </ol>
+        <div id="prodigyList"></div>
         <p class="muted">Ubicaciones según la Guía Oficial de Pokémon Z; si tu versión difiere, avisa al grupo.</p>
       </div>
 
@@ -486,6 +491,22 @@
     </form>
   </dialog>
 
+  <!-- ───────── Intercambio con Don Prodigio (prodigio.js) ───────── -->
+  <dialog id="prodigyDialog" closedby="any" aria-labelledby="dpTitle">
+    <form id="prodigyForm" class="dpdlg" novalidate>
+      <h3 id="dpTitle">Intercambio con Don Prodigio</h3>
+      <p class="muted" id="dpWhere"></p>
+      <fieldset><legend>1. ¿Qué Pokémon le das?</legend><div class="dp-mine" id="dpMine"></div></fieldset>
+      <label>2. ¿Qué Pokémon recibes?<input id="dpRecv" list="dpNames" maxlength="40" placeholder="Busca por nombre…" autocomplete="off" required /></label>
+      <datalist id="dpNames"></datalist>
+      <div class="preview" id="dpPreview" aria-live="polite"></div>
+      <label>3. Mote nuevo<input id="dpNick" maxlength="20" autocomplete="off" required /></label>
+      <p class="dp-summary" id="dpSummary" aria-live="polite"></p>
+      <p class="muted">El nuevo llega sin habilidad, naturaleza ni objeto: complétalos luego en su ficha.</p>
+      <menu><button type="button" class="btn ghost" id="dpCancel">Cancelar</button><button type="submit" class="btn primary" id="dpOk">Confirmar intercambio</button></menu>
+    </form>
+  </dialog>
+
   <!-- ───────── Pokédex (selector de Pokémon) ───────── -->
   <dialog id="dexDialog" closedby="any" aria-labelledby="dexTitle">
     <div class="dexdlg">
@@ -615,6 +636,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=91"></script>
+  <script type="module" src="js/app.js?v=92"></script>
 </body>
 </html>
