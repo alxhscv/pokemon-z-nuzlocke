@@ -10,13 +10,14 @@ import { refreshGacha } from "./casino-gacha.js";
 import { renderMercado } from "./mercado.js";
 import { loadDrops } from "./tickets.js";
 import { repaintTickets } from "./ruleta-locke.js";
+import { renderProdigio } from "./prodigio.js";
 
-let channel = null, rsChannel = null, pfChannel = null, pwChannel = null, dtChannel = null, wpChannel = null, rtTimer = null;
+let channel = null, rsChannel = null, pfChannel = null, pwChannel = null, dtChannel = null, wpChannel = null, pdChannel = null, rtTimer = null;
 
 // ===================== datos + render =====================
 export async function reload() {
   if (!S.user || !S.run) return;
-  const [plr, { data: en, error: enErr }, { data: rs, error: rsErr }, bt, wl, alb, pt, mk, be, pw] = await Promise.all([
+  const [plr, { data: en, error: enErr }, { data: rs, error: rsErr }, bt, wl, alb, pt, mk, be, pw, pd] = await Promise.all([
     db.from("players").select("id, user_id, badges, profiles(display_name, color, avatar, banner, motto)").eq("run_id", S.run.id).order("created_at"),
     db.from("entries").select().eq("run_id", S.run.id).order("created_at"),
     db.from("route_status").select("user_id,route,status"),
@@ -27,6 +28,7 @@ export async function reload() {
     db.from("market").select().eq("status", "active").order("created_at", { ascending: false }).limit(500),
     db.from("bet_events").select().order("created_at", { ascending: false }).limit(60),
     db.from("password_requests").select("user_id,created_at,forgot,username").order("created_at"),
+    db.from("prodigy_trades").select(),
     loadDrops().catch((e) => console.warn(e)),
   ]);
   let bo, bb;
@@ -46,6 +48,7 @@ export async function reload() {
   if (tv && !tv.error && !tr.error && !te.error) { S.trialVotes = tv.data; S.trialRoles = tr.data; S.trialEvidence = te.data; }
   if (bo && !bo.error && !bb.error && !S.betting) { S.betEvents = be.data || []; S.betOptions = bo.data || []; S.bets = bb.data || []; }   // si falla (p. ej. SQL sin aplicar) se conserva lo anterior
   if (!pw.error) S.pwRequests = pw.data || [];
+  if (!pd.error) S.prodigy = pd.data || [];
   const pl = plr.data;
   if (!plr.error) S.players = pl || [];   // si una consulta falla se conserva lo anterior en vez de vaciar la pantalla
   if (!enErr) S.entries = en || [];
@@ -91,6 +94,8 @@ export function subscribe() {
   }).subscribe();
   dtChannel?.unsubscribe();
   dtChannel = db.channel("drop-tickets").on("postgres_changes", { event: "*", schema: "public", table: "drop_tickets" }, onRealtime).subscribe();
+  pdChannel?.unsubscribe();   // canal aparte por si falta el SQL
+  pdChannel = db.channel("prodigy").on("postgres_changes", { event: "*", schema: "public", table: "prodigy_trades" }, onRealtime).subscribe();
   // los borrados de `entries` no llegan con filtro por run: avisa la fila de `wipes` (canal aparte por si falta el SQL)
   wpChannel?.unsubscribe();
   wpChannel = db.channel("wipes").on("postgres_changes", { event: "INSERT", schema: "public", table: "wipes" }, onRealtime).subscribe();
@@ -111,6 +116,7 @@ export function render() {
   $("menuMode").classList.toggle("hidden", !S.canToggleAdmin); $("menuModeName").textContent = S.isAdmin ? "Admin" : "Normal";
   $("meChip").innerHTML = `${playerIcon(S.profile)}${esc(S.profile.display_name)}`;
   renderRoutes();
+  renderProdigio();
   renderMyColumns();
   renderPayos();
   renderConectados();
@@ -127,4 +133,4 @@ export function render() {
   repaintTickets();
 }
 
-export function unsubscribeAll() { clearTimeout(rtTimer); channel?.unsubscribe(); rsChannel?.unsubscribe(); pfChannel?.unsubscribe(); pwChannel?.unsubscribe(); dtChannel?.unsubscribe(); wpChannel?.unsubscribe(); }
+export function unsubscribeAll() { clearTimeout(rtTimer); channel?.unsubscribe(); rsChannel?.unsubscribe(); pfChannel?.unsubscribe(); pwChannel?.unsubscribe(); dtChannel?.unsubscribe(); wpChannel?.unsubscribe(); pdChannel?.unsubscribe(); }

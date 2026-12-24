@@ -1393,3 +1393,8 @@ html[data-admin] .btn:not(.ghost,.icon){border:2px solid var(--edge)}
 .topbar .btn.admin-toggle{font-weight:800}
 .topbar .btn.admin-toggle[aria-pressed="true"]{background:#15803D;border-color:#8CF0B4}
 @media (max-width:480px){.topbar:has(#menuMode:not(.hidden)) .brand-text{display:none}}   /* sin sitio para nombre y botón */
+
+/* Don Prodigio */
+.dp-list{display:grid;gap:var(--sp-3);margin:var(--sp-3) 0}
+.dp-uses{list-style:none;margin:var(--sp-3) 0 0;padding:0}
+.dp-uses li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-2);overflow-wrap:anywhere}

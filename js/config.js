@@ -114,3 +114,21 @@ export const SKINS = [
   { id: "galar", name: "Galar", mode: "light" },
   { id: "paldea", name: "Paldea", mode: "dark" },
 ];
+
+// Don Prodigio: dónde aparece, en orden de historia (los id se guardan en prodigy_trades.spot: no cambiarlos).
+export const PRODIGY_SPOTS = [
+  { id: "r4", zone: "Ruta 4", how: "Nada más entrar: ve a la izquierda, salta el montículo y después ve a la derecha." },
+  { id: "profano", zone: "Pueblo Profano", how: "Planta alta del Centro Pokémon." },
+  { id: "r8", zone: "Ruta 8", how: "A mitad de la ruta, cortando un árbol." },
+  { id: "leviatan", zone: "Fort Leviatán", how: "En la celda del centro; activa la palanca de la celda inferior izquierda." },
+  { id: "r12", zone: "Ruta 12", how: "Desde donde combates con Crisanto, todo al sur y luego a la izquierda; surfea hasta una islita junto a la gran montaña." },
+  { id: "luminalia-norte", zone: "Ciudad Luminalia Norte", how: "Zona central, surfeando un poco." },
+  { id: "estacion", zone: "Estación de Servicio (por teleférico)", how: "Sentado en un banco en la zona superior." },
+  { id: "r16", zone: "Ruta 16 Sur (opcional)", how: "Escondido en un montón de hojas, abajo a la izquierda." },
+  { id: "sanguino", zone: "Pueblo Sanguino", how: "Encima de la Carpa Principal, tras romper una roca." },
+  { id: "estacion-luminalia", zone: "Estación Luminalia (Expansiones de Luminalia Este)", how: "En la estación." },
+  { id: "dandelio-1", zone: "Dandelio · Pueblo Acrílico (1)", how: "Al llevarlo a Acrílico. Para reclutarlo: habla con él en la Prisión del Olvido y busca su Sudowoodo detrás del molino de Pueblo Fresco." },
+  { id: "dandelio-2", zone: "Dandelio · Pueblo Acrílico (2)", how: "Tras la batalla de Kalos Este." },
+  { id: "dandelio-3", zone: "Dandelio · Pueblo Acrílico (3)", how: "Tras activar el Arma Definitiva en Yantra." },
+  { id: "dandelio-4", zone: "Dandelio · Pueblo Acrílico (4)", how: "Al pasarte el juego." },
+];
