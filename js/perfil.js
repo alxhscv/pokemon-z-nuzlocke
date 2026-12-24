@@ -5,7 +5,6 @@ import { reload } from "./data.js";
 import { renderMedalsEdit } from "./payos.js";
 import { fillHours } from "./presence.js";
 import { applyThemeIcon } from "./shell.js";
-import { ask } from "./dex.js";
 import { wipedText } from "./tickets.js";
 import { selectTab } from "./shell.js";
 import { showWipe } from "./ruleta-locke.js";
@@ -125,7 +124,6 @@ export async function changePassword() {
 }
 
 // ===================== wipeada =====================
-let wiping = false;
 export function renderWipe() {
   const btn = $("wipeadaBtn");
   if (!btn) return;
@@ -134,18 +132,10 @@ export function renderWipe() {
   $("wipeCount").textContent = S.wipes ? wipedText(S.user.id) : "";
   $("wipeNote").textContent = S.wipes === null ? "No disponible todavía (¿falta supabase/wipeada.sql?)."
     : S.wipes && !mine ? "No tienes Pokémon que perder." : "";
-  btn.disabled = wiping || !S.wipes || !mine;
+  btn.disabled = !S.wipes || !mine;
 }
-// da el ticket y lleva a la ruleta de Wipeo; los Pokémon se borran al girarla
-export async function wipeada() {
-  if (wiping) return;
-  wiping = true; renderWipe();
-  try {
-    if (!(await ask("¿WIPEADA? Irás a la ruleta de Wipeo. Al girarla se borran TODOS tus Pokémon.", "Ir a la ruleta"))) return;
-    const { error } = await db.rpc("wipeada");
-    if (error) return toast(error.message, true);
-    await reload();
-    selectTab("ruleta");
-    showWipe();
-  } finally { wiping = false; renderWipe(); }
+// solo lleva a la ruleta de Wipeo: se confirma y se borra al girarla
+export function wipeada() {
+  selectTab("ruleta");
+  showWipe();
 }

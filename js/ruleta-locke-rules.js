@@ -96,11 +96,6 @@ export function specError(drop) {
   }
   return null;
 }
-// tickets de Wipeo de `uid`: 1 por WIPEADA menos los giros hechos desde la primera (igual que wipe_spin en wipeada.sql)
-export const wipeTickets = (wipes, drops, uid) => {
-  const at = wipes.filter((w) => w.user_id === uid).map((w) => Date.parse(w.created_at)), first = Math.min(...at);
-  return Math.max(0, at.length - drops.filter((t) => t.wipe && t.uid === uid && t.ts >= first).length);
-};
 export const monPool = (f, entries, me, rival) => entries.filter((e) => e.user_id === (f.de === "yo" ? me : rival) && f.st.includes(e.status));
 // n elementos distintos al azar
 export function sample(list, n = 1) {

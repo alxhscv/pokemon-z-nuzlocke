@@ -3,7 +3,7 @@
 import { esc, db, S as APP, toast } from "./core.js";
 import { tone, noise, bell, shinyFanfare, isMuted, setMuted } from "./casino-audio.js";
 import { TIERS } from "./casino-gacha-logic.js";
-import { REGENTES, TICKET, beaten, spinPool, wipeTickets } from "./ruleta-locke-rules.js";
+import { REGENTES, TICKET, beaten, spinPool } from "./ruleta-locke-rules.js";
 import { COL, askUse, dropRow, expiry, flushDrops, ico, imgUrl, isExp as expiredFor, kind, load, loadCat, loadDrops, localKey, localTickets, okR, playerName, save, showRolled, wipeText } from "./tickets.js";
 import { ask } from "./dex.js";
 
@@ -216,17 +216,18 @@ function drawer(w) {
 // chip de tickets y estado del botón Girar (cada giro exige 1 ticket)
 function tkUi() {
   const chip = q("rlTk"), btn = q("rlSpin"); if (!chip || !btn) return;
-  const wipeMode0 = S.mode === "wipe", left = APP.wipes && APP.drops ? wipeTickets(APP.wipes, APP.drops, uid()) : "…";
-  chip.innerHTML = APP.user && wipeMode0 ? `💀 <b>${left}</b> tickets de Wipeo` : APP.user ? `${TICKET} <b>${S.tk ?? "…"}</b> tickets` : "Inicia sesión para usar tickets";
-  const wipeMode = wipeMode0, ok = !S.spinning && (wipeMode ? !wipeBlock() : S.tk > 0);
-  if (wipeMode) q("rlWipeMsg").textContent = wipeBlock() || `Tienes ${left} ${left === 1 ? "ticket" : "tickets"} de Wipeo. Pulsa la rueda: al girar se borran todos tus Pokémon.`;
+  const wipeMode = S.mode === "wipe";
+  chip.hidden = wipeMode;
+  chip.innerHTML = APP.user ? `${TICKET} <b>${S.tk ?? "…"}</b> tickets` : "Inicia sesión para usar tickets";
+  const ok = !S.spinning && (wipeMode ? !wipeBlock() : S.tk > 0);
+  if (wipeMode) q("rlWipeMsg").textContent = wipeBlock() || "Pulsa la rueda: al girar se borran todos tus Pokémon.";
   btn.setAttribute("aria-label", wipeMode ? "Girar la ruleta de Wipeo" : "Girar la ruleta (gasta 1 ticket)");
   btn.classList.toggle("off", !ok); btn.setAttribute("aria-disabled", String(!ok));
 }
 // por qué no se puede girar la de Wipeo ("" = se puede)
 const wipeBlock = () => !APP.user ? "Inicia sesión para girar la ruleta de Wipeo." : APP.wipes === undefined || APP.drops === undefined ? "Cargando…"
   : !APP.wipes || !APP.drops ? "La ruleta de Wipeo no está disponible (¿falta supabase/wipeada.sql?)." : !APP.players.some((p) => p.user_id === uid()) ? "Solo los jugadores pueden girarla."
-  : !wipeTickets(APP.wipes, APP.drops, uid()) && !load("rlWipe:" + uid()) ? "No tienes tickets de Wipeo: se consiguen con el botón WIPEADA." : "";
+  : !APP.entries.some((e) => e.user_id === uid()) && !load("rlWipe:" + uid()) ? "No tienes Pokémon que borrar." : "";
 const noTicket = () => !APP.user ? "Inicia sesión para usar tickets." : S.tk === null ? "Tickets no disponibles (¿falta supabase/tickets.sql?)." : "Necesitas un ticket: vence a un jefe con ruleta y que te acepten la misión.";
 export async function refreshTickets() {
   if (!S) return;
@@ -325,11 +326,15 @@ async function spin() {
   animate(win, () => done(S.cat, drop, seg.indexOf(win), key, tk));
 }
 
-// Wipeo: gasta 1 ticket de Wipeo. Sortea y guarda el servidor (wipe_spin) antes de animar; si falla el envío, se reintenta con el mismo cid.
+// Wipeo: sin ticket, con confirmación (borra los Pokémon). Sortea y guarda el servidor (wipe_spin) antes de animar; si falla el envío, se reintenta con el mismo cid.
 async function spinWipe() {
   const no = wipeBlock(); if (no) return toast(no, true);
   const me = uid(), key = "rlWipe:" + me;
   let cid = load(key, null);
+  if (S.asking) return;
+  S.asking = true;
+  try { if (!(await ask("¿WIPEADA? Se borrarán TODOS tus Pokémon.", "Sí, girar"))) return; } finally { S.asking = false; }
+  if (S.spinning || S.mode !== "wipe" || uid() !== me) return;
   S.spinning = true; tkUi();
   cid ||= "w-" + tkId();
   save(key, cid);

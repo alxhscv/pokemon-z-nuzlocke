@@ -1,7 +1,7 @@
 // Caducidad, sorteo y campos de los tickets de la Ruleta Locke. Uso: node scripts/ruleta-tickets-test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { REGENTES, expired, expiresAt, monPool, sample, specError, spinPool, spinsOf, useNote, wipeTickets } from "../js/ruleta-locke-rules.js";
+import { REGENTES, expired, expiresAt, monPool, sample, specError, spinPool, spinsOf, useNote } from "../js/ruleta-locke-rules.js";
 
 const jefes = JSON.parse(readFileSync(new URL("../data/jefes.json", import.meta.url))).map((b) => b.k);
 const regs = REGENTES.map((n, i) => `Derrota a ${n} · Regente ${i + 1}`);
@@ -106,13 +106,8 @@ assert.match(wd, /enable row level security/);
 assert.match(wd, /grant select \(id, user_id, run_id, created_at\) on public\.wipes/);
 assert.doesNotMatch(wd, /create policy[^;]*for (insert|update|delete|all)\b|grant (insert|update|delete|all)\b/i);
 assert.doesNotMatch(wd, /interval '30 minutes'/);
-assert.match(wd, /where id = pend;/);
+assert.match(wd, /insert into wipes\(user_id, run_id, entries\) values \(me, r, copia\)/);
+assert.doesNotMatch(wd, /tickets de Wipeo'/);
 assert.match(wd, /delete from entries where run_id = r and user_id = me returning/, "solo borra lo mío");
-for (const fn of ["wipeada", "wipe_spin"]) assert.match(wd, new RegExp(`revoke all on function public\\.${fn}\\(`), fn);
-const w = (day) => ({ user_id: "u", created_at: `2026-02-0${day}T00:00:00Z` }), spun = (day) => ({ wipe: true, uid: "u", ts: Date.parse(w(day).created_at) });
-assert.equal(wipeTickets([], [spun(1)], "u"), 0);
-assert.equal(wipeTickets([w(3)], [], "u"), 1);
-assert.equal(wipeTickets([w(3)], [spun(4)], "u"), 0);
-assert.equal(wipeTickets([w(3)], [spun(1)], "u"), 1, "un giro anterior al sistema de tickets no gasta");
-assert.equal(wipeTickets([w(3), w(5)], [spun(4)], "u"), 1);
+for (const fn of ["wipe_spin"]) assert.match(wd, new RegExp(`revoke all on function public\\.${fn}\\(`), fn);
 console.log("tickets OK");
