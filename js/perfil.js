@@ -7,7 +7,7 @@ import { fillHours } from "./presence.js";
 import { applyThemeIcon } from "./shell.js";
 import { wipedText } from "./tickets.js";
 import { selectTab } from "./shell.js";
-import { showWipe } from "./ruleta-locke.js";
+import { showWipe, refreshTickets } from "./ruleta-locke.js";
 import "./destino.js"; // botón del destino (se inicializa una sola vez)
 
 // ===================== banners =====================
@@ -130,12 +130,16 @@ export function renderWipe() {
   const player = S.players.some((p) => p.user_id === S.user.id), mine = S.entries.some((e) => e.user_id === S.user.id);
   $("wipeBar").classList.toggle("hidden", !player);
   $("wipeCount").textContent = S.wipes ? wipedText(S.user.id) : "";
-  $("wipeNote").textContent = S.wipes === null ? "No disponible todavía (¿falta supabase/wipeada.sql?)."
-    : S.wipes && !mine ? "No tienes Pokémon que perder." : "";
+  btn.title = S.wipes === null ? "No disponible todavía (¿falta supabase/wipeada.sql?)."
+    : S.wipes && !mine ? "No tienes Pokémon que perder." : "Te da 1 ticket para la ruleta de Wipeo. Nada cambia hasta que gires.";
   btn.disabled = !S.wipes || !mine;
 }
-// solo lleva a la ruleta de Wipeo: se confirma y se borra al girarla
-export function wipeada() {
+// da 1 ticket de Wipeo y lleva a su ruleta; nada cambia hasta girar
+export async function wipeada() {
+  const { error } = await db.rpc("wipeada");
+  if (error) return toast(error.message, true);
+  S.wipeTk = true;
   selectTab("ruleta");
   showWipe();
+  refreshTickets();
 }

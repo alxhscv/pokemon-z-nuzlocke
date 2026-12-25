@@ -1,14 +1,14 @@
 /* Minas 5x5: casillas que giran para mostrar cristal o Voltorb */
-.mn-stage{background:radial-gradient(ellipse at 50% 0,#1d2f5c,#0a0f22 80%)}
+.mn-stage{background:#111b38}
 .mn-info{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}
-.mn-info div{min-width:104px;padding:6px 12px;border-radius:12px;background:rgba(0,0,0,.4);text-align:center}
-.mn-info small{display:block;opacity:.75}.mn-info b{font-size:1.25rem;font-variant-numeric:tabular-nums;color:var(--cg-gold)}
+.mn-info div{min-width:104px;padding:6px 12px;border-radius:3px;background:rgba(0,0,0,.4);text-align:center}
+.mn-info small{display:block;opacity:.75}.mn-info b{font-family:var(--display);font-size:1.4rem;font-variant-numeric:tabular-nums;color:var(--cg-gold)}
 .mn-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;width:min(420px,100%);margin:0 auto 14px}
-.mn-tile{aspect-ratio:1;padding:0;border:0;background:none;cursor:pointer;perspective:500px;border-radius:14px}
+.mn-tile{aspect-ratio:1;padding:0;border:0;background:none;cursor:pointer;perspective:500px;border-radius:3px}
 .mn-tile:disabled{cursor:default}
 .mn-in{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.3,.7,.3,1.2)}
 .mn-tile.rev .mn-in{transform:rotateY(180deg)}
-.mn-front,.mn-back{position:absolute;inset:0;display:grid;place-items:center;border-radius:14px;backface-visibility:hidden}
+.mn-front,.mn-back{position:absolute;inset:0;display:grid;place-items:center;border-radius:3px;backface-visibility:hidden}
 .mn-front{background:linear-gradient(145deg,#3b4f8a,#222f5a);box-shadow:inset 0 0 0 2px #5a70b8,0 4px 8px rgba(0,0,0,.4);transition:filter .15s}
 .mn-front::after{content:"";width:30%;aspect-ratio:1;border-radius:50%;background:radial-gradient(#fff 28%,transparent 30%),linear-gradient(#e3350d 50%,#fff 50%);opacity:.5}
 .mn-tile:hover:not(:disabled):not(.rev) .mn-front,.mn-tile:focus-visible .mn-front{filter:brightness(1.4)}

@@ -1,25 +1,27 @@
 /* Chatbot de apoyo moral (Enfermera Joy). Abajo a la derecha; en móvil sube sobre la barra de pestañas. */
-.cbot-fab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:61;display:flex;align-items:center;gap:6px;min-height:var(--tap);padding:4px 12px 4px 6px;border:var(--bw) solid var(--edge);border-radius:var(--r-pill);background:var(--surface);color:var(--txt);font:700 var(--fs-sm) var(--sans);box-shadow:var(--sh-2);cursor:pointer}
+.cbot-fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:61;display:flex;align-items:center;gap:8px;min-height:var(--tap);padding:4px 16px 4px 6px;border:1px solid var(--edge);border-radius:3px;background:var(--surface);color:var(--txt);font:600 var(--fs-sm) var(--sans);box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
 .cbot-fab img{width:36px;height:36px;image-rendering:pixelated}
 .cbot-fab:hover{border-color:var(--accent)}
 .cbot-fab:focus-visible,.cbot-x:focus-visible,.cbot-chip:focus-visible,.cbot-send:focus-visible,.cbot-form input:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 body:has(.cb-pop) .cbot-fab{display:none}
 .cbot.open .cbot-fab{display:none}
-.cbot-panel{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:61;width:min(360px,calc(100vw - 28px));height:min(520px,calc(100vh - 28px));display:flex;flex-direction:column;border:var(--bw) solid var(--edge);border-radius:var(--r-lg);background:var(--surface);color:var(--txt);box-shadow:var(--sh-2);overflow:hidden}
+.cbot-panel{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:61;width:min(368px,calc(100vw - 32px));height:min(540px,calc(100vh - 32px));display:flex;flex-direction:column;border:1px solid var(--edge);border-radius:3px;background:var(--surface);color:var(--txt);box-shadow:0 16px 40px rgba(0,0,0,.35);overflow:hidden}
 .cbot-panel[hidden]{display:none}
-.cbot-head{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bar);color:#fff}
+.cbot-head{display:flex;align-items:center;gap:8px;padding:10px 8px 10px 12px;background:var(--surface2);border-bottom:1px solid var(--line);color:var(--title)}
 .cbot-head img{width:40px;height:40px;image-rendering:pixelated}
-.cbot-head div{flex:1;display:flex;flex-direction:column;line-height:1.2}
-.cbot-head small{opacity:.8}
-.cbot-x{width:var(--tap);height:var(--tap);border:0;background:transparent;color:inherit;font-size:1.6rem;cursor:pointer}
+.cbot-head div{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.cbot-head b{font-family:var(--display);font-weight:600;font-size:1.1rem}
+.cbot-head small{color:var(--muted);font-size:var(--fs-xs)}
+.cbot-x{width:36px;height:var(--tap);flex:none;border:0;background:transparent;color:var(--muted);font-size:1.6rem;cursor:pointer}
+.cbot-x:hover{color:var(--txt)}
 .cbot-note[hidden]{display:none}
-.cbot-info{width:28px;height:28px;flex:none;border:1px solid currentColor;border-radius:50%;background:transparent;color:inherit;font:italic 700 .9rem Georgia,serif;cursor:pointer}
+.cbot-info{width:28px;height:28px;flex:none;border:1px solid var(--edge);border-radius:50%;background:transparent;color:var(--muted);font:600 var(--fs-sm) var(--sans);cursor:pointer}
 .cbot-info:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-.cbot-note{margin:0;padding:6px 10px;font-size:var(--fs-xs);color:var(--muted);background:var(--surface2);border-bottom:1px solid var(--line)}
-.cbot-log{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
-.cbot-m{max-width:85%;padding:8px 10px;border-radius:var(--r-lg);font-size:var(--fs-sm);line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;animation:cbotIn .2s var(--ease)}
-.cbot-bot{align-self:flex-start;background:var(--surface2);border:1px solid var(--line)}
-.cbot-user{align-self:flex-end;background:var(--accent);color:#fff}
+.cbot-note{margin:0;padding:10px 14px;font-size:var(--fs-xs);line-height:1.5;color:var(--muted);background:var(--surface2);border-bottom:1px solid var(--line)}
+.cbot-log{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 12px;display:flex;flex-direction:column;gap:10px}
+.cbot-m{max-width:85%;padding:9px 12px;border-radius:3px;font-size:var(--fs-sm);line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap;animation:cbotIn .2s var(--ease)}
+.cbot-bot{align-self:flex-start;background:var(--surface2);border-bottom-left-radius:2px}
+.cbot-user{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:2px}
 .cbot-care{border:2px solid var(--ok);background:var(--surface)}
 .cbot-typing{color:var(--muted);font-style:italic}
 .cbot-typing::after{content:"…";display:inline-block;animation:cbotDots 1.2s steps(4,end) infinite;overflow:hidden;vertical-align:bottom;width:0}
@@ -28,19 +30,19 @@ body:has(.cb-pop) .cbot-fab{display:none}
 .cbot-ai{display:flex;align-items:center;gap:5px}
 .cbot-ai::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted)}
 .cbot-ai.on::before{background:var(--ok)}.cbot-ai.off::before{background:var(--warn,#e0a030)}
-.cbot-new{min-height:32px;padding:2px 10px;border:1px solid currentColor;border-radius:var(--r-pill);background:transparent;color:inherit;font:600 var(--fs-xs) var(--sans);cursor:pointer}
+.cbot-new{min-height:32px;flex:none;padding:2px 12px;border:1px solid var(--edge);border-radius:3px;background:transparent;color:var(--txt);font:600 var(--fs-xs) var(--sans);cursor:pointer}
 .cbot-new:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .cbot-send:disabled{opacity:.5;cursor:not-allowed}
 .cbot-count{padding:0 10px 6px;text-align:right;font-size:var(--fs-xs);color:var(--muted)}
 .cbot-count:empty{display:none}
 .cbot-count.max{color:var(--bad,#d33);font-weight:700}
-.cbot-quick{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 8px}
+.cbot-quick{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 10px}
 .cbot-quick:empty{display:none}
-.cbot-chip{min-height:36px;padding:4px 10px;border:1px solid var(--edge);border-radius:var(--r-pill);background:var(--surface);color:var(--txt);font:600 var(--fs-xs) var(--sans);cursor:pointer}
-.cbot-chip:hover{border-color:var(--accent)}
-.cbot-form{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}
-.cbot-form input{flex:1;min-width:0;min-height:var(--tap);padding:0 10px;border:var(--bw) solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--txt);font:inherit;font-size:16px}
-.cbot-send{width:var(--tap);min-height:var(--tap);border:0;border-radius:var(--r);background:var(--accent);color:#fff;font-size:1.1rem;cursor:pointer}
+.cbot-chip{min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:3px;background:transparent;color:var(--txt);font:600 var(--fs-xs) var(--sans);cursor:pointer}
+.cbot-chip:hover{border-color:var(--edge);background:var(--surface2)}
+.cbot-form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+.cbot-form input{flex:1;min-width:0;min-height:var(--tap);padding:0 14px;border:1px solid var(--edge);border-radius:3px;background:var(--bg);color:var(--txt);font:inherit;font-size:16px}
+.cbot-send{width:var(--tap);flex:none;min-height:var(--tap);border:0;border-radius:50%;background:var(--accent);color:#fff;font-size:1.1rem;cursor:pointer}
 @keyframes cbotIn{from{opacity:0;transform:translateY(6px)}}
 @media (max-width:640px){
   .cbot-fab{bottom:calc(72px + env(safe-area-inset-bottom))}

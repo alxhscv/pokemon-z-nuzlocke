@@ -190,7 +190,9 @@ async function act(id, how) {
   const msg = `${using ? "Ticket usado" : how === "old" ? "Ticket quitado" : "Ticket descartado"}: ${t.n}.`;
   if (APP.user) {
     let { error } = retarget ? await db.rpc("drop_target", { tid: id, tg: retarget }) : {};
-    if (!error) ({ error } = using ? await db.rpc("drop_use", { tid: id, txt: t.wipe && t.note ? `${t.note} — ${res.note.replace(`${t.n}: `, "")}`.slice(0, 500) : res.note }) : await db.rpc("drop_discard", { tid: id, was_expired: how === "old" }));
+    const txt = t.wipe && t.note ? `${t.note} — ${res?.note.replace(`${t.n}: `, "")}`.slice(0, 500) : res?.note;
+    if (!error) ({ error } = !using ? await db.rpc("drop_discard", { tid: id, was_expired: how === "old" })
+      : res.keep ? await db.rpc("wipe_keep", { tid: id, keep: res.keep, txt }) : await db.rpc("drop_use", { tid: id, txt }));
     if (error) toast(error.message, true); else shown();
     return refreshDrops();
   }
@@ -220,18 +222,22 @@ function tkUi() {
   chip.hidden = wipeMode;
   chip.innerHTML = APP.user ? `${TICKET} <b>${S.tk ?? "…"}</b> tickets` : "Inicia sesión para usar tickets";
   const ok = !S.spinning && (wipeMode ? !wipeBlock() : S.tk > 0);
-  if (wipeMode) q("rlWipeMsg").textContent = wipeBlock() || "Pulsa la rueda: al girar se borran todos tus Pokémon.";
+  if (wipeMode) q("rlWipeMsg").textContent = wipeBlock() || "Tienes 1 ticket de Wipeo. Pulsa la rueda: primero se sortea y luego se aplica lo que salga.";
   btn.setAttribute("aria-label", wipeMode ? "Girar la ruleta de Wipeo" : "Girar la ruleta (gasta 1 ticket)");
   btn.classList.toggle("off", !ok); btn.setAttribute("aria-disabled", String(!ok));
 }
 // por qué no se puede girar la de Wipeo ("" = se puede)
 const wipeBlock = () => !APP.user ? "Inicia sesión para girar la ruleta de Wipeo." : APP.wipes === undefined || APP.drops === undefined ? "Cargando…"
   : !APP.wipes || !APP.drops ? "La ruleta de Wipeo no está disponible (¿falta supabase/wipeada.sql?)." : !APP.players.some((p) => p.user_id === uid()) ? "Solo los jugadores pueden girarla."
-  : !APP.entries.some((e) => e.user_id === uid()) && !load("rlWipe:" + uid()) ? "No tienes Pokémon que borrar." : "";
+  : load("rlWipe:" + uid()) ? "" : !APP.entries.some((e) => e.user_id === uid()) ? "No tienes Pokémon."
+  : !APP.wipeTk ? "Pulsa WIPEADA (arriba) para conseguir tu ticket." : "";
 const noTicket = () => !APP.user ? "Inicia sesión para usar tickets." : S.tk === null ? "Tickets no disponibles (¿falta supabase/tickets.sql?)." : "Necesitas un ticket: vence a un jefe con ruleta y que te acepten la misión.";
 export async function refreshTickets() {
   if (!S) return;
   const root = S.root;
+  // giro de Wipeo que se quedó a medias (pestaña cerrada, fallo de red): se aplica al volver
+  const wk = APP.user && "rlWipe:" + uid();
+  if (wk && !S.spinning && load(wk, null) && !(await db.rpc("wipe_apply")).error) localStorage.removeItem(wk);
   if (APP.user) { const { data, error } = await db.rpc("rl_tickets"); S.tk = error ? null : data; } else S.tk = null;
   if (S && S.root === root) tkUi();
 }
@@ -326,29 +332,32 @@ async function spin() {
   animate(win, () => done(S.cat, drop, seg.indexOf(win), key, tk));
 }
 
-// Wipeo: sin ticket, con confirmación (borra los Pokémon). Sortea y guarda el servidor (wipe_spin) antes de animar; si falla el envío, se reintenta con el mismo cid.
+// Wipeo: sin ticket, con confirmación (no toca los Pokémon hasta que para la rueda, con wipe_apply). Sortea y guarda el servidor (wipe_spin) antes de animar; si falla el envío, se reintenta con el mismo cid.
 async function spinWipe() {
   const no = wipeBlock(); if (no) return toast(no, true);
   const me = uid(), key = "rlWipe:" + me;
   let cid = load(key, null);
   if (S.asking) return;
   S.asking = true;
-  try { if (!(await ask("¿WIPEADA? Se borrarán TODOS tus Pokémon.", "Sí, girar"))) return; } finally { S.asking = false; }
+  try { if (!(await ask("¿WIPEADA? El resultado es inapelable y se aplica a tus Pokémon.", "Sí, girar"))) return; } finally { S.asking = false; }
   if (S.spinning || S.mode !== "wipe" || uid() !== me) return;
   S.spinning = true; tkUi();
   cid ||= "w-" + tkId();
   save(key, cid);
   const { data, error } = await db.rpc("wipe_spin", { cid });
-  if (!error || error.code === "P0001") localStorage.removeItem(key);   // P0001: el servidor lo rechaza, no hay nada guardado
+  if (error?.code === "P0001") localStorage.removeItem(key);   // P0001: el servidor lo rechaza, no hay nada guardado
   const win = S.seg.find((s) => s.d.n === data?.name);
   if (!win) { S.spinning = false; tkUi(); if (error) toast(error.message, true); return; }
   clearHit(); if (S.hi >= 0) { S.hi = -1; draw(); }
-  animate(win, () => {
+  animate(win, async () => {
     const drop = win.d;
+    const { error: fail } = await db.rpc("wipe_apply");
+    if (fail) toast(`No se pudo aplicar el resultado: ${fail.message}. Vuelve a pulsar la rueda.`, true);
+    else localStorage.removeItem(key);
     landed(drop, S.seg.indexOf(win));
     const after = async () => {   // Último aliento: elegir al que revive (si se cancela, queda en «Mis tickets»)
       await refreshDrops();
-      const t = tickets().find((x) => x.cid === cid);
+      const t = tickets().find((x) => x.cid === (data.cid || cid));
       if (t) act(t.id, "done");
     };
     showCard(S.cat.wipeo, drop, `💀 Resultado inapelable. ${esc(wipeText(data.note))}`, after);

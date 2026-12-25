@@ -4,12 +4,12 @@
 .jg button:focus-visible,.jg select:focus-visible,.jg input:focus-visible{outline:3px solid #ffe27a;outline-offset:3px}
 
 /* ---- sello hanko (global: también se usa en la tarjeta del overlay) ---- */
-.jg-hanko{position:absolute;display:inline-grid;place-items:center;padding:2px 8px;border:2px solid #ffffffcc;outline:2px solid #c1272d;border-radius:4px;background:#c1272d;color:#fff;font:900 .78rem/1.2 var(--display,var(--sans)),"Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.06em;transform:rotate(-6deg);box-shadow:0 2px 6px #0008;z-index:2}
+.jg-hanko{position:absolute;display:inline-grid;place-items:center;padding:2px 8px;border:2px solid #ffffffcc;outline:2px solid #c1272d;border-radius:3px;background:#c1272d;color:#fff;font:900 .78rem/1.2 var(--display,var(--sans)),"Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.06em;transform:rotate(-6deg);box-shadow:0 2px 6px #0008;z-index:2}
 .jg-hanko.jg-rep{background:#5a4a2a;outline-color:#5a4a2a}
-.jg-h1{right:22px;top:20px;width:54px;height:54px;font-size:2rem;border-radius:6px;padding:0}
+.jg-h1{right:22px;top:20px;width:54px;height:54px;font-size:2rem;border-radius:3px;padding:0}
 
 /* ---- hero ---- */
-.jg-hero{position:relative;overflow:hidden;border-radius:var(--r-lg,14px);border:3px solid var(--gold);outline:2px solid var(--ink);outline-offset:-8px;background:radial-gradient(120% 90% at 50% 0,#7a1612 0,#3b0b0b 45%,#12090b 100%);color:var(--paper);padding:clamp(18px,4vw,34px);font-family:var(--sans),"Yu Gothic","Hiragino Sans",sans-serif;box-shadow:0 6px 0 #000a}
+.jg-hero{position:relative;overflow:hidden;border-radius:var(--r-lg);border:1px solid var(--gold);background:#2a0b0c;color:var(--paper);padding:clamp(18px,4vw,34px);font-family:var(--sans)}
 .jg-sea,.jg-asa{position:absolute;inset:0;pointer-events:none}
 /* seigaiha: olas concéntricas escalonadas */
 .jg-sea{top:auto;height:46%;opacity:.55;background:
@@ -17,7 +17,7 @@
  radial-gradient(circle at 50% 100%,transparent 0 30%,#e8b84a55 31% 33%,transparent 34% 46%,#e8b84a55 47% 49%,transparent 50% 62%,#e8b84a55 63% 65%,transparent 66%) 32px 16px/64px 32px;
  -webkit-mask:linear-gradient(transparent,#000 70%);mask:linear-gradient(transparent,#000 70%)}
 /* asanoha: hoja de cáñamo (aprox. con líneas a 60º) */
-.jg-asa{opacity:.12;background:
+.jg-asa{display:none;background:
  repeating-linear-gradient(60deg,transparent 0 22px,var(--gold) 22px 23px),
  repeating-linear-gradient(-60deg,transparent 0 22px,var(--gold) 22px 23px),
  repeating-linear-gradient(0deg,transparent 0 38px,var(--gold) 38px 39px);-webkit-mask:linear-gradient(#000,transparent 70%);mask:linear-gradient(#000,transparent 70%)}
@@ -28,19 +28,17 @@
 @keyframes jgFall{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(40px,230px) rotate(200deg)}100%{transform:translate(-20px,480px) rotate(420deg);opacity:0}}
 
 .jg-title{position:relative;text-align:center;margin-bottom:clamp(8px,2vw,18px)}
-.jg-kana{display:block;font:900 clamp(3.4rem,13vw,7rem)/1 "Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;color:#fff;letter-spacing:.06em;text-shadow:3px 3px 0 var(--red),6px 6px 0 #000a,0 0 28px #ffcb0555}
-.jg-lat{display:inline-block;margin-top:2px;padding:2px 18px;border-top:2px solid var(--gold);border-bottom:2px solid var(--gold);font:400 clamp(1rem,3vw,1.5rem)/1.4 var(--display,var(--sans));letter-spacing:.5em;padding-left:calc(18px + .5em);color:var(--gold)}
+.jg-kana{display:block;font:900 clamp(3.4rem,13vw,7rem)/1 "Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;color:#fff;letter-spacing:.06em;text-shadow:3px 3px 0 var(--red)}
+.jg-lat{display:inline-block;margin-top:2px;padding:2px 18px;border-top:2px solid var(--gold);border-bottom:2px solid var(--gold);font:600 clamp(1.2rem,3vw,1.7rem)/1.4 var(--display,var(--sans));color:var(--gold)}
 .jg-title p{margin:8px 0 0;font-size:.95rem;color:#f3e6c8cc}
 
 /* cartela dorada */
-.jg-cartela{position:relative;display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:clamp(14px,3vw,34px);align-items:center;padding:clamp(14px,3vw,26px);border:3px double var(--gold);border-radius:12px;background:linear-gradient(160deg,#1b0d0dcc,#2a0e0ecc);box-shadow:inset 0 0 0 4px #12090b,0 0 0 2px #12090b}
-.jg-cartela::before,.jg-cartela::after{content:"";position:absolute;width:18px;height:18px;border:3px solid var(--gold)}
-.jg-cartela::before{left:-3px;top:-3px;border-right:0;border-bottom:0}.jg-cartela::after{right:-3px;bottom:-3px;border-left:0;border-top:0}
+.jg-cartela{position:relative;display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:clamp(14px,3vw,34px);align-items:center;padding:clamp(14px,3vw,26px);border:1px solid #e8b84a55;border-radius:var(--r-lg);background:#180a0b}
 
 /* ---- máquina ---- */
 .jg-mach{position:relative;width:100%;max-width:300px;margin:0 auto}
 .jg-svg{display:block;width:100%;height:auto;filter:drop-shadow(0 10px 14px #000a)}
-.jg-t1{font:900 13px var(--display,var(--sans)),sans-serif;fill:#ffd96a;letter-spacing:.5px}
+.jg-t1{font:700 14px var(--display,var(--sans)),sans-serif;fill:#ffd96a;letter-spacing:.5px}
 .jg-t2{font:700 9px "Yu Mincho","Hiragino Mincho ProN",serif;fill:#f3e6c8}
 .jg-bci{transform-box:fill-box;transform-origin:center}
 .jg-crank-spin{transform-origin:0 0}
@@ -70,47 +68,47 @@
 
 /* ---- controles ---- */
 .jg-ctl{display:grid;gap:14px;align-content:center}
-.jg-purse{display:flex;align-items:center;gap:12px;padding:10px 14px;border:2px solid var(--gold);border-radius:12px;background:#12090bb0}
+.jg-purse{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid #e8b84a55;border-radius:var(--r);background:#0006}
 .jg-yen{display:grid;place-items:center;flex:none;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff1a8,#e8b84a 55%,#9a6b12);border:3px solid #6b4a10;color:#5a3a06;font:900 1.7rem/1 "Yu Mincho","Hiragino Mincho ProN",serif;box-shadow:inset 0 0 0 3px #ffe9a366,0 2px 0 #000}
-.jg-purse small{display:block;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:#f3e6c8aa}
-.jg-coins{font:400 clamp(1.8rem,5vw,2.4rem)/1 var(--display,var(--sans));color:#ffd96a}
-.jg-snd{margin-left:auto;padding:6px 12px;border:1px solid #e8b84a88;border-radius:999px;background:transparent;color:var(--paper);font-size:.8rem;cursor:pointer}
+.jg-purse small{display:block;font-size:var(--fs-sm);color:#f3e6c8bb}
+.jg-coins{font:700 clamp(2rem,5vw,2.6rem)/1 var(--display,var(--sans));color:#ffd96a}
+.jg-snd{margin-left:auto;padding:6px 12px;border:1px solid #e8b84a88;border-radius:3px;background:transparent;color:var(--paper);font-size:.8rem;cursor:pointer}
 .jg-snd:hover{background:#ffffff14}
 
-.jg-spin{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 18px;min-height:84px;border:3px solid var(--gold);border-radius:10px;cursor:pointer;color:#fff;background:linear-gradient(180deg,#e0382c,#a81c15);box-shadow:inset 0 0 0 3px #12090b66,0 6px 0 #5a0d09,0 10px 18px #0008;transition:transform .12s,box-shadow .12s,filter .2s}
+.jg-spin{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 18px;min-height:84px;border:2px solid var(--gold);border-radius:var(--r-lg);cursor:pointer;color:#fff;background:#b3201a;box-shadow:0 4px 0 #5a0d09;transition:transform .12s,box-shadow .12s,filter .2s}
 .jg-spin:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.1)}
-.jg-spin:active:not(:disabled){transform:translateY(4px);box-shadow:inset 0 0 0 3px #12090b66,0 2px 0 #5a0d09}
+.jg-spin:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #5a0d09}
 .jg-spin:disabled{cursor:not-allowed;filter:grayscale(.85) brightness(.7)}
 .jg-sk{font:900 2.4rem/1 "Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;letter-spacing:.3em;padding-left:.3em;text-shadow:2px 2px 0 #000a}
-.jg-sl{font:400 .95rem/1.2 var(--display,var(--sans));letter-spacing:.12em}
+.jg-sl{font:600 1.1rem/1.2 var(--display,var(--sans))}
 .jg-why{margin:0;min-height:1.3em;font-weight:700;color:#ffb3a8;text-align:center}
-.jg-link{justify-self:center;padding:8px 16px;border:2px solid var(--gold);border-radius:999px;background:transparent;color:var(--gold);font-weight:800;cursor:pointer;min-height:40px}
+.jg-link{justify-self:center;padding:8px 16px;border:2px solid var(--gold);border-radius:3px;background:transparent;color:var(--gold);font-weight:800;cursor:pointer;min-height:40px}
 .jg-link:hover{background:var(--gold);color:var(--ink)}
 .jg-link[hidden]{display:none}
 /* TEMPORAL: quitar el refill */
 .jg-refill-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
 .jg-refill:disabled{opacity:.5;cursor:wait}
-.jg-refill-tag{padding:2px 8px;border:1px dashed var(--gold);border-radius:6px;color:#f3e6c8cc;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase}
-.jg-prog{display:grid;gap:6px;padding:10px 14px;border:1px dashed #e8b84a88;border-radius:10px}
+.jg-refill-tag{padding:2px 8px;border:1px dashed var(--gold);border-radius:3px;color:#f3e6c8cc;font-size:var(--fs-xs)}
+.jg-prog{display:grid;gap:6px;padding:10px 14px;border:1px dashed #e8b84a88;border-radius:3px}
 .jg-pt{display:flex;justify-content:space-between;font-size:.9rem}.jg-pt b{color:#ffd96a}
-.jg-bar{height:12px;border-radius:999px;background:#000a;border:1px solid #e8b84a88;overflow:hidden}
+.jg-bar{height:12px;border-radius:3px;background:#000a;border:1px solid #e8b84a88;overflow:hidden}
 .jg-bar i{display:block;height:100%;background:linear-gradient(90deg,#b3201a,#ffd96a);transition:width .6s}
 
 /* ---- secciones inferiores (tema) ---- */
-.jg-sec,.jg-admin{padding:var(--sp-3,12px) var(--sp-4,16px);border:2px solid var(--line);border-left:6px solid #b3201a;border-radius:var(--r-lg,12px);background:var(--surface);color:var(--txt)}
-.jg-sec h3,.jg-admin h3{margin:0 0 10px;font-size:1.05rem}
+.jg-sec,.jg-admin{padding:var(--sp-3) var(--sp-4);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);color:var(--txt)}
+.jg-sec h3,.jg-admin h3{margin:0 0 10px;font:700 1.35rem/1.2 var(--display,var(--sans))}
 .jg-sec h3 span[lang=ja]{display:inline-block;margin-right:8px;padding:0 6px;border-radius:3px;background:#c1272d;color:#fff;font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:.85em}
 .jg-admin h3 span{font-weight:400;opacity:.7;font-size:.85em}
 .jg-note{margin:0 0 10px;color:var(--muted)}
 .jg-strip{display:flex;flex-wrap:wrap;gap:var(--sp-2,8px);min-height:64px}
-.jg-ch-i{position:relative;width:68px;height:68px;border:2px solid var(--c);border-radius:var(--r-lg,10px);background:var(--surface2);display:grid;place-items:center;animation:jgIn .4s}
+.jg-ch-i{position:relative;width:68px;height:68px;border:2px solid var(--c);border-radius:var(--r-lg,3px);background:var(--surface2);display:grid;place-items:center;animation:jgIn .4s}
 .jg-ch-i img{width:56px;height:56px;image-rendering:pixelated}
 .jg-ch-i em{position:absolute;bottom:1px;right:3px;font:700 .62rem var(--sans);font-style:normal;color:var(--muted)}
 @keyframes jgIn{from{opacity:0;transform:translateY(-10px) scale(.8)}}
 .jg-empty{color:var(--muted);align-self:center}
 .jg-rar{display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0;list-style:none}
-.jg-rar li{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border:2px solid var(--c);border-radius:999px;background:var(--surface2)}
-.jg-k{display:grid;place-items:center;min-width:2.8em;height:2.2em;padding:0 8px;border-radius:999px;background:var(--c);color:#111;font:900 1rem "Yu Mincho","Hiragino Mincho ProN",serif}
+.jg-rar li{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border:1px solid var(--c);border-radius:3px;background:var(--surface2)}
+.jg-k{display:grid;place-items:center;min-width:2.8em;height:2.2em;padding:0 8px;border-radius:3px;background:var(--c);color:#111;font:900 1rem "Yu Mincho","Hiragino Mincho ProN",serif}
 .jg-form{display:flex;flex-wrap:wrap;gap:var(--sp-3,12px);align-items:end}
 .jg-form label{display:grid;gap:4px;font-weight:700}
 
@@ -136,8 +134,8 @@
 
 /* Parte B: botones x1 / x10 y máquina en modo mega */
 .jg-spins{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.jg-spin10{border-color:#fff2b0;background:linear-gradient(180deg,#c99a22,#7a4b08);box-shadow:inset 0 0 0 3px #12090b66,0 6px 0 #3d2504,0 10px 18px #0008}
-.jg-spin10:active:not(:disabled){box-shadow:inset 0 0 0 3px #12090b66,0 2px 0 #3d2504}
+.jg-spin10{border-color:#ffe9a3;background:#805408;box-shadow:0 4px 0 #3d2504}
+.jg-spin10:active:not(:disabled){box-shadow:0 1px 0 #3d2504}
 .mega .jg-crank-spin{animation-duration:.3s}
 .mega .jg-svg{animation-duration:.06s}
 .lit10 .jg-bc .jg-bci path:first-child{fill:var(--k)}
@@ -159,9 +157,9 @@
 
 /* botón "?" de probabilidades y su diálogo */
 .jg-mw{position:relative}
-.jg-odds{position:absolute;z-index:3;top:2px;right:2px;width:40px;height:40px;border-radius:50%;border:2px solid var(--gold);background:#12090bf0;color:var(--gold);font-weight:900;font-size:1.2rem;cursor:pointer;box-shadow:0 0 10px #0008}
+.jg-odds{position:absolute;z-index:3;top:2px;right:2px;width:40px;height:40px;border-radius:50%;border:2px solid var(--gold);background:#12090bf0;color:var(--gold);font-weight:800;font-size:1.2rem;cursor:pointer}
 .jg-odds:hover,.jg-odds:focus-visible{background:var(--gold);color:var(--ink)}
-.jg-odds-dlg{width:min(94vw,480px);max-height:88vh;overflow:auto;padding:18px;border:3px double var(--gold);border-radius:12px;background:#1b0d0d;color:var(--paper)}
+.jg-odds-dlg{width:min(94vw,480px);max-height:88vh;overflow:auto;padding:18px;border:1px solid var(--gold);border-radius:var(--r-lg);background:#1b0d0d;color:var(--paper)}
 .jg-odds-dlg::backdrop{background:#000a}
 .jg-odds-dlg h3,.jg-odds-dlg h4{margin:0 0 8px}.jg-odds-dlg h4{margin-top:14px}
 .jg-ol{margin:0 0 10px;padding-left:18px;display:grid;gap:4px}

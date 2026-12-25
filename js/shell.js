@@ -19,6 +19,20 @@ function syncAdmin() {
 }
 if ($("userInfo")) new MutationObserver(syncAdmin).observe($("userInfo"), { attributes: true, attributeFilter: ["class"] });
 
+// en escritorio el menú es vertical (mismo corte que styles.css): flechas arriba/abajo; izquierda/derecha ya las pone app.js
+const side = matchMedia("(min-width: 1000px)");
+const orient = () => $("tabs")?.setAttribute("aria-orientation", side.matches ? "vertical" : "horizontal");
+side.addEventListener("change", orient);
+orient();
+$("tabs")?.addEventListener("keydown", (e) => {
+  const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+  if (!d || !side.matches) return;
+  e.preventDefault();
+  const tabs = [...$("tabs").querySelectorAll(".tab:not(.hidden)")];
+  const n = tabs[(tabs.indexOf(e.target) + d + tabs.length) % tabs.length];
+  n.focus(); selectTab(n.dataset.tab);
+});
+
 // pestañas
 export function selectTab(name) {
   const sub = name === "gacha" ? name : "";   // el Gacha vive dentro del Casino
@@ -27,6 +41,7 @@ export function selectTab(name) {
     const on = b.dataset.tab === name;
     b.classList.toggle("active", on);
     b.setAttribute("aria-selected", on ? "true" : "false");
+    if (on) b.scrollIntoView({ block: "nearest", inline: "nearest" });   // barra móvil y menú lateral con desplazamiento
   });
   document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + name));
   if (name === "perfil") fillProfile();
@@ -66,7 +81,6 @@ export function applyThemeIcon() {
   document.querySelector(".icon-moon")?.classList.toggle("hidden", !dark);
   document.querySelector(".icon-sun")?.classList.toggle("hidden", dark);
   $("themeName").textContent = $("menuThemeName").textContent = dark ? "Oscuro" : "Claro";
-  $("themeToggle")?.toggleAttribute("aria-disabled", !!document.documentElement.dataset.skin);
   $("themeToggle")?.toggleAttribute("aria-disabled", !!document.documentElement.dataset.skin);
   $("themeToggle")?.setAttribute("aria-label", dark ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
 }

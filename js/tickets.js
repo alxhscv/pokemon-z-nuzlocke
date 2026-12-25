@@ -60,15 +60,17 @@ export async function loadDrops() {
   const u = S.user.id;
   await loadCat().catch(() => {});
   await flushDrops();
-  const [d, m, c, w] = await Promise.all([
+  const [d, m, c, w, wt] = await Promise.all([
     db.from("drop_tickets").select().order("obtained_at", { ascending: false }).limit(1000),
     db.from("missions").select("id,title"),
     db.from("mission_completions").select("mission_id,user_id,status,decided_at,ticket"),
     db.from("wipes").select("user_id,created_at"),   // falla si falta supabase/wipeada.sql
+    db.from("wipe_tickets").select("user_id"),   // solo devuelve el mío
   ]);
   if (S.user?.id !== u) return;
   if (!m.error && !c.error) S.mis = { missions: m.data, completions: c.data };
   if (!w.error) S.wipes = w.data; else S.wipes ??= null;
+  if (!wt.error) S.wipeTk = wt.data.length > 0;
   if (d.error) { S.drops ??= null; return; }
   S.drops = d.data.map((x) => {
     const cat = byDrop.get(x.drop_name);
@@ -211,7 +213,9 @@ export async function askUse(t, { me, rivals, target }) {
         if (v.length) parts.push((f.pre || "") + v.join(", "));
       });
       const free = d.querySelector('[name="libre"]').value.trim();
-      done({ rival, rolled: rolled.join(", "), note: useNote(t.n, rivals.find((r) => r.id === rival)?.name, parts, free) });
+      const live = spec.findIndex((f) => f.k === "superviviente");   // «Último aliento»: a quién revive
+      const keep = live < 0 ? undefined : t.opts?.[box(live).querySelector("select")?.value]?.id;
+      done({ keep, rival, rolled: rolled.join(", "), note: useNote(t.n, rivals.find((r) => r.id === rival)?.name, parts, free) });
     };
     d.querySelector(".ghost").onclick = () => done(null);
     d.onclose = () => done(null);   // Esc
