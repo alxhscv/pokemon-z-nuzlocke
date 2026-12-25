@@ -13,7 +13,7 @@ export const ROUTE_ZONES = [
   ["Hasta el Gym 1", ["Inicial / Regalo", "Pueblo Lienzo", "Ruta 1", "Pueblo Vinilo", "Catacumbas Meridionales (opcional)", "Ruta 2", "Cueva Grisalla", "Ciudad Grisalla", "Ruta 3", "Pueblo Acrílico", "Tyrogue de evento (opcional)"]],
   ["Hasta el Gym 2", ["Ruta 4", "Bosque Ladera", "Pueblo Collage", "Ruta 5", "Santuario de los reyes", "Ciudad Óleo"]],
   ["Hasta el Gym 3", ["Patio trasero (Chateau Rosillon)", "Antigua Biblioteca (Chateau Rosillon)", "Torre Guardia Sur (opcional)", "Ruta 6", "Cueva Lóbrega (opcional)", "Pueblo Profano", "Pantano Profano", "Ruta 7 Norte", "Ruta 7 Sur", "Cueva Refulgente", "Ciudad Novarte", "Colina de Tormenta", "Taller Quemado"]],
-  ["Hasta el Gym 4", ["Ruta 8", "Eevee Ruta 8 (opcional)", "Catacumbas Septentrionales (opcional)", "Pueblo Bodegón", "Santuario Prosperidad"]],
+  ["Hasta el Gym 4", ["Ruta 8 Oeste", "Ruta 8 Este", "Eevee Ruta 8 (opcional)", "Catacumbas Septentrionales (opcional)", "Pueblo Bodegón", "Santuario Prosperidad"]],
   ["Hasta el Gym 5", ["Restaurante Le Chonk (opcional)", "Ruta 9", "Ruta 10", "Estación de servicio (opcional)", "Pueblo Petroglifo", "Isla Certijo (opcional)", "Ruta 11", "Ciudad Relieve"]],
   ["Hasta el Gym 6", ["Gruta Tierraunida", "Ruta 12", "Viejo Vánitas", "Bastión de la Regente (gym atrapable)"]],
   ["Final del primer arco", ["Ruta 13", "Ciudad Luminalia Oeste", "Criptas de Luminalia"]],
