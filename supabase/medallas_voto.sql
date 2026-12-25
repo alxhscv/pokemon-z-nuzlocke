@@ -7,7 +7,7 @@ create or replace function public._approve_mission(mid uuid, uid uuid)
 returns void language plpgsql security definer set search_path = public as $$
 declare v_coins int; v_medal int;
 begin
-  update mission_completions set status = 'approved', decided_at = now(), ticket = true
+  update mission_completions set status = 'approved', decided_at = now(), ticket = not exists (select 1 from missions where id = mid and title ~ '^Checkpoint [0-9]')  /* los checkpoints no dan ticket */
    where mission_id = mid and user_id = uid and status = 'pending';
   if not found then raise exception 'la petición ya no está pendiente'; end if;
   select reward_coins into v_coins from mission_rewards where mission_id = mid;

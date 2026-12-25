@@ -1064,6 +1064,14 @@ input[type=search]::-webkit-search-cancel-button,input::-ms-reveal,input::-ms-cl
 .mrw.locked{color:var(--muted)}
 .mrw.locked svg{width:16px;height:16px}
 .mbtns{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.msub{display:flex;gap:4px}
+.msub .btn[aria-pressed="true"]{border-color:var(--hl);box-shadow:inset 0 -3px 0 var(--hl)}
+/* barra de fin de arco: bandera a cuadros a la izquierda */
+.mrow.cp{position:relative;padding:18px 16px 18px 48px;border:2px solid var(--hl)}
+.mrow.cp.done{border-color:var(--ok)}
+.mrow.cp::before{content:"";position:absolute;inset:0 auto 0 0;width:28px;background:repeating-conic-gradient(var(--title) 0 25%,var(--surface) 0 50%) 0 0/14px 14px}
+.mrow.cp h3{font-family:var(--display);font-size:2rem;line-height:1;letter-spacing:.04em}
+.mrow.cp p{margin-top:6px}
 @media (max-width:640px){.mrow{flex-wrap:wrap}.mbtns{width:100%;justify-content:space-between}}
 #bossDialog{max-width:720px;width:min(96vw,720px);max-height:min(90vh,780px);max-height:min(90svh,780px)}
 #bossDialog[open]{display:flex;flex-direction:column}
