@@ -61,6 +61,7 @@ pestañas pasan a una **barra inferior fija** y los modales a **hoja inferior** 
 ---
 
 ## Estado y próximos pasos (para retomar)
+- **Ruta 7 y WIPEADA (2026-12-25, subido):** la Ruta 7 está partida en **Ruta 7 Norte** y **Ruta 7 Sur** (`ROUTE_ZONES`); las 4 capturas antiguas se repartieron en Supabase (una en cada una por jugador, al azar). El botón WIPEADA pasó de debajo de las pestañas a la tarjeta «Wipeo» de Perfil. Sin ver en navegador con sesión.
 - **Hecho y subido:** Gacha con Fichas y Álbum de 1274 cromos, Mercado con venta rápida, Casino con Blackjack y Apuestas deportivas, Juicios estilo Ace Attorney; Pokédex de Z (1018, sprites en `img/pokemon/`), selector Pokédex, pestaña Arena (Showdown incrustado), misiones con aprobación del admin, 83 misiones de jefes (80 por combate y 3 opcionales) con «Detalles» y movimientos coloreados con ficha.
 - **Aplicado en Supabase y subido (a 2026-12-24):** `tickets.sql`, `boss_spins.sql`, `medallas_voto.sql`, `drop_tickets.sql`, `wipeada.sql` y `prodigio.sql` (tiradas solo por jefes de la norma 22, Regentes con 2 aceptaciones, historial de tickets, botón WIPEADA y ruleta de Wipeo sin ticket). Tickets de todos puestos a 0. Al re-ejecutar `tickets.sql`, repetir después `boss_spins.sql`, `medallas_voto.sql` y `wipeada.sql`.
 - **Sin probar con sesión real:** girar y usar tickets (objetivos por drop), historial y perfil, botón WIPEADA y ruleta de Wipeo (el flujo actual sin ticket no se ha visto en navegador; el SQL sí se probó con rollback), aceptar un Regente con 2 cuentas, ranking de Horas, registrar y deshacer un intercambio de Don Prodigio (el SQL sí se probó con rollback).
@@ -479,6 +480,7 @@ Botón flotante abajo a la derecha (icono local `img/joy.png`); el aviso de priv
 - **Endurecimiento (2026-12-22):** refill de fichas limitado, `gacha_pull(n)` revocado, `is_admin()` invoker (+ políticas de lectura propia en `admin_links`/`admin_mode`), `search_path` fijo en `_trial_characters`, `reload()` ya no vacía listas si falla una consulta, aviso en `missions.sql`. Aplicado en Supabase y en los `.sql` del repo.
 
 ## Pendiente (actualizado 2026-12-25)
+- [ ] **Mejora gráfica (propuesta, sin decidir):** agrupar las 17 pestañas en ~5 grupos (barra inferior en móvil); un solo estilo de iconos (Ranking y Arena repiten icono); mismo molde de títulos, tarjetas y botones en todas las pestañas. Antes de tocar, enseñar boceto.
 - [ ] **Probar en el navegador** (nada de esto se ha visto con sesión real): giro de la Ruleta Locke con ticket; Misiones (rechazo por 2, deshacer voto, cancelar petición, desaceptar); Perfil → Pedir cambio de contraseña, «¿Olvidaste tu contraseña?» en el login y aprobar/rechazar como admin en Payos; ficha de payo como admin (guardar perfil, cambiar clave, eliminar); botón «Admin» de Alex y aspecto del modo admin (claro, oscuro, temas y móvil); refill de fichas limitado.
 - [ ] **Don Prodigio:** registrar y deshacer un intercambio con una cuenta real; contrastar los sitios con el juego (salen de la guía).
 - [ ] **Probar con 2 cuentas de jugador** el flujo de votos de misiones (aceptar/rechazar con 2 distintos).
