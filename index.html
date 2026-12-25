@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Pixelify+Sans:wght@400..700&family=Silkscreen&display=swap" />
   <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
-  <link rel="stylesheet" href="css/styles.css?v=32" />
+  <link rel="stylesheet" href="css/styles.css?v=33" />
   <link rel="stylesheet" href="css/destino.css?v=1" />
   <link rel="stylesheet" href="css/themes.css?v=4" />
   <link rel="stylesheet" href="css/casino.css?v=11" />
@@ -239,11 +239,6 @@
           <span>Perfil</span>
         </button>
       </nav>
-      <div class="wipe-bar hidden" id="wipeBar">
-        <button type="button" class="btn danger" id="wipeadaBtn" disabled>💀 WIPEADA</button>
-        <p class="muted" id="wipeNote" role="status"></p>
-      </div>
-
       <!-- Rutas -->
       <div class="panel active" id="panel-rutas" role="tabpanel" aria-label="Rutas" tabindex="0">
         <header class="panel-head"><h2>Rutas</h2><p class="muted">Qué ha pasado en cada ruta, jugador a jugador.</p></header>
@@ -442,9 +437,11 @@
               <div class="form-actions"><button type="submit" class="btn primary">Pedir cambio</button></div>
             </form>
           </div>
-          <div class="card wipe-card">
+          <div class="card wipe-card hidden" id="wipeBar">
             <h3>Wipeo</h3>
             <p id="wipeCount"></p>
+            <button type="button" class="btn danger" id="wipeadaBtn" disabled>💀 WIPEADA</button>
+            <p class="muted" id="wipeNote" role="status"></p>
           </div>
           <div class="card destino-card">
             <h3>Botón del destino</h3>

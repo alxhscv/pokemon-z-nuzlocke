@@ -477,9 +477,8 @@ dialog menu{display:flex;gap:10px;justify-content:flex-end;padding:0;margin:22px
 
 /* botón WIPEADA */
 .wipe-card{grid-column:1/-1;text-align:center}
-.wipe-bar{text-align:center;margin:12px auto;width:min(94vw,420px)}
-#wipeadaBtn{width:100%;justify-content:center;min-height:56px;font-size:1.8rem;font-weight:900;letter-spacing:.08em}
-.wipe-bar p:empty{display:none}
+#wipeadaBtn{width:min(100%,420px);justify-content:center;min-height:56px;font-size:1.8rem;font-weight:900;letter-spacing:.08em}
+.wipe-card p:empty{display:none}
 
 /* confeti dorado (medalla) */
 .confetti{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:60;overflow:hidden}
