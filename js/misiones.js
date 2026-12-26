@@ -12,7 +12,7 @@ export const LOCK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 export let missions = [], rewards = new Map(), completions = [], votes = [], missionId = null;
 let pendOpen = false;   // panel «Pendientes» abierto; sobrevive a renderMissions
 let cpOnly = false;     // submenú «Checkpoints»
-const isCp = (t) => /^Checkpoint \d/.test(t || "");   // fin de arco (supabase/checkpoints.sql): se vota como un jefe, sin premio ni ticket
+const isCp = (t) => /^Checkpoint \d/.test(t || "");   // puntos de reinicio (supabase/checkpoints.sql): se vota como un jefe, sin premio ni ticket
 const bosses = new Map();   // título de misión → jefe (data/jefes.json, ver scripts/build_jefes.py)
 export async function loadMissions() {
   if (!bosses.size) await fetch("data/jefes.json").then((r) => r.json()).then((l) => l.forEach((b) => bosses.set(b.k, b))).catch(() => {});
@@ -71,10 +71,11 @@ export function renderMissions() {
       : `<button type="button" class="btn primary" data-done="${esc(m.id)}" data-retry="${s === "rejected" ? 1 : 0}">${s === "rejected" ? "Reintentar" : "Aceptar"}</button>`;
     if (isCp(m.title)) {
       const who = completions.filter((c) => c.mission_id === m.id && c.status === "approved").map((c) => nameOf(c.user_id));
+      const start = m.title === "Checkpoint 1";   // inicio del juego: no se pide ni se vota
       return `<article class="mrow cp${done ? " done" : ""}">
       <div class="mtxt"><h3><b>CHECKPOINT</b> ${esc(m.title.replace(/\D/g, ""))}</h3><p>${esc(desc)}</p>
-        <p class="mmeta">${who.length ? `Ya han llegado: ${esc(who.join(", "))}` : "Todavía no ha llegado nadie"}${s === "rejected" && !S.isAdmin ? `<span class="no-tag">Rechazada</span>` : ""}</p></div>
-      ${S.isAdmin ? "" : `<div class="mbtns">${done ? `<span class="done-tag">Alcanzado</span>` : action}</div>`}
+        <p class="mmeta">${start ? "Todos empiezan aquí" : who.length ? `Ya han llegado: ${esc(who.join(", "))}` : "Todavía no ha llegado nadie"}${s === "rejected" && !S.isAdmin ? `<span class="no-tag">Rechazada</span>` : ""}</p></div>
+      ${S.isAdmin || start ? "" : `<div class="mbtns">${done ? `<span class="done-tag">Alcanzado</span>` : action}</div>`}
     </article>`;
     }
     return `<article class="mrow${done ? " done" : ""}${mn ? " gym" : ""}">
