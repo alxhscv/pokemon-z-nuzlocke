@@ -1,11 +1,11 @@
 // UI del chatbot de apoyo moral (Enfermera Joy). IA (Gemini) con caída a un bot de frases local; nada se guarda.
 import { esc } from "./core.js";
 import { reply, estadoInicial } from "./chatbot-logic.js?v=4";
-import { askAI, aiAvailable, msUntilNext, errKind } from "./chatbot-ai.js?v=6";
+import { askAI, aiAvailable, msUntilNext, errKind } from "./chatbot-ai.js?v=8";
 
 const SPRITE = "img/joy.png";   // enfermera (sprite de entrenador, local)
 const RAPIDAS = ["Se me ha muerto un Pokémon", "Un jefe me ha ganado", "Estoy de mala racha capturando"];
-const MAX = 300;
+const MAX = 2000;
 let wired = false;
 
 export function wireChatbot() {
@@ -48,7 +48,7 @@ export function wireChatbot() {
     log.appendChild(d); log.scrollTop = log.scrollHeight;
     return d;
   };
-  const updCount = () => { const n = input.value.length; count.textContent = n >= MAX - 60 ? `${n}/${MAX}` : ""; count.classList.toggle("max", n >= MAX); };
+  const updCount = () => { const n = input.value.length; count.textContent = n >= MAX - 200 ? `${n}/${MAX}` : ""; count.classList.toggle("max", n >= MAX); };
   const welcome = () => {
     bubble("bot", "¡Hola, entrenador! Soy Joy, la enfermera de guardia. No te curo los Pokémon caídos, pero sí el ánimo. ¿Qué tal vas?");
     quick.innerHTML = RAPIDAS.map((q) => `<button type="button" class="cbot-chip">${esc(q)}</button>`).join("");

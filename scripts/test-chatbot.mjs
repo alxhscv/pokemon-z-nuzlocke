@@ -51,24 +51,29 @@ for (const t of ["", "   ", null, undefined, 42, {}, [], "😀😀", "\u0000", "
 assert.ok(reply("hola", null, () => 5).text);
 // IA (sin red)
 import { buildMessages, parseAIResponse, canCall, COOLDOWN_MS, aiAvailable, RETRY_DOWN_MS, msUntilCall, errKind } from "../js/chatbot-ai.js";
-const hh = Array.from({ length: 20 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: "m" + i }));
+const hh = Array.from({ length: 50 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: "m" + i }));
 const bm = buildMessages([...hh, { role: "system", content: "x" }, null]);
-assert.equal(bm[0].role, "system"); assert.equal(bm.length, 7); assert.equal(bm.at(-1).content, "m19");
+assert.equal(bm[0].role, "system"); assert.equal(bm.length, 41); assert.equal(bm.at(-1).content, "m49");
+assert.equal(buildMessages([{ role: "user", content: "a".repeat(5000) }])[1].content.length, 4000);
 assert.equal(buildMessages(undefined).length, 1);
 const ok = (c) => parseAIResponse({ choices: [{ message: { content: c } }] });
-assert.equal(ok("  Hola\n entrenador. "), "Hola\nentrenador.");
-for (const bad of ["", "   ", "mira https://x.com", "entra en www.malo.es", null, 5]) assert.equal(ok(bad), null, String(bad));
-assert.equal(ok("usa node.js o main.es"), "usa node.js o main.es");   // dominios sueltos: texto normal
+assert.equal(ok("  Hola  \n  entrenador. "), "Hola\n  entrenador.");   // conserva la sangría
+for (const bad of ["", "   ", null, 5]) assert.equal(ok(bad), null, String(bad));
+assert.equal(ok("mira https://x.com y www.a.es"), "mira https://x.com y www.a.es");   // los enlaces pasan: se pintan con textContent
 assert.equal(ok("Esto es **negrita** y *cursiva*."), "Esto es negrita y cursiva.");
 assert.equal(ok("Pasos:\n* uno\n* dos"), "Pasos:\n• uno\n• dos");
 assert.equal(parseAIResponse(null), null); assert.equal(parseAIResponse({}), null);
-assert.ok(ok("Frase corta. ".repeat(100)).length <= 1500);
+assert.ok(ok("Frase corta. ".repeat(200)).length > 1500);
+assert.ok(ok("Frase corta. ".repeat(1000)).length <= 8000);
+import { readFileSync } from "node:fs";
+const prompt = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8").match(/const SISTEMA = .*;/)[0];
+assert.equal(prompt("js/chatbot-ai.js"), prompt("supabase/functions/chat/index.ts"));
 assert.ok(canCall(1e6, 0)); assert.ok(!canCall(1000 + COOLDOWN_MS - 1, 1000)); assert.ok(canCall(1000 + COOLDOWN_MS, 1000));
 // estado de la IA y errores
 assert.ok(aiAvailable(5, 0)); assert.ok(!aiAvailable(1000 + RETRY_DOWN_MS - 1, 1000)); assert.ok(aiAvailable(1000 + RETRY_DOWN_MS, 1000));
 assert.equal(msUntilCall(5, 0), 0); assert.equal(msUntilCall(1000, 500), COOLDOWN_MS - 500); assert.equal(msUntilCall(1e6, 500), 0);
 for (const s of [502, 503, 504, 401]) assert.equal(errKind({ status: s }), "down", String(s));
-assert.equal(errKind({ status: 429 }), "rate");
+assert.equal(errKind({ status: 429 }), "rate"); assert.equal(errKind({ status: 422 }), "bad");
 assert.equal(errKind(new TypeError("fetch")), "net"); assert.equal(errKind({ name: "AbortError" }), "net");
 assert.equal(errKind(new Error("respuesta no válida")), "bad");
 console.log("chatbot OK");

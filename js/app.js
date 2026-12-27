@@ -10,7 +10,7 @@ import { wireDex } from "./dex.js";
 import { wireCalc } from "./calc.js";
 import { wireTipos } from "./tipochart.js?v=5";
 import { loadInfo, wireInfo } from "./info.js";
-import { wireChatbot } from "./chatbot.js?v=10";
+import { wireChatbot } from "./chatbot.js?v=12";
 
 let POKE = [];
 

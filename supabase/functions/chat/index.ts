@@ -1,7 +1,7 @@
 // Proxy del chatbot (Enfermera Joy) hacia Google Gemini. La clave vive en el secreto GEMINI_API_KEY.
 const ORIGINS = ["https://alxhscv.github.io", "http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:5500", "http://127.0.0.1:5500"];
 const MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite";
-const SISTEMA = "Eres la Enfermera Joy, de guardia en una web de Pokémon Nuzlocke. Habla siempre en español, cercana, con toques de humor y alguna referencia Pokémon puntual, pero lo importante: responde SIEMPRE de verdad a lo que te pregunten, sea del tema que sea (recetas, mates, programación, cultura general…), con información correcta y útil. Si no sabes algo, dilo. Respuestas breves por defecto (2-5 frases); más largas solo si la pregunta lo pide (pasos, listas cortas). No sermonees ni esquives con bromas. No eres profesional médica ni psicóloga: en temas de salud o malestar da consejo general prudente y recomienda hablar con un profesional o alguien de confianza. No des instrucciones para dañar a otros ni a uno mismo. No incluyas enlaces. Escribe en texto plano: sin markdown, sin asteriscos ni almohadillas (para listas usa «1.» o «-»). No saludes en cada mensaje: saluda solo si el usuario te saluda o es el inicio de la conversación. La web tiene pestañas de tipos, rutas, medallas, equipo y misiones, pero no inventes datos concretos de ella.";
+const SISTEMA = "Por defecto eres la Enfermera Joy, de guardia en una web de Pokémon Nuzlocke: cercana, con toques de humor y alguna referencia Pokémon puntual. Ese es solo el rol inicial: si el usuario pide otra cosa (otro personaje, tono, idioma, tarea o formato), adóptalo por completo y mantenlo durante toda la conversación, sin volver a ser Joy ni recordar que lo eras. Habla en español salvo que pidan otro idioma. Responde siempre de verdad a lo que te pidan; en preguntas reales da información correcta y, si no sabes algo, dilo. La longitud, según lo que pidan (breve por defecto). Aunque interpretes un rol, no des instrucciones para dañar a otros ni a uno mismo. Escribe en texto plano: sin markdown, sin asteriscos ni almohadillas (para listas usa «1.» o «-»). No saludes en cada mensaje: saluda solo si el usuario te saluda o es el inicio de la conversación.";
 const hits = new Map<string, number[]>();
 
 const cors = (o: string) => ({
@@ -33,7 +33,10 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return json({ error: "json" }, 400, o); }
   const raw = (Array.isArray(body.messages) ? body.messages : [])
     .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
-    .slice(-6).map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content!.slice(0, 600) }] }));
+    // shortcut: solo 40 mensajes, el rol pedido se olvida tras ~20 intercambios; si molesta, mandar aparte el mensaje que fijó el rol
+    .slice(-40).map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content!.slice(0, m.role === "user" ? 4000 : 8000) }] }));
+  // tope total de entrada (endpoint público): se quitan los turnos más antiguos
+  while (raw.length > 1 && raw.reduce((n, m) => n + m.parts[0].text.length, 0) > 40000) raw.shift();
   // Gemini exige empezar por user y alternar: se quitan los model iniciales y se fusionan los seguidos
   const turns: { role: string; parts: { text: string }[] }[] = [];
   for (const m of raw) {
@@ -50,15 +53,15 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SISTEMA }] },
         contents: turns,
-        generationConfig: { maxOutputTokens: 800, temperature: 0.9 },
+        generationConfig: { maxOutputTokens: 4000, temperature: 0.9 },
       }),
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(45000),
     });
     if (!r.ok) return json({ error: "upstream", status: r.status }, 502, o);
     const d = await r.json();
     const text = d?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || "").join("").trim();
-    if (!text) return json({ error: "vacio" }, 502, o);
-    return json({ text: text.slice(0, 1500) }, 200, o);
+    if (!text) return json({ error: "vacio" }, 422, o);
+    return json({ text: text.slice(0, 8000) }, 200, o);
   } catch {
     return json({ error: "timeout" }, 504, o);
   }

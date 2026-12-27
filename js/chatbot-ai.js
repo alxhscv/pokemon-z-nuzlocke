@@ -2,9 +2,10 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 const URL_AI = SUPABASE_URL + "/functions/v1/chat";
 export const COOLDOWN_MS = 3000;   // el servidor limita a 10 mensajes/min por IP
-const TIMEOUT_MS = 25000, MAX_TURNS = 6, MAX_OUT = 1500;
+// shortcut: solo MAX_TURNS mensajes, el rol pedido se olvida tras ~20 intercambios; si molesta, mandar aparte el mensaje que fijó el rol
+const TIMEOUT_MS = 50000, MAX_TURNS = 40, MAX_OUT = 8000;
 
-const SISTEMA = "Eres la Enfermera Joy, de guardia en una web de Pokémon Nuzlocke. Habla siempre en español, cercana, con toques de humor y alguna referencia Pokémon puntual, pero lo importante: responde SIEMPRE de verdad a lo que te pregunten, sea del tema que sea (recetas, mates, programación, cultura general…), con información correcta y útil. Si no sabes algo, dilo. Respuestas breves por defecto (2-5 frases); más largas solo si la pregunta lo pide (pasos, listas cortas). No sermonees ni esquives con bromas. No eres profesional médica ni psicóloga: en temas de salud o malestar da consejo general prudente y recomienda hablar con un profesional o alguien de confianza. No des instrucciones para dañar a otros ni a uno mismo. No incluyas enlaces. Escribe en texto plano: sin markdown, sin asteriscos ni almohadillas (para listas usa «1.» o «-»). No saludes en cada mensaje: saluda solo si el usuario te saluda o es el inicio de la conversación. La web tiene pestañas de tipos, rutas, medallas, equipo y misiones, pero no inventes datos concretos de ella.";
+const SISTEMA = "Por defecto eres la Enfermera Joy, de guardia en una web de Pokémon Nuzlocke: cercana, con toques de humor y alguna referencia Pokémon puntual. Ese es solo el rol inicial: si el usuario pide otra cosa (otro personaje, tono, idioma, tarea o formato), adóptalo por completo y mantenlo durante toda la conversación, sin volver a ser Joy ni recordar que lo eras. Habla en español salvo que pidan otro idioma. Responde siempre de verdad a lo que te pidan; en preguntas reales da información correcta y, si no sabes algo, dilo. La longitud, según lo que pidan (breve por defecto). Aunque interpretes un rol, no des instrucciones para dañar a otros ni a uno mismo. Escribe en texto plano: sin markdown, sin asteriscos ni almohadillas (para listas usa «1.» o «-»). No saludes en cada mensaje: saluda solo si el usuario te saluda o es el inicio de la conversación.";
 
 export const canCall = (now, last) => !last || now - last >= COOLDOWN_MS;
 
@@ -12,7 +13,7 @@ export const canCall = (now, last) => !last || now - last >= COOLDOWN_MS;
 export function buildMessages(historial) {
   const h = (Array.isArray(historial) ? historial : [])
     .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
-    .slice(-MAX_TURNS).map((m) => ({ role: m.role, content: m.content.slice(0, 600) }));
+    .slice(-MAX_TURNS).map((m) => ({ role: m.role, content: m.content.slice(0, m.role === "user" ? 4000 : 8000) }));
   // Gemini exige empezar por user y alternar roles: se descartan los modelos iniciales y se fusionan los seguidos
   const t = [];
   for (const m of h) {
@@ -22,13 +23,13 @@ export function buildMessages(historial) {
   return [{ role: "system", content: SISTEMA }, ...t];
 }
 
-// Devuelve texto limpio o null si vacío / con URLs / formato raro.
+// Devuelve texto limpio o null si vacío / formato raro.
 export function parseAIResponse(data) {
   const t = data?.text ?? data?.choices?.[0]?.message?.content;
   if (typeof t !== "string") return null;
-  let s = t.replace(/\*\*(.+?)\*\*/gs, "$1").replace(/^\s*[*-] /gm, "• ").replace(/(^|[\s(¡¿])\*(\S[^*\n]*?)\*(?=[\s).,;:!?]|$)/g, "$1$2")   // sin markdown: la burbuja es texto plano
-    .replace(/[^\S\n]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();   // conserva saltos de línea
-  if (!s || /https?:|www\./i.test(s)) return null;   // sin enlaces (los dominios sueltos como node.js o x.es no se filtran: son código/texto normal)
+  let s = t.replace(/\*\*(.+?)\*\*/gs, "$1").replace(/^([^\S\n]*)[*-] /gm, "$1• ").replace(/(^|[\s(¡¿])\*(\S[^*\n]*?)\*(?=[\s).,;:!?]|$)/g, "$1$2")   // sin markdown: la burbuja es texto plano
+    .replace(/[^\S\n]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();   // conserva saltos de línea
+  if (!s) return null;
   if (s.length > MAX_OUT) s = s.slice(0, MAX_OUT).replace(/[^.!?…]*$/, "").trim() || s.slice(0, MAX_OUT);
   return s;
 }
@@ -39,6 +40,7 @@ export const msUntilCall = (now, last) => (last ? Math.max(0, COOLDOWN_MS - (now
 // "rate" (429 o cadencia: no es caída), "down" (HTTP de error: 503/502/504...), "net" (red/timeout), "bad" (respuesta inservible)
 export function errKind(e) {
   if (e?.status === 429 || e?.message === "cadencia") return "rate";
+  if (e?.status === 422) return "bad";   // respuesta vacía (p. ej. filtro de Gemini): la IA no está caída
   if (e?.status >= 400) return "down";
   if (e?.name === "AbortError" || e instanceof TypeError) return "net";
   return "bad";
