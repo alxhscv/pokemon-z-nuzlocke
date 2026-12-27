@@ -98,7 +98,7 @@ export function subscribe() {
   pdChannel = db.channel("prodigy").on("postgres_changes", { event: "*", schema: "public", table: "prodigy_trades" }, onRealtime).subscribe();
   // los borrados de `entries` no llegan con filtro por run: avisa la fila de `wipes` (canal aparte por si falta el SQL)
   wpChannel?.unsubscribe();
-  wpChannel = db.channel("wipes").on("postgres_changes", { event: "INSERT", schema: "public", table: "wipes" }, onRealtime).subscribe();
+  wpChannel = db.channel("wipes").on("postgres_changes", { event: "*", schema: "public", table: "wipes" }, onRealtime).subscribe();
 }
 
 // cambio en vivo: destello del punto rojo + recarga

@@ -59,7 +59,7 @@ grant execute on function public.wipeada() to authenticated;
 -- «Último aliento» queda sin used_at hasta elegir al que revive (drop_use).
 create or replace function public.wipe_spin(cid text)
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare me uuid := (select auth.uid()); r uuid; t drop_tickets; v_name text; v_note text; v_pool jsonb; v_list text; st text[]; n int; roll float8;
+declare me uuid := (select auth.uid()); r uuid; t drop_tickets; v_name text; v_note text; v_pool jsonb; v_list text; st text[]; n int; roll float8; since timestamptz; v_lost jsonb;
 begin
   if me is null then raise exception 'inicia sesión'; end if;
   if cid is null then return null; end if;
@@ -84,13 +84,26 @@ begin
     st := case when v_name = 'Hard wiped' then array['team', 'box']
                when v_name in ('Por los caídos', 'Intenta de nuevo', 'Último aliento') then array['team'] end;
     n := case when v_name in ('Hard wiped', 'Por los caídos') then 3 end;   -- limit null = todos
+    -- «Wiped» y «Hard wiped» vuelven al último checkpoint aceptado (sin ninguno: inicio del juego, se pierde todo).
+    -- Cuenta desde que se pidió (completed_at), no desde que lo aceptaron.
+    if v_name in ('Wiped', 'Hard wiped') then
+      select coalesce(max(c.completed_at), '-infinity') into since from mission_completions c join missions m on m.id = c.mission_id
+       where c.user_id = me and c.status = 'approved' and m.title ~ '^Checkpoint [0-9]';
+      select jsonb_agg(to_jsonb(e) || '{"borrar": true}') into v_lost from entries e where e.run_id = r and e.user_id = me and e.created_at > since;
+    end if;
     if st is not null then
       select jsonb_agg(jsonb_build_object('id', x.id, 'pokemon_id', x.pokemon_id, 'nickname', x.nickname)) into v_pool
-        from (select * from entries e where e.run_id = r and e.user_id = me and e.status = any(st) order by random() limit n) x;
+        from (select * from entries e where e.run_id = r and e.user_id = me and e.status = any(st)
+                 and (since is null or e.created_at <= since) order by random() limit n) x;
       select string_agg('{' || x.pokemon_id || '}' || coalesce(' «' || nullif(x.nickname, '') || '»', ''), ', ') into v_list
         from jsonb_to_recordset(v_pool) as x(pokemon_id int, nickname text);
       v_note := v_name || case v_name when 'Último aliento' then ': equipo ' || v_list || ' (los no elegidos, liberados)'
                                       else ': mueren ' || v_list end;
+    end if;
+    if v_lost is not null then
+      select string_agg('{' || x.pokemon_id || '}' || coalesce(' «' || nullif(x.nickname, '') || '»', ''), ', ') into v_list
+        from jsonb_to_recordset(v_lost) as x(pokemon_id int, nickname text);
+      v_note := coalesce(v_note, v_name) || ' · pierdes (posteriores al checkpoint) ' || v_list;
     end if;
     insert into drop_tickets(user_id, client_id, drop_name, status, used_at, note, wipe, opts)
     values (me, cid, v_name, 'aplicado', case when v_name <> 'Último aliento' then now() end, left(coalesce(v_note, v_name), 500), true,
@@ -99,20 +112,22 @@ begin
     -- el giro no toca los Pokémon: apunta a quién le toca morir (copia con su estado anterior) para `wipe_apply`
     insert into wipes(user_id, run_id, entries, pending)
     values (me, r, coalesce((select jsonb_agg(to_jsonb(e)) from entries e where v_name <> 'Último aliento'
-                               and e.id in (select (x->>'id')::uuid from jsonb_array_elements(v_pool) x)), '[]'), true);
+                               and e.id in (select (x->>'id')::uuid from jsonb_array_elements(v_pool) x)), '[]') || coalesce(v_lost, '[]'), true);
   end if;
   return jsonb_build_object('name', t.drop_name, 'note', t.note, 'cid', t.client_id);
 end $$;
 revoke all on function public.wipe_spin(text) from public, anon;
 grant execute on function public.wipe_spin(text) to authenticated;
 
--- la rueda ya paró: mueren los que diga el resultado (Wiped, Doble o nada y Chronobreak no tocan nada)
+-- la rueda ya paró: se borran los posteriores al checkpoint (`borrar`) y mueren los que diga el resultado
 create or replace function public.wipe_apply()
 returns void language plpgsql security definer set search_path = public as $$
 declare me uuid := (select auth.uid());
 begin
   if me is null then raise exception 'inicia sesión'; end if;
   perform pg_advisory_xact_lock(hashtext(me::text));
+  delete from entries where user_id = me and id in (
+    select (x->>'id')::uuid from wipes w, jsonb_array_elements(w.entries) x where w.user_id = me and w.pending and x ? 'borrar');
   update entries set status = 'dead', updated_at = now() where user_id = me and id in (
     select (x->>'id')::uuid from wipes w, jsonb_array_elements(w.entries) x where w.user_id = me and w.pending);
   update wipes set pending = false where user_id = me and pending;
@@ -142,6 +157,17 @@ begin
 end $$;
 revoke all on function public.wipe_keep(uuid, uuid, text) from public, anon;
 grant execute on function public.wipe_keep(uuid, uuid, text) to authenticated;
+
+-- la fecha de una petición de misión la pone el servidor, también al volver a pedir una rechazada: marca el corte del checkpoint
+create or replace function public.completion_stamp()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  if new.status = 'pending' and (tg_op = 'INSERT' or old.status = 'rejected') then new.completed_at := now(); end if;
+  return new;
+end $$;
+drop trigger if exists completion_stamp on public.mission_completions;
+create trigger completion_stamp before insert or update on public.mission_completions
+  for each row execute function public.completion_stamp();
 
 -- copia exacta de boss_spins.sql (quita la tirada extra que daba la ruleta de Wipeo antigua)
 create or replace function public.rl_tickets()
