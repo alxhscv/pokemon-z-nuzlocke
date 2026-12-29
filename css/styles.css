@@ -1448,3 +1448,22 @@ html[data-admin] .btn:not(.ghost,.icon){border:2px solid var(--edge)}
 table.routes tbody tr:nth-child(even) td{background-color:color-mix(in srgb,var(--surface2) 55%,var(--surface))}
 table.routes thead th{border-bottom:3px solid var(--brand)}
 .panel-head{border-bottom:3px solid var(--brand);padding-bottom:var(--sp-2)}
+
+/* ───────────── Reportes ───────────── */
+.repdlg{padding:22px;overflow-wrap:anywhere}
+.rep-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rep-head h3{margin:0}
+#repListTitle{margin:var(--sp-5) 0 var(--sp-3);border-top:1px solid var(--line);padding-top:var(--sp-4)}
+#repList{display:grid;gap:var(--sp-3)}
+article.rep{min-width:0;border:1px solid var(--edge);border-radius:var(--r);padding:var(--sp-3)}
+article.rep>*{margin:0 0 var(--sp-2)}
+article.rep>:last-child{margin-bottom:0}
+article.rep p{white-space:pre-line}   /* conserva los saltos de línea del texto del usuario */
+/* texto siempre --txt (AA en todos los temas); el estado se distingue por la palabra y el color del borde */
+.rep-st{display:inline-block;padding:1px 8px;border:2px solid var(--edge);border-radius:var(--r-sm);color:var(--txt);font-size:var(--fs-sm);font-weight:700}
+.rep-st[data-st="abierto"]{border-color:var(--focus)}
+.rep-st[data-st="arreglado"]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 15%,var(--surface))}
+.rep-st[data-st="solucionado"]{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--surface))}
+.rep-st[data-st="descartado"]{border-style:dashed}
+.rep-actions{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.rep-actions input{flex:1 1 100%;width:auto;min-width:0;margin:0}

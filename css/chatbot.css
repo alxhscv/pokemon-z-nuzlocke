@@ -2,7 +2,7 @@
 .cbot-fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:61;display:flex;align-items:center;gap:8px;min-height:var(--tap);padding:4px 16px 4px 6px;border:1px solid var(--edge);border-radius:3px;background:var(--surface);color:var(--txt);font:600 var(--fs-sm) var(--sans);box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
 .cbot-fab img{width:36px;height:36px;image-rendering:pixelated}
 .cbot-fab:hover{border-color:var(--accent)}
-.cbot-fab:focus-visible,.cbot-x:focus-visible,.cbot-chip:focus-visible,.cbot-send:focus-visible,.cbot-form input:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.cbot-fab:focus-visible,.cbot-x:focus-visible,.cbot-chip:focus-visible,.cbot-send:focus-visible,.cbot-img:focus-visible,.cbot-form input:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 body:has(.cb-pop) .cbot-fab{display:none}
 .cbot.open .cbot-fab{display:none}
 .cbot-panel{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:61;width:min(368px,calc(100vw - 32px));height:min(540px,calc(100vh - 32px));display:flex;flex-direction:column;border:1px solid var(--edge);border-radius:3px;background:var(--surface);color:var(--txt);box-shadow:0 16px 40px rgba(0,0,0,.35);overflow:hidden}
@@ -32,7 +32,9 @@ body:has(.cb-pop) .cbot-fab{display:none}
 .cbot-ai.on::before{background:var(--ok)}.cbot-ai.off::before{background:var(--warn,#e0a030)}
 .cbot-new{min-height:32px;flex:none;padding:2px 12px;border:1px solid var(--edge);border-radius:3px;background:transparent;color:var(--txt);font:600 var(--fs-xs) var(--sans);cursor:pointer}
 .cbot-new:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-.cbot-send:disabled{opacity:.5;cursor:not-allowed}
+.cbot-img{width:var(--tap);flex:none;min-height:var(--tap);display:grid;place-items:center;padding:0;border:1px solid var(--edge);border-radius:50%;background:transparent;color:var(--txt);cursor:pointer}
+.cbot-m img{display:block;max-width:100%;height:auto}
+.cbot-send:disabled,.cbot-img:disabled{opacity:.5;cursor:not-allowed}
 .cbot-count{padding:0 10px 6px;text-align:right;font-size:var(--fs-xs);color:var(--muted)}
 .cbot-count:empty{display:none}
 .cbot-count.max{color:var(--bad,#d33);font-weight:700}

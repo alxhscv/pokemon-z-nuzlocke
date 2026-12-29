@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=Nunito:wght@600;800&family=Pixelify+Sans:wght@400..700&family=Silkscreen&display=swap" />
   <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
-  <link rel="stylesheet" href="css/styles.css?v=36" />
+  <link rel="stylesheet" href="css/styles.css?v=37" />
   <link rel="stylesheet" href="css/destino.css?v=3" />
   <link rel="stylesheet" href="css/themes.css?v=6" />
   <link rel="stylesheet" href="css/casino.css?v=13" />
@@ -37,7 +37,7 @@
   <link rel="stylesheet" href="css/juicios.css?v=18" />
   <link rel="stylesheet" href="css/casino-banners.css?v=5" />
   <link rel="stylesheet" href="css/ruleta-locke.css?v=11" />
-  <link rel="stylesheet" href="css/chatbot.css?v=9" />
+  <link rel="stylesheet" href="css/chatbot.css?v=10" />
 </head>
 <body>
   <div id="splash">
@@ -138,6 +138,7 @@
           <button class="menu-item" role="menuitem" id="menuProfile">Mi perfil</button>
           <button class="menu-item" role="menuitem" id="menuTheme">Tema: <b id="menuThemeName">Oscuro</b></button>
           <button class="menu-item hidden" role="menuitem" id="menuIntro">Intro: <b id="menuIntroName">…</b></button>
+          <button class="menu-item" role="menuitem" id="menuReport">Reportes</button>
           <hr>
           <button class="menu-item danger" role="menuitem" id="logoutBtn">Cerrar sesión</button>
         </div>
@@ -635,8 +636,24 @@
     </div>
   </dialog>
 
+  <!-- ───────── Reportes (reportes.js) ───────── -->
+  <dialog id="reportDialog" closedby="any" aria-labelledby="repDlgTitle">
+    <div class="repdlg">
+      <div class="rep-head"><h3 id="repDlgTitle">Reportes</h3><button type="button" class="btn ghost" id="reportClose">Cerrar</button></div>
+      <form id="reportForm">
+        <label>Tipo<select id="repKind" required><option value="fallo">Fallo</option><option value="queja">Queja</option><option value="idea">Idea</option></select></label>
+        <label>Título<input id="repTitle" maxlength="100" autocomplete="off" required /></label>
+        <label>Descripción<textarea id="repBody" rows="4" maxlength="2000" required></textarea></label>
+        <div class="form-actions"><button type="submit" class="btn primary">Enviar</button></div>
+      </form>
+      <p id="repMsg" role="status"></p>
+      <h3 id="repListTitle">Mis reportes</h3>
+      <div id="repList" aria-live="polite"></div>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=94"></script>
+  <script type="module" src="js/app.js?v=95"></script>
 </body>
 </html>

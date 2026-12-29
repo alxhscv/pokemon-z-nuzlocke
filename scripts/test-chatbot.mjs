@@ -50,7 +50,7 @@ for (const t of ["", "   ", null, undefined, 42, {}, [], "😀😀", "\u0000", "
 }
 assert.ok(reply("hola", null, () => 5).text);
 // IA (sin red)
-import { buildMessages, parseAIResponse, canCall, COOLDOWN_MS, aiAvailable, RETRY_DOWN_MS, msUntilCall, errKind } from "../js/chatbot-ai.js";
+import { buildMessages, parseAIResponse, canCall, COOLDOWN_MS, aiAvailable, RETRY_DOWN_MS, msUntilCall, errKind, askImage } from "../js/chatbot-ai.js";
 const hh = Array.from({ length: 50 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: "m" + i }));
 const bm = buildMessages([...hh, { role: "system", content: "x" }, null]);
 assert.equal(bm[0].role, "system"); assert.equal(bm.length, 41); assert.equal(bm.at(-1).content, "m49");
@@ -83,3 +83,13 @@ assert.equal(al([{ role: "assistant", content: "a" }, { role: "user", content: "
 assert.equal(al([{ role: "user", content: "a" }, { role: "user", content: "b" }, { role: "assistant", content: "c" }, { role: "user", content: "d" }]), "ua\nb|ac|ud");
 assert.equal(errKind(new Error("cadencia")), "rate");
 console.log("ok buildMessages");
+// askImage (fetch simulado)
+const reply200 = (d) => async () => ({ ok: true, json: async () => d });
+let sent;
+globalThis.fetch = async (u, o) => { sent = JSON.parse(o.body); return reply200({ image: "data:image/jpeg;base64,AA==" })(); };
+assert.equal(await askImage("un pikachu"), "data:image/jpeg;base64,AA==");
+assert.deepEqual(sent, { image: "un pikachu" });
+for (const d of [{}, null, { image: 5 }, { image: "https://x.com/a.jpg" }]) { globalThis.fetch = reply200(d); await assert.rejects(askImage("x"), /no válida/); }
+globalThis.fetch = async () => ({ ok: false, status: 429 });
+await assert.rejects(askImage("x"), (e) => errKind(e) === "rate");
+console.log("ok askImage");

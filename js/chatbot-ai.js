@@ -1,4 +1,4 @@
-// Respuestas por IA (Google Gemini) a través de la Edge Function "chat" de Supabase (la clave vive allí). Sin DOM. Nunca se envía texto de caso serio (lo filtra la UI antes).
+// Respuestas por IA (texto: Google Gemini; imágenes: Cloudflare Workers AI) a través de la Edge Function "chat" de Supabase (las claves viven allí). Sin DOM. Nunca se envía texto de caso serio (lo filtra la UI antes).
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 const URL_AI = SUPABASE_URL + "/functions/v1/chat";
 export const COOLDOWN_MS = 3000;   // el servidor limita a 10 mensajes/min por IP
@@ -52,13 +52,24 @@ export const msUntilNext = (now = Date.now()) => msUntilCall(now, lastCall);
 export async function askAI(historial, { signal, now = Date.now() } = {}) {
   if (!canCall(now, lastCall)) throw new Error("cadencia");
   lastCall = now;
+  const out = parseAIResponse(await post({ messages: buildMessages(historial) }, signal));
+  if (!out) throw new Error("respuesta no válida");
+  return out;
+}
+
+// Devuelve un data URI de imagen. Sin cooldown propio: el límite (3/min) lo pone el servidor.
+export async function askImage(prompt, { signal } = {}) {
+  const img = (await post({ image: prompt }, signal))?.image;
+  if (typeof img !== "string" || !img.startsWith("data:image/")) throw new Error("respuesta no válida");
+  return img;
+}
+
+async function post(body, signal) {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   signal?.addEventListener("abort", () => ctl.abort(), { once: true });
   try {
-    const r = await fetch(URL_AI, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY }, body: JSON.stringify({ messages: buildMessages(historial) }), signal: ctl.signal });
+    const r = await fetch(URL_AI, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY }, body: JSON.stringify(body), signal: ctl.signal });
     if (!r.ok) throw Object.assign(new Error("http " + r.status), { status: r.status });
-    const out = parseAIResponse(await r.json());
-    if (!out) throw new Error("respuesta no válida");
-    return out;
+    return await r.json();
   } finally { clearTimeout(to); }
 }
