@@ -17,9 +17,6 @@ const GRAVE = [
 const AMBIGUO = /\bno (aguanto|puedo) mas\b|\bno puedo seguir\b/;
 const JUEGO = /\b(pokemon|ruta|jefe|nuzlocke|captur\w*|combate|juego|run|gimnasio|lider|campeon|musgo|ball)s?\b/;
 
-// «hazme una imagen de X» / «dibújame X» → X; si no pide imagen, null
-const PIDE = /(?:\b(?:haz(?:me)?|hacer(?:me)?|haces|cr[eé]a(?:me)?|crear(?:me)?|genera(?:r)?(?:me)?)\s+(?:una?\s+)?(?:imagen|dibujo|foto|ilustraci[oó]n)(?:\s+de)?|\b(?:dib[uú]ja(?:me)?|dibujar(?:me)?|p[ií]ntame))\s+(.+)/i;
-export const pideImagen = (t) => PIDE.exec(String(t ?? ""))?.[1].replace(/[\s?!.]*(?:por favor|porfa)?[\s?!.]*$/i, "") || null;
 export const esGrave = (t) => {
   const n = norm(t).replace(SEGURAS, " ");
   return GRAVE.some((r) => r.test(n)) || (AMBIGUO.test(n) && !JUEGO.test(n));

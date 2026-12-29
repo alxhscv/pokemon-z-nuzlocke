@@ -33,6 +33,7 @@ body:has(.cb-pop) .cbot-fab{display:none}
 .cbot-new{min-height:32px;flex:none;padding:2px 12px;border:1px solid var(--edge);border-radius:3px;background:transparent;color:var(--txt);font:600 var(--fs-xs) var(--sans);cursor:pointer}
 .cbot-new:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .cbot-img{width:var(--tap);flex:none;min-height:var(--tap);display:grid;place-items:center;padding:0;border:1px solid var(--edge);border-radius:50%;background:transparent;color:var(--txt);cursor:pointer}
+.cbot-img[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#fff}
 .cbot-m img{display:block;max-width:100%;height:auto}
 .cbot-send:disabled,.cbot-img:disabled{opacity:.5;cursor:not-allowed}
 .cbot-count{padding:0 10px 6px;text-align:right;font-size:var(--fs-xs);color:var(--muted)}
