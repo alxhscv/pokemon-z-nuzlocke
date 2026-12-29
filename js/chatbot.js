@@ -1,7 +1,7 @@
 // UI del chatbot de apoyo moral (Enfermera Joy). IA (Gemini) con caída a un bot de frases local; nada se guarda.
 import { esc } from "./core.js";
-import { reply, estadoInicial } from "./chatbot-logic.js?v=4";
-import { askAI, askImage, aiAvailable, msUntilNext, errKind } from "./chatbot-ai.js?v=9";
+import { reply, estadoInicial, pideImagen } from "./chatbot-logic.js?v=5";
+import { askAI, askImage, aiAvailable, msUntilNext, errKind } from "./chatbot-ai.js?v=10";
 
 const SPRITE = "img/joy.png";   // enfermera (sprite de entrenador, local)
 const RAPIDAS = ["Se me ha muerto un Pokémon", "Un jefe me ha ganado", "Estoy de mala racha capturando"];
@@ -102,12 +102,13 @@ export function wireChatbot() {
     txt = txt.trim().slice(0, MAX);
     if (!txt || busy) return;
     pending = txt;
+    const dibujo = pideImagen(txt) || (image ? txt : null);   // pedirlo escribiendo vale igual que el botón
     quick.textContent = ""; input.value = ""; updCount();
     if (!retry) bubble("user", txt);
     const r = reply(txt, st);   // el detector local va SIEMPRE primero
     setBusy(true);
     const mine = ctl = new AbortController();
-    const t = bubble("bot", image && !r.grave && !st.serious ? "dibujando" : "escribiendo"); t.classList.add("cbot-typing");
+    const t = bubble("bot", dibujo && !r.grave && !st.serious ? "dibujando" : "escribiendo"); t.classList.add("cbot-typing");
     const show = (text, grave) => {
       t.remove(); setBusy(false); ctl = null;
       const m = bubble("bot", text); if (grave) m.classList.add("cbot-care");
@@ -120,7 +121,7 @@ export function wireChatbot() {
       if (!mine.signal.aborted) show(r.text, r.grave);
       return;
     }
-    if (image) return draw(txt, t, mine.signal);
+    if (dibujo) return draw(dibujo, t, mine.signal);
     if (!aiAvailable(Date.now(), downAt)) {   // IA caída hace poco: frases sin insistir
       await sleep(reduce.matches ? 0 : 400 + Math.random() * 300, mine.signal);
       if (!mine.signal.aborted) local();

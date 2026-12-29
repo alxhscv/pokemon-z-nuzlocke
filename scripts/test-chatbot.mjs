@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { reply, tema, esGrave, estadoInicial, FRASES } from "../js/chatbot-logic.js";
+import { reply, tema, esGrave, estadoInicial, FRASES, pideImagen } from "../js/chatbot-logic.js";
 
 // temas
 const casos = {
@@ -93,3 +93,6 @@ for (const d of [{}, null, { image: 5 }, { image: "https://x.com/a.jpg" }]) { gl
 globalThis.fetch = async () => ({ ok: false, status: 429 });
 await assert.rejects(askImage("x"), (e) => errKind(e) === "rate");
 console.log("ok askImage");
+for (const [t, x] of [["Puedes hacerme una imagen de un teppig?", "un teppig"], ["dibújame un gato, por favor", "un gato,"], ["genera una foto de Pikachu.", "Pikachu"]]) assert.equal(pideImagen(t)?.replace(/,$/, ""), x.replace(/,$/, ""));
+for (const t of ["he visto una imagen de un teppig", "puedes hacerme un resumen?", "dibujante de cómics", "hola", ""]) assert.equal(pideImagen(t), null);
+console.log("ok pideImagen");
