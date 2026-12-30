@@ -65,7 +65,7 @@ begin
 end $$;
 
 -- true = Pokémon restaurado; false = registro borrado sin restaurar nada. Si el Pokémon recibido ya no existe
--- (entry_id null) el dueño puede borrar el registro y libera el sitio. Si sigue ahí pero cambió (evolución,
+-- o está muerto (wipeo) el dueño puede borrar el registro y libera el sitio. Si sigue vivo pero cambió (evolución,
 -- otro intercambio) no se toca nada, porque el registro guarda la única copia del anterior; solo el admin puede.
 create or replace function public.prodigy_undo(p_user uuid, p_spot text)
 returns boolean language plpgsql security definer set search_path = '' as $$
@@ -84,7 +84,8 @@ begin
          updated_at = now()
    where id = t.entry_id and user_id = p_user and pokemon_id = t.received_id;
   restored := found;
-  if not restored and t.entry_id is not null and not public.is_admin() then   -- la excepción deshace el delete
+  if not restored and not public.is_admin()
+     and exists (select 1 from public.entries where id = t.entry_id and status <> 'dead') then   -- la excepción deshace el delete
     raise exception 'no se puede deshacer: ese Pokémon ha cambiado (avisa al admin)';
   end if;
   return restored;
