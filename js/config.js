@@ -15,7 +15,7 @@ export const ROUTE_ZONES = [
   ["Hasta el Gym 3", ["Patio trasero (Chateau Rosillon)", "Antigua Biblioteca (Chateau Rosillon)", "Torre Guardia Sur (opcional)", "Ruta 6", "Cueva Lóbrega (opcional)", "Pueblo Profano", "Pantano Profano", "Ruta 7 Norte", "Ruta 7 Sur", "Cueva Refulgente", "Ciudad Novarte", "Colina de Tormenta", "Taller Quemado"]],
   ["Hasta el Gym 4", ["Ruta 8 Oeste", "Ruta 8 Este", "Eevee Ruta 8 (opcional)", "Catacumbas Septentrionales (opcional)", "Pueblo Bodegón", "Santuario Prosperidad"]],
   ["Hasta el Gym 5", ["Restaurante Le Chonk (opcional)", "Ruta 9", "Ruta 10", "Estación de servicio (opcional)", "Pueblo Petroglifo", "Isla Certijo (opcional)", "Ruta 11", "Ciudad Relieve", "Mimikyu de regalo"]],
-  ["Hasta el Gym 6", ["Gruta Tierraunida", "Ruta 12", "Viejo Vánitas", "Bastión de la Regente (gym atrapable)"]],
+  ["Hasta el Gym 6", ["Gruta Tierraunida", "Ruta 12", "Viejo Vánitas", "Pueblo Vánitas", "Bastión de la Regente (gym atrapable)"]],
   ["Final del primer arco", ["Ruta 13", "Ciudad Luminalia Oeste", "Criptas de Luminalia"]],
   ["Hasta el Gym 7", ["Prisión del Olvido (evento)", "Prisión del Olvido (isla)", "Sima Ardiente", "Catacumbas Orientales (opcional)", "Pirineos de Kalos", "Frontera con Paldea", "Ciudad Batik", "Ruta 22 (tras Ciudad Batik)"]],
   ["Hasta el Gym 8", ["Ruta 14", "Ciudad Romantis", "Casa Rotom evento (opcional)", "Fábrica de Pokeball (exterior)", "Isla Montesanto (opcional)", "Cueva Isla Montesanto (opcional)"]],
