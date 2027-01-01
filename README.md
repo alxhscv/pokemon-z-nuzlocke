@@ -61,6 +61,7 @@ pestañas pasan a una **barra inferior fija** y los modales a **hoja inferior** 
 ---
 
 ## Estado y próximos pasos (para retomar)
+- **Legendarios y Munchlax (2027-01-02, reportes 4 y 5):** nuevas filas de captura en `ROUTE_ZONES`: los legendarios (sufijo «(legendario)», en el orden de la Guía Oficial) y «Munchlax de evento (opcional)» tras Pueblo Vánitas. No se quita ni renombra ninguna. Sin probar en navegador.
 - **Pueblo Vánitas y Don Prodigio (2026-12-30):** nueva zona de captura en `ROUTE_ZONES`, justo después de Viejo Vánitas. En Don Prodigio, «Deshacer» deja al dueño borrar el registro de un intercambio cuyo Pokémon ya no existe o está muerto por un wipeo (si estaba muerto y no había cambiado, vuelve el anterior, aún muerto; `supabase/prodigio.sql`, ya aplicado en Supabase y probado con rollback). Sin probar en navegador. Reportes 2 y 3 arreglados y borrados de la base (2027-01-01).
 - **Reportes (2026-12-29, subido):** menú de usuario → «Reportes». `supabase/reportes.sql` ya aplicado en Supabase y permisos probados; falta probarlo en el navegador (ver [Reportes](#reportes)).
 - **Imágenes en el chatbot (2026-12-29, subido; función `chat` v21):** el botón de imagen es un interruptor (verde = activado) y solo entonces lo enviado se dibuja (Cloudflare Workers AI). Probado con curl; el botón, sin probar en navegador. Límites conocidos: no recuerda la imagen anterior, los Pokémon salen aproximados o inventados y el texto dentro de la imagen suele fallar.
@@ -409,6 +410,8 @@ Tarjeta al pie de Perfil: 1 % de cerrar la web (`window.close()`; si el navegado
 ---
 
 ## Registro de arreglos
+
+- **Legendarios y Munchlax (2027-01-02, reportes 4 y 5):** nuevas filas de captura en `ROUTE_ZONES`: los legendarios (sufijo «(legendario)», en el orden de la Guía Oficial) y «Munchlax de evento (opcional)» tras Pueblo Vánitas. No se quita ni renombra ninguna. Sin probar en navegador.
 
 - **Pueblo Vánitas y Don Prodigio (2026-12-30):** nueva zona de captura tras Viejo Vánitas; el dueño puede borrar con «Deshacer» el registro de un intercambio cuyo Pokémon ya no existe o está muerto (`supabase/prodigio.sql`). Sin probar en navegador.
 
