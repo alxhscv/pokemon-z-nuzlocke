@@ -1,0 +1,44 @@
+IDEAS DE DROPS NUEVOS (propuesta, aún no están en la ruleta)
+Color del ticket: AZUL = bueno para ti · AMARILLO = contra un rival · ROJO = castigo (se aplica solo)
+Entre paréntesis: lo que habría que elegir al usarlo.
+
+NORMAL (común)
+- Mochila extra [AZUL] → Puedes usar 1 objeto curativo en el próximo combate de jefe. (objeto)
+- Cambio de mote [AMARILLO] → Le cambias el mote a un Pokémon rival hasta el próximo regente. (rival, Pokémon, mote)
+- Soplo [AZUL] → Un rival debe enseñarte su equipo y sus objetos antes de su próximo boss. (rival)
+- Naturaleza a dedo [AZUL] → Cambias la naturaleza de un Pokémon tuyo. (Pokémon, naturaleza)
+- Bolsillos vacíos [ROJO] → No puedes comprar en tiendas hasta el próximo regente.
+
+RARO
+- Trueque forzoso [AMARILLO] → Intercambias el objeto de dos Pokémon de un rival. (rival, 2 Pokémon)
+- Banquillo [AMARILLO] → Un rival no puede usar como primero a un Pokémon que tú digas. (rival, Pokémon)
+- Entrenamiento intensivo [AZUL] → Puedes enseñar un movimiento huevo o tutor a un Pokémon tuyo. (Pokémon, movimiento)
+- Amnesia [ROJO] → Un Pokémon tuyo al azar olvida su mejor movimiento hasta el próximo regente.
+- Manos vacías [ROJO] → Tu próximo boss lo haces sin objetos equipados.
+
+ÉPICO
+- Ojeador [AZUL] → En la próxima ruta ves 3 encuentros y eliges uno. (ruta)
+- Secuestro [AMARILLO] → Un Pokémon rival al azar queda en su PC hasta el próximo regente. (rival)
+- Seguro de vida [AZUL] → El próximo Pokémon tuyo que muera vuelve tras el siguiente regente.
+- Lista negra [AMARILLO] → Vetas un objeto concreto a un rival hasta el próximo regente. (rival, objeto)
+- Impuesto [ROJO] → Entregas un ticket azul al jugador con menos tickets.
+
+LEGENDARIO
+- Espejo [AZUL] → Devuelves un ticket amarillo que usen contra ti a quien lo usó. (ticket)
+- Robo de ticket [AMARILLO] → Te quedas un ticket azul de un rival. (rival, ticket)
+- Monotipo [AMARILLO] → Un rival afronta su próximo regente con máximo 2 Pokémon de cada tipo. (rival)
+- Nueva vida [AZUL] → Liberas un muerto tuyo y puedes volver a capturar su especie. (Pokémon muerto)
+
+MÍTICO
+- Cambio de equipo [AMARILLO] → Intercambias un Pokémon tuyo por uno de un rival. (rival, 2 Pokémon)
+- Inmunidad [AZUL] → Ningún ticket amarillo te afecta hasta el próximo regente.
+- Apocalipsis [ROJO] → Todos los jugadores (tú incluido) pierden un Pokémon al azar del PC.
+
+RULETA DE WIPEO (montada; 7 resultados equiprobables)
+- Wiped: Vuelta a checkpoint.
+- Hard wiped: Vuelta al checkpoint con 3 Pokémon random muertos.
+- Por los caídos: Se te mueren 3 Pokémon del equipo aleatorios y vuelves al centro.
+- Intenta de nuevo: Se te muere el equipo entero y vuelves al centro.
+- Doble o nada: Tienes que volver a intentar back to back con 6 Pokémon del PC; si wipeas, checkpoint; si pasas, reviven los de ambos intentos.
+- Chronobreak: Vuelves a intentar sin pérdidas.
+- Último aliento: Vuelves al centro, eliges un Pokémon del equipo y lo revives, los otros 5 liberados.
